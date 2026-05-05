@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+
+<html class="light" lang="es"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Perfil - The Breathable Ritual</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;700;800&amp;family=Inter:wght@300;400;500;600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+      tailwind.config = {
+        darkMode: "class",
+        theme: {
+          extend: {
+            colors: {
+              "on-primary-fixed-variant": "#456155",
+              "outline": "#687e89",
+              "on-tertiary-container": "#205b65",
+              "surface": "#f3faff",
+              "primary": "#486558",
+              "surface-container-high": "#d8ebf6",
+              "secondary": "#4c645a",
+              "secondary-container": "#cee9dc",
+              "tertiary-fixed-dim": "#a9e0ec",
+              "surface-container": "#dff1fa",
+              "primary-fixed-dim": "#bcdccc",
+              "surface-container-highest": "#cfe6f2",
+              "on-background": "#20353e",
+              "on-error": "#fff7f6",
+              "on-error-container": "#6e0a12",
+              "on-tertiary": "#edfbff",
+              "primary-container": "#caeada",
+              "tertiary": "#2e6771",
+              "secondary-fixed": "#cee9dc",
+              "tertiary-container": "#b7effb",
+              "error-dim": "#67040d",
+              "on-secondary-container": "#3f574d",
+              "outline-variant": "#9fb5c1",
+              "inverse-primary": "#cff0df",
+              "surface-tint": "#486558",
+              "inverse-surface": "#060f14",
+              "on-primary-fixed": "#294539",
+              "error": "#a83836",
+              "on-surface": "#20353e",
+              "error-container": "#fa746f",
+              "background": "#f3faff",
+              "secondary-fixed-dim": "#c0dace",
+              "on-primary-container": "#3b584b",
+              "on-surface-variant": "#4d626c",
+              "surface-bright": "#f3faff",
+              "primary-dim": "#3d594d",
+              "tertiary-fixed": "#b7effb",
+              "inverse-on-surface": "#949ea4",
+              "secondary-dim": "#40584f",
+              "surface-variant": "#cfe6f2",
+              "on-primary": "#e5fff1",
+              "on-secondary-fixed-variant": "#496057",
+              "surface-container-low": "#e7f6fe",
+              "on-secondary-fixed": "#2d443b",
+              "surface-dim": "#c7dee9",
+              "on-tertiary-fixed": "#034852",
+              "tertiary-dim": "#205a65",
+              "primary-fixed": "#caeada",
+              "on-secondary": "#e5fff2",
+              "surface-container-lowest": "#ffffff",
+              "on-tertiary-fixed-variant": "#2c656f"
+            },
+            fontFamily: {
+              "headline": ["Manrope"],
+              "body": ["Inter"],
+              "label": ["Inter"]
+            },
+            borderRadius: {"DEFAULT": "0.25rem", "lg": "0.5rem", "xl": "0.75rem", "full": "9999px"},
+          },
+        },
+      }
+    </script>
+<style>
+        .material-symbols-outlined {
+            font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+        }
+        .signature-gradient {
+            background: linear-gradient(135deg, #486558 0%, #3d594d 100%);
+        }
+        body {
+            background-color: #f3faff;
+            font-family: 'Inter', sans-serif;
+            color: #20353e;
+        }
+    </style>
+<style>
+    body {
+      min-height: max(884px, 100dvh);
+    }
+  </style>
+  </head>
+<body class="pb-32">
+<!-- TopAppBar -->
+<header class="fixed top-0 w-full z-50 bg-[#f3faff]/60 dark:bg-[#20353e]/60 backdrop-blur-xl no-border tonal-shift bg-[#e7f6fe] dark:bg-[#1a2b33] h-16 flex items-center justify-between px-6">
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-[#486558] dark:text-[#8DA399]" data-icon="spa">spa</span>
+<h1 class="text-[#486558] dark:text-[#8DA399] font-manrope font-extrabold tracking-tighter text-lg">The Breathable Ritual</h1>
+</div>
+<button class="w-10 h-10 rounded-full bg-[#ffffff]/50 dark:bg-[#ffffff]/10 flex items-center justify-center transition-colors hover:bg-[#e7f6fe] dark:hover:bg-[#2a4550]">
+<span class="material-symbols-outlined text-[#4d626c] dark:text-[#9fb5c1]" data-icon="more_vert">more_vert</span>
+</button>
+</header>
+<main class="pt-24 px-6 max-w-2xl mx-auto">
+<!-- Profile Header -->
+<section class="flex flex-col items-center mb-12">
+<div class="relative mb-6">
+<div class="w-24 h-24 rounded-full overflow-hidden ring-4 ring-white shadow-sm">
+<img alt="User Profile" class="w-full h-full object-cover" data-alt="Close-up portrait of a woman with a serene expression, soft natural lighting, minimalist aesthetic with clean background" src="https://lh3.googleusercontent.com/aida-public/AB6AXuDdtbjQVQAY2I9nj0x32bX-eIm3j49kVy0Hx21eghGn_KaETsizuo73sSyHp3JX3OrK5_8DzUUu_Eacco6xx-S2Qx0hpr3d-N0WA92jH_O6Gy6Dy2pxYXG-f-mX_zzzi5CrHJQag-OcSE8cs6xpFk4qYo-X9uGsfSxZMXi_dJMslLQQYA1Y2LSNj4ZJEBU51HQ2XHaqVkyrIMn9cf3YVRnKVTZixV7pIYa0tdb0ufRHvxqw3kN2MfjWdd2LeeqD2qLgkXCSkAvSNiyX"/>
+</div>
+<div class="absolute bottom-0 right-0 p-1.5 signature-gradient rounded-full shadow-lg border-2 border-white">
+<span class="material-symbols-outlined text-white text-sm" data-icon="edit">edit</span>
+</div>
+</div>
+<h2 class="font-headline font-bold text-2xl text-on-surface mb-1">Lucía Fernández</h2>
+<p class="font-body text-on-surface-variant text-sm tracking-wide">Ritual de mañana • Nivel Intermedio</p>
+</section>
+<!-- Bento Grid Sections -->
+<div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+<!-- Goals Section -->
+<div class="bg-surface-container-lowest rounded-xl p-6 md:col-span-2">
+<div class="flex items-center gap-3 mb-4">
+<span class="material-symbols-outlined text-primary" data-icon="star">star</span>
+<h3 class="font-headline font-bold text-lg text-on-surface">Goals</h3>
+</div>
+<div class="flex flex-wrap gap-2">
+<span class="px-4 py-2 bg-primary-container text-on-primary-container rounded-full text-xs font-semibold">Movilidad Articular</span>
+<span class="px-4 py-2 bg-primary-container text-on-primary-container rounded-full text-xs font-semibold">Fuerza Funcional</span>
+<span class="px-4 py-2 bg-surface-container-high text-on-surface-variant rounded-full text-xs font-semibold">+ Add Goal</span>
+</div>
+</div>
+<!-- Sensitive Areas (Bento Item) -->
+<div class="bg-surface-container-low rounded-xl p-6">
+<div class="flex items-center gap-3 mb-4">
+<span class="material-symbols-outlined text-error" data-icon="personal_injury">personal_injury</span>
+<h3 class="font-headline font-bold text-lg text-on-surface">Sensitive Areas</h3>
+</div>
+<ul class="space-y-3">
+<li class="flex items-center justify-between text-sm">
+<span class="text-on-surface-variant">Shoulder (Right)</span>
+<span class="text-error font-medium">Moderate</span>
+</li>
+<li class="flex items-center justify-between text-sm">
+<span class="text-on-surface-variant">Knee (Left)</span>
+<span class="text-primary font-medium">Recovered</span>
+</li>
+</ul>
+</div>
+<!-- Equipment (Bento Item) -->
+<div class="bg-surface-container-low rounded-xl p-6">
+<div class="flex items-center gap-3 mb-4">
+<span class="material-symbols-outlined text-primary" data-icon="inventory">inventory</span>
+<h3 class="font-headline font-bold text-lg text-on-surface">Available Equipment</h3>
+</div>
+<div class="grid grid-cols-2 gap-3">
+<div class="flex flex-col items-center p-3 bg-surface-container-lowest rounded-lg">
+<span class="material-symbols-outlined text-outline mb-1" data-icon="fitness_center">fitness_center</span>
+<span class="text-[10px] font-bold uppercase tracking-tighter">Dumbbells</span>
+</div>
+<div class="flex flex-col items-center p-3 bg-surface-container-lowest rounded-lg">
+<span class="material-symbols-outlined text-outline mb-1" data-icon="layers">layers</span>
+<span class="text-[10px] font-bold uppercase tracking-tighter">Yoga Mat</span>
+</div>
+</div>
+</div>
+<!-- Settings Section -->
+<div class="bg-surface-container-lowest rounded-xl p-6 md:col-span-2 mt-4">
+<h3 class="font-headline font-bold text-lg text-on-surface mb-6">Settings</h3>
+<div class="space-y-6">
+<!-- Rest Timer Setting -->
+<div class="flex items-center justify-between">
+<div class="flex flex-col">
+<span class="font-body font-semibold text-on-surface">Rest timers</span>
+<span class="text-xs text-on-surface-variant">Default duration between sets</span>
+</div>
+<div class="flex items-center gap-4 bg-surface-container-low rounded-full px-4 py-1.5">
+<span class="material-symbols-outlined text-sm cursor-pointer" data-icon="remove">remove</span>
+<span class="font-headline font-bold text-sm">60s</span>
+<span class="material-symbols-outlined text-sm cursor-pointer" data-icon="add">add</span>
+</div>
+</div>
+<!-- Notification Sound Setting -->
+<div class="flex items-center justify-between">
+<div class="flex flex-col">
+<span class="font-body font-semibold text-on-surface">Notification sound</span>
+<span class="text-xs text-on-surface-variant">Calm chime for completion</span>
+</div>
+<div class="flex items-center gap-2 text-primary font-semibold text-sm">
+<span>Zen Chime</span>
+<span class="material-symbols-outlined text-lg" data-icon="chevron_right">chevron_right</span>
+</div>
+</div>
+<!-- Units Setting -->
+<div class="flex items-center justify-between">
+<div class="flex flex-col">
+<span class="font-body font-semibold text-on-surface">Units</span>
+<span class="text-xs text-on-surface-variant">Metric or Imperial system</span>
+</div>
+<div class="flex bg-surface-container-low rounded-full p-1">
+<button class="px-4 py-1 rounded-full text-xs font-bold signature-gradient text-white">kg</button>
+<button class="px-4 py-1 rounded-full text-xs font-bold text-on-surface-variant">lb</button>
+</div>
+</div>
+</div>
+</div>
+<!-- Sign Out (Soft Tertiary Action) -->
+<div class="md:col-span-2 flex justify-center mt-8">
+<button class="text-error font-semibold text-sm flex items-center gap-2 opacity-60 hover:opacity-100 transition-opacity">
+<span class="material-symbols-outlined text-lg" data-icon="logout">logout</span>
+                    Cerrar sesión
+                </button>
+</div>
+</div>
+</main>
+<!-- BottomNavBar -->
+<nav class="fixed bottom-0 left-0 w-full flex justify-around items-center px-4 pt-3 pb-8 bg-[#f3faff]/80 dark:bg-[#20353e]/80 backdrop-blur-2xl no-border bg-[#e7f6fe] dark:bg-[#1a2b33] shadow-[0_-4px_40px_rgba(32,53,62,0.06)] rounded-t-[2rem] z-50">
+<a class="flex flex-col items-center justify-center gap-1 text-[#4d626c] dark:text-[#9fb5c1] opacity-70 hover:opacity-100 transition-opacity" href="#">
+<span class="material-symbols-outlined" data-icon="today">today</span>
+<span class="font-inter text-[10px] font-semibold uppercase tracking-widest">Hoy</span>
+</a>
+<a class="flex flex-col items-center justify-center gap-1 text-[#4d626c] dark:text-[#9fb5c1] opacity-70 hover:opacity-100 transition-opacity" href="#">
+<span class="material-symbols-outlined" data-icon="calendar_month">calendar_month</span>
+<span class="font-inter text-[10px] font-semibold uppercase tracking-widest">Rutinas</span>
+</a>
+<a class="flex flex-col items-center justify-center gap-1 text-[#4d626c] dark:text-[#9fb5c1] opacity-70 hover:opacity-100 transition-opacity" href="#">
+<span class="material-symbols-outlined" data-icon="fitness_center">fitness_center</span>
+<span class="font-inter text-[10px] font-semibold uppercase tracking-widest">Ejercicios</span>
+</a>
+<a class="flex flex-col items-center justify-center gap-1 text-[#4d626c] dark:text-[#9fb5c1] opacity-70 hover:opacity-100 transition-opacity" href="#">
+<span class="material-symbols-outlined" data-icon="monitoring">monitoring</span>
+<span class="font-inter text-[10px] font-semibold uppercase tracking-widest">Progreso</span>
+</a>
+<a class="flex flex-col items-center justify-center gap-1 text-[#486558] dark:text-[#ffffff] bg-[#ffffff]/50 dark:bg-[#ffffff]/10 rounded-2xl px-4 py-2 transition-all" href="#">
+<span class="material-symbols-outlined" data-icon="person" style="font-variation-settings: 'FILL' 1;">person</span>
+<span class="font-inter text-[10px] font-semibold uppercase tracking-widest">Perfil</span>
+</a>
+</nav>
+</body></html>

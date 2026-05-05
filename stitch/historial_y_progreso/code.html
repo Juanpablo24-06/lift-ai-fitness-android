@@ -1,0 +1,347 @@
+<!DOCTYPE html>
+
+<html class="light" lang="es"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;700;800&amp;family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+      tailwind.config = {
+        darkMode: "class",
+        theme: {
+          extend: {
+            colors: {
+              "on-primary-fixed-variant": "#456155",
+              "outline": "#687e89",
+              "on-tertiary-container": "#205b65",
+              "surface": "#f3faff",
+              "primary": "#486558",
+              "surface-container-high": "#d8ebf6",
+              "secondary": "#4c645a",
+              "secondary-container": "#cee9dc",
+              "tertiary-fixed-dim": "#a9e0ec",
+              "surface-container": "#dff1fa",
+              "primary-fixed-dim": "#bcdccc",
+              "surface-container-highest": "#cfe6f2",
+              "on-background": "#20353e",
+              "on-error": "#fff7f6",
+              "on-error-container": "#6e0a12",
+              "on-tertiary": "#edfbff",
+              "primary-container": "#caeada",
+              "tertiary": "#2e6771",
+              "secondary-fixed": "#cee9dc",
+              "tertiary-container": "#b7effb",
+              "error-dim": "#67040d",
+              "on-secondary-container": "#3f574d",
+              "outline-variant": "#9fb5c1",
+              "inverse-primary": "#cff0df",
+              "surface-tint": "#486558",
+              "inverse-surface": "#060f14",
+              "on-primary-fixed": "#294539",
+              "error": "#a83836",
+              "on-surface": "#20353e",
+              "error-container": "#fa746f",
+              "background": "#f3faff",
+              "secondary-fixed-dim": "#c0dace",
+              "on-primary-container": "#3b584b",
+              "on-surface-variant": "#4d626c",
+              "surface-bright": "#f3faff",
+              "primary-dim": "#3d594d",
+              "tertiary-fixed": "#b7effb",
+              "inverse-on-surface": "#949ea4",
+              "secondary-dim": "#40584f",
+              "surface-variant": "#cfe6f2",
+              "on-primary": "#e5fff1",
+              "on-secondary-fixed-variant": "#496057",
+              "surface-container-low": "#e7f6fe",
+              "on-secondary-fixed": "#2d443b",
+              "surface-dim": "#c7dee9",
+              "on-tertiary-fixed": "#034852",
+              "tertiary-dim": "#205a65",
+              "primary-fixed": "#caeada",
+              "on-secondary": "#e5fff2",
+              "surface-container-lowest": "#ffffff",
+              "on-tertiary-fixed-variant": "#2c656f"
+            },
+            fontFamily: {
+              "headline": ["Manrope"],
+              "body": ["Inter"],
+              "label": ["Inter"]
+            },
+            borderRadius: {"DEFAULT": "0.25rem", "lg": "0.5rem", "xl": "0.75rem", "full": "9999px"},
+          },
+        },
+      }
+    </script>
+<style>
+      .material-symbols-outlined {
+        font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+      }
+      .glass-effect {
+        backdrop-filter: blur(20px);
+        -webkit-backdrop-filter: blur(20px);
+      }
+      .signature-gradient {
+        background: linear-gradient(135deg, #486558 0%, #3d594d 100%);
+      }
+      ::-webkit-scrollbar {
+        width: 6px;
+      }
+      ::-webkit-scrollbar-track {
+        background: transparent;
+      }
+      ::-webkit-scrollbar-thumb {
+        background: #9fb5c1;
+        border-radius: 10px;
+      }
+    </style>
+<style>
+    body {
+      min-height: max(884px, 100dvh);
+    }
+  </style>
+  </head>
+<body class="bg-surface font-body text-on-surface min-h-screen pb-32">
+<!-- Top Navigation -->
+<nav class="fixed top-0 w-full z-50 bg-[#f3faff]/60 dark:bg-[#20353e]/60 backdrop-blur-xl flex items-center justify-between px-6 h-16 w-full">
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-[#486558] dark:text-[#8DA399]" data-icon="spa">spa</span>
+<span class="font-manrope font-extrabold tracking-tighter text-[#486558] dark:text-[#8DA399]">The Breathable Ritual</span>
+</div>
+<div class="hidden md:flex gap-8 items-center">
+<a class="font-manrope font-bold text-lg tracking-tight text-[#4d626c] dark:text-[#9fb5c1] hover:bg-[#e7f6fe] transition-colors px-3 py-1 rounded-lg" href="#">Hoy</a>
+<a class="font-manrope font-bold text-lg tracking-tight text-[#4d626c] dark:text-[#9fb5c1] hover:bg-[#e7f6fe] transition-colors px-3 py-1 rounded-lg" href="#">Rutinas</a>
+<a class="font-manrope font-bold text-lg tracking-tight text-[#486558] dark:text-[#8DA399] px-3 py-1 rounded-lg" href="#">Progreso</a>
+<span class="material-symbols-outlined text-on-surface-variant cursor-pointer" data-icon="account_circle">account_circle</span>
+</div>
+</nav>
+<main class="max-w-5xl mx-auto px-6 pt-24 pb-12">
+<!-- Editorial Header Section -->
+<header class="mb-16 pt-8">
+<span class="font-label text-xs font-semibold uppercase tracking-[0.2em] text-on-surface-variant mb-4 block">Visión Mensual</span>
+<h1 class="font-headline font-extrabold text-5xl md:text-7xl text-on-surface tracking-tight max-w-2xl leading-[1.1]">
+                Consistencia es <span class="text-primary italic">progreso.</span>
+</h1>
+</header>
+<!-- Bento Grid Layout for Progress -->
+<div class="grid grid-cols-1 md:grid-cols-12 gap-8 mb-12">
+<!-- Streak/Consistency Card -->
+<div class="md:col-span-8 bg-surface-container-lowest rounded-xl p-8 shadow-[0_-4px_40px_rgba(32,53,62,0.04)] relative overflow-hidden">
+<div class="flex justify-between items-start mb-12">
+<div>
+<h3 class="font-headline font-bold text-2xl mb-1">Racha Actual</h3>
+<p class="font-body text-on-surface-variant text-sm">Has completado el 92% de tus rituales este mes.</p>
+</div>
+<div class="flex items-baseline gap-1 text-primary">
+<span class="font-headline font-extrabold text-5xl">14</span>
+<span class="font-label font-bold text-sm">DÍAS</span>
+</div>
+</div>
+<!-- Custom Calendar Visualization -->
+<div class="grid grid-cols-7 gap-3">
+<!-- Generating a dummy month view -->
+<div class="h-12 flex items-center justify-center font-label text-[10px] text-outline-variant font-bold">L</div>
+<div class="h-12 flex items-center justify-center font-label text-[10px] text-outline-variant font-bold">M</div>
+<div class="h-12 flex items-center justify-center font-label text-[10px] text-outline-variant font-bold">M</div>
+<div class="h-12 flex items-center justify-center font-label text-[10px] text-outline-variant font-bold">J</div>
+<div class="h-12 flex items-center justify-center font-label text-[10px] text-outline-variant font-bold">V</div>
+<div class="h-12 flex items-center justify-center font-label text-[10px] text-outline-variant font-bold">S</div>
+<div class="h-12 flex items-center justify-center font-label text-[10px] text-outline-variant font-bold">D</div>
+<!-- Days -->
+<div class="h-12 rounded-lg bg-surface-container-low opacity-40"></div>
+<div class="h-12 rounded-lg bg-surface-container-low opacity-40"></div>
+<div class="h-12 rounded-lg bg-primary/20 flex items-center justify-center">
+<span class="material-symbols-outlined text-primary text-xs" data-icon="check">check</span>
+</div>
+<div class="h-12 rounded-lg bg-primary flex items-center justify-center">
+<span class="material-symbols-outlined text-on-primary text-sm" data-icon="check_circle" data-weight="fill" style="font-variation-settings: 'FILL' 1;">check_circle</span>
+</div>
+<div class="h-12 rounded-lg bg-primary/60 flex items-center justify-center">
+<span class="material-symbols-outlined text-on-primary text-xs" data-icon="check">check</span>
+</div>
+<div class="h-12 rounded-lg bg-surface-container-low"></div>
+<div class="h-12 rounded-lg bg-surface-container-low"></div>
+<!-- Week 2 (Active) -->
+<div class="h-12 rounded-lg bg-primary flex items-center justify-center">
+<span class="material-symbols-outlined text-on-primary text-sm" data-icon="check_circle" data-weight="fill" style="font-variation-settings: 'FILL' 1;">check_circle</span>
+</div>
+<div class="h-12 rounded-lg bg-primary flex items-center justify-center">
+<span class="material-symbols-outlined text-on-primary text-sm" data-icon="check_circle" data-weight="fill" style="font-variation-settings: 'FILL' 1;">check_circle</span>
+</div>
+<div class="h-12 rounded-lg bg-primary flex items-center justify-center">
+<span class="material-symbols-outlined text-on-primary text-sm" data-icon="check_circle" data-weight="fill" style="font-variation-settings: 'FILL' 1;">check_circle</span>
+</div>
+<div class="h-12 rounded-lg bg-primary flex items-center justify-center">
+<span class="material-symbols-outlined text-on-primary text-sm" data-icon="check_circle" data-weight="fill" style="font-variation-settings: 'FILL' 1;">check_circle</span>
+</div>
+<div class="h-12 rounded-lg bg-primary flex items-center justify-center">
+<span class="material-symbols-outlined text-on-primary text-sm" data-icon="check_circle" data-weight="fill" style="font-variation-settings: 'FILL' 1;">check_circle</span>
+</div>
+<div class="h-12 rounded-lg bg-primary/20 flex items-center justify-center">
+<span class="material-symbols-outlined text-primary text-xs" data-icon="check">check</span>
+</div>
+<div class="h-12 rounded-lg bg-primary flex items-center justify-center ring-2 ring-primary ring-offset-4 ring-offset-surface-container-lowest">
+<span class="material-symbols-outlined text-on-primary text-sm" data-icon="bolt" data-weight="fill" style="font-variation-settings: 'FILL' 1;">bolt</span>
+</div>
+</div>
+</div>
+<!-- Focus Level / Stats Card -->
+<div class="md:col-span-4 bg-primary text-on-primary rounded-xl p-8 flex flex-col justify-between signature-gradient relative overflow-hidden group">
+<div class="absolute -right-8 -top-8 w-32 h-32 bg-white/10 rounded-full blur-3xl group-hover:bg-white/20 transition-all duration-700"></div>
+<div>
+<span class="material-symbols-outlined text-3xl mb-4" data-icon="insights">insights</span>
+<h3 class="font-headline font-bold text-2xl leading-tight">Estado de Estabilidad</h3>
+<p class="text-on-primary/80 text-sm mt-2 font-body">Tus últimas 3 sesiones han sido consistentes en carga y volumen. Estás listo para progresar.</p>
+</div>
+<div class="mt-8">
+<div class="flex justify-between items-end mb-2">
+<span class="font-label text-xs font-bold tracking-widest uppercase">Base Sólida</span>
+<span class="font-headline font-bold text-xl">88%</span>
+</div>
+<div class="w-full h-3 bg-white/20 rounded-full overflow-hidden">
+<div class="w-[88%] h-full bg-on-primary rounded-full transition-all duration-1000"></div>
+</div>
+</div>
+</div>
+</div>
+<!-- History Log Section -->
+<section class="mt-20">
+<div class="flex justify-between items-center mb-10">
+<h2 class="font-headline font-bold text-3xl text-on-surface">Historial de Ritual</h2>
+<button class="font-label font-bold text-primary flex items-center gap-2 hover:opacity-70 transition-opacity">
+<span>Filtrar por Ritual</span>
+<span class="material-symbols-outlined text-sm" data-icon="expand_more">expand_more</span>
+</button>
+</div>
+<!-- History Item 1: Stable State -->
+<div class="mb-12">
+<div class="flex flex-col md:flex-row gap-6">
+<div class="md:w-1/4">
+<p class="font-headline font-bold text-xl mb-1">Hoy, 24 Oct</p>
+<p class="font-label text-sm text-outline-variant">Empuje Estructural</p>
+<!-- Stable Indicator Badge -->
+<div class="mt-4 inline-flex items-center gap-2 bg-secondary-container px-3 py-1.5 rounded-full">
+<span class="material-symbols-outlined text-xs text-on-secondary-container" data-icon="stable" data-weight="fill" style="font-variation-settings: 'FILL' 1;">target</span>
+<span class="font-label text-[10px] font-bold uppercase tracking-wider text-on-secondary-container">Sesión Estable</span>
+</div>
+</div>
+<div class="md:w-3/4 space-y-6">
+<!-- Exercise Row -->
+<div class="bg-surface-container-low rounded-xl p-6 transition-all hover:bg-surface-container-high cursor-pointer">
+<div class="flex justify-between items-start mb-6">
+<div>
+<h4 class="font-headline font-bold text-lg">Flexiones Diamante</h4>
+<p class="text-on-surface-variant text-sm">Enfoque en tempo 3-1-1</p>
+</div>
+<div class="flex items-center gap-4">
+<div class="text-right">
+<p class="font-label text-[10px] font-bold uppercase text-outline-variant">RPE</p>
+<p class="font-headline font-extrabold text-primary">8</p>
+</div>
+<span class="material-symbols-outlined text-outline-variant" data-icon="chevron_right">chevron_right</span>
+</div>
+</div>
+<div class="grid grid-cols-3 gap-4">
+<div class="bg-surface-container-lowest rounded-lg p-3">
+<span class="block text-[10px] font-bold text-outline-variant uppercase">Serie 1</span>
+<span class="text-lg font-headline font-bold">12 Reps</span>
+</div>
+<div class="bg-surface-container-lowest rounded-lg p-3">
+<span class="block text-[10px] font-bold text-outline-variant uppercase">Serie 2</span>
+<span class="text-lg font-headline font-bold">12 Reps</span>
+</div>
+<div class="bg-surface-container-lowest rounded-lg p-3 border-2 border-primary/20">
+<span class="block text-[10px] font-bold text-primary uppercase">Serie 3</span>
+<span class="text-lg font-headline font-bold text-primary">12 Reps</span>
+</div>
+</div>
+<div class="mt-4 flex items-center gap-2 text-on-surface-variant text-sm italic">
+<span class="material-symbols-outlined text-sm" data-icon="description">description</span>
+<p>"Hombro estable, sin molestias. Control total en el descenso."</p>
+</div>
+</div>
+<!-- Exercise Row 2 -->
+<div class="bg-surface-container-low rounded-xl p-6 transition-all hover:bg-surface-container-high cursor-pointer">
+<div class="flex justify-between items-start mb-6">
+<div>
+<h4 class="font-headline font-bold text-lg">Sentadilla Isométrica</h4>
+<p class="text-on-surface-variant text-sm">Resistencia de tendones</p>
+</div>
+<div class="flex items-center gap-4">
+<div class="text-right">
+<p class="font-label text-[10px] font-bold uppercase text-outline-variant">Dolor</p>
+<p class="font-headline font-extrabold text-error">1/10</p>
+</div>
+<span class="material-symbols-outlined text-outline-variant" data-icon="chevron_right">chevron_right</span>
+</div>
+</div>
+<div class="flex gap-4 overflow-x-auto pb-2">
+<div class="min-w-[120px] bg-surface-container-lowest rounded-lg p-3">
+<span class="block text-[10px] font-bold text-outline-variant uppercase">45 Segundos</span>
+<span class="text-xs font-body text-on-surface-variant">RPE 7</span>
+</div>
+<div class="min-w-[120px] bg-surface-container-lowest rounded-lg p-3">
+<span class="block text-[10px] font-bold text-outline-variant uppercase">45 Segundos</span>
+<span class="text-xs font-body text-on-surface-variant">RPE 8</span>
+</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+<!-- History Item 2 -->
+<div class="mb-12 pt-8 border-t border-surface-container-high">
+<div class="flex flex-col md:flex-row gap-6 opacity-70 hover:opacity-100 transition-opacity">
+<div class="md:w-1/4">
+<p class="font-headline font-bold text-xl mb-1">Ayer, 23 Oct</p>
+<p class="font-label text-sm text-outline-variant">Movilidad de Cadera</p>
+</div>
+<div class="md:w-3/4">
+<div class="bg-surface-container-low rounded-xl p-6">
+<div class="flex items-center justify-between">
+<div class="flex gap-4">
+<div class="flex flex-col">
+<span class="text-[10px] font-bold text-outline-variant uppercase">Ejercicios</span>
+<span class="font-headline font-bold">5 Secuencias</span>
+</div>
+<div class="flex flex-col">
+<span class="text-[10px] font-bold text-outline-variant uppercase">Tiempo</span>
+<span class="font-headline font-bold">22 Min</span>
+</div>
+</div>
+<span class="material-symbols-outlined text-primary" data-icon="sync" data-weight="fill" style="font-variation-settings: 'FILL' 1;">sync</span>
+</div>
+</div>
+</div>
+</div>
+</div>
+</section>
+</main>
+<!-- Contextual FAB -->
+<div class="fixed bottom-28 right-6 z-40">
+<button class="signature-gradient w-14 h-14 rounded-full flex items-center justify-center text-on-primary shadow-[0_12px_40px_rgba(72,101,88,0.3)] hover:scale-105 active:scale-95 duration-200">
+<span class="material-symbols-outlined text-3xl" data-icon="add">add</span>
+</button>
+</div>
+<!-- Navigation Shell (BottomNavBar) -->
+<nav class="fixed bottom-0 left-0 w-full flex justify-around items-center px-4 pt-3 pb-8 bg-[#f3faff]/80 dark:bg-[#20353e]/80 backdrop-blur-2xl z-50 rounded-t-[2rem] shadow-[0_-4px_40px_rgba(32,53,62,0.06)] md:hidden">
+<a class="flex flex-col items-center justify-center gap-1 text-[#4d626c] dark:text-[#9fb5c1] opacity-70 hover:opacity-100 transition-opacity" href="#">
+<span class="material-symbols-outlined" data-icon="today">today</span>
+<span class="font-inter text-[10px] font-semibold uppercase tracking-widest">Hoy</span>
+</a>
+<a class="flex flex-col items-center justify-center gap-1 text-[#4d626c] dark:text-[#9fb5c1] opacity-70 hover:opacity-100 transition-opacity" href="#">
+<span class="material-symbols-outlined" data-icon="calendar_month">calendar_month</span>
+<span class="font-inter text-[10px] font-semibold uppercase tracking-widest">Rutinas</span>
+</a>
+<a class="flex flex-col items-center justify-center gap-1 text-[#486558] dark:text-[#ffffff] bg-[#ffffff]/50 dark:bg-[#ffffff]/10 rounded-2xl px-4 py-2 transition-all" href="#">
+<span class="material-symbols-outlined" data-icon="monitoring" data-weight="fill" style="font-variation-settings: 'FILL' 1;">monitoring</span>
+<span class="font-inter text-[10px] font-semibold uppercase tracking-widest">Progreso</span>
+</a>
+<a class="flex flex-col items-center justify-center gap-1 text-[#4d626c] dark:text-[#9fb5c1] opacity-70 hover:opacity-100 transition-opacity" href="#">
+<span class="material-symbols-outlined" data-icon="person">person</span>
+<span class="font-inter text-[10px] font-semibold uppercase tracking-widest">Perfil</span>
+</a>
+</nav>
+</body></html>

@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+
+<html class="light" lang="es"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;700;800&amp;family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+      tailwind.config = {
+        darkMode: "class",
+        theme: {
+          extend: {
+            colors: {
+              "on-primary-fixed-variant": "#456155",
+              "outline": "#687e89",
+              "on-tertiary-container": "#205b65",
+              "surface": "#f3faff",
+              "primary": "#486558",
+              "surface-container-high": "#d8ebf6",
+              "secondary": "#4c645a",
+              "secondary-container": "#cee9dc",
+              "tertiary-fixed-dim": "#a9e0ec",
+              "surface-container": "#dff1fa",
+              "primary-fixed-dim": "#bcdccc",
+              "surface-container-highest": "#cfe6f2",
+              "on-background": "#20353e",
+              "on-error": "#fff7f6",
+              "on-error-container": "#6e0a12",
+              "on-tertiary": "#edfbff",
+              "primary-container": "#caeada",
+              "tertiary": "#2e6771",
+              "secondary-fixed": "#cee9dc",
+              "tertiary-container": "#b7effb",
+              "error-dim": "#67040d",
+              "on-secondary-container": "#3f574d",
+              "outline-variant": "#9fb5c1",
+              "inverse-primary": "#cff0df",
+              "surface-tint": "#486558",
+              "inverse-surface": "#060f14",
+              "on-primary-fixed": "#294539",
+              "error": "#a83836",
+              "on-surface": "#20353e",
+              "error-container": "#fa746f",
+              "background": "#f3faff",
+              "secondary-fixed-dim": "#c0dace",
+              "on-primary-container": "#3b584b",
+              "on-surface-variant": "#4d626c",
+              "surface-bright": "#f3faff",
+              "primary-dim": "#3d594d",
+              "tertiary-fixed": "#b7effb",
+              "inverse-on-surface": "#949ea4",
+              "secondary-dim": "#40584f",
+              "surface-variant": "#cfe6f2",
+              "on-primary": "#e5fff1",
+              "on-secondary-fixed-variant": "#496057",
+              "surface-container-low": "#e7f6fe",
+              "on-secondary-fixed": "#2d443b",
+              "surface-dim": "#c7dee9",
+              "on-tertiary-fixed": "#034852",
+              "tertiary-dim": "#205a65",
+              "primary-fixed": "#caeada",
+              "on-secondary": "#e5fff2",
+              "surface-container-lowest": "#ffffff",
+              "on-tertiary-fixed-variant": "#2c656f"
+            },
+            fontFamily: {
+              "headline": ["Manrope"],
+              "body": ["Inter"],
+              "label": ["Inter"]
+            },
+            borderRadius: {"DEFAULT": "0.25rem", "lg": "0.5rem", "xl": "0.75rem", "full": "9999px"},
+          },
+        },
+      }
+    </script>
+<style>
+      .material-symbols-outlined {
+        font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+      }
+      .no-scrollbar::-webkit-scrollbar { display: none; }
+      .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+      .signature-gradient {
+        background: linear-gradient(135deg, #486558 0%, #3d594d 100%);
+      }
+    </style>
+<style>
+    body {
+      min-height: max(884px, 100dvh);
+    }
+  </style>
+  </head>
+<body class="bg-surface font-body text-on-surface min-h-screen pb-32">
+<!-- Top Navigation Anchor -->
+<header class="fixed top-0 w-full z-50 bg-[#f3faff]/60 dark:bg-[#20353e]/60 backdrop-blur-xl">
+<div class="flex items-center justify-between px-6 h-16 w-full">
+<div class="flex items-center gap-3">
+<span class="material-symbols-outlined text-[#486558] dark:text-[#8DA399]">spa</span>
+<h1 class="text-[#486558] dark:text-[#8DA399] font-manrope font-extrabold tracking-tighter text-lg">The Breathable Ritual</h1>
+</div>
+<button class="w-10 h-10 rounded-full flex items-center justify-center hover:bg-[#e7f6fe] dark:hover:bg-[#2a4550] transition-colors">
+<span class="material-symbols-outlined text-on-surface-variant">account_circle</span>
+</button>
+</div>
+</header>
+<main class="pt-24 px-6 max-w-2xl mx-auto">
+<!-- Editorial Header Section -->
+<section class="mb-10">
+<h2 class="font-headline font-bold text-[2.5rem] leading-tight tracking-tight text-on-surface mb-2">Ejercicios</h2>
+<p class="text-on-surface-variant font-medium opacity-80">Explora movimientos curados para tu práctica diaria.</p>
+</section>
+<!-- Search & Filter Cluster -->
+<section class="space-y-6 mb-12">
+<!-- Search Bar -->
+<div class="relative group">
+<div class="absolute inset-y-0 left-5 flex items-center pointer-events-none text-on-surface-variant">
+<span class="material-symbols-outlined">search</span>
+</div>
+<input class="w-full h-16 pl-14 pr-6 bg-surface-container-low border-none rounded-xl text-on-surface placeholder:text-outline focus:ring-2 focus:ring-primary/20 focus:bg-surface-container-high transition-all outline-none" placeholder="Busca un ejercicio..." type="text"/>
+</div>
+<!-- Filter Chips - Asymmetric Scrollable Row -->
+<div class="flex gap-3 overflow-x-auto no-scrollbar pb-2 -mx-6 px-6">
+<button class="flex-none px-6 py-3 rounded-full bg-primary text-on-primary text-sm font-semibold whitespace-nowrap shadow-sm">Todos</button>
+<button class="flex-none px-6 py-3 rounded-full bg-surface-container-lowest text-on-surface-variant border border-outline-variant/15 text-sm font-medium whitespace-nowrap hover:bg-surface-container-low transition-colors">Apto para casa</button>
+<button class="flex-none px-6 py-3 rounded-full bg-surface-container-lowest text-on-surface-variant border border-outline-variant/15 text-sm font-medium whitespace-nowrap hover:bg-surface-container-low transition-colors">Sin saltos</button>
+<button class="flex-none px-6 py-3 rounded-full bg-surface-container-lowest text-on-surface-variant border border-outline-variant/15 text-sm font-medium whitespace-nowrap hover:bg-surface-container-low transition-colors">Sin overhead</button>
+<button class="flex-none px-6 py-3 rounded-full bg-surface-container-lowest text-on-surface-variant border border-outline-variant/15 text-sm font-medium whitespace-nowrap hover:bg-surface-container-low transition-colors">Mancuernas</button>
+<button class="flex-none px-6 py-3 rounded-full bg-surface-container-lowest text-on-surface-variant border border-outline-variant/15 text-sm font-medium whitespace-nowrap hover:bg-surface-container-low transition-colors">Postura</button>
+<button class="flex-none px-6 py-3 rounded-full bg-surface-container-lowest text-on-surface-variant border border-outline-variant/15 text-sm font-medium whitespace-nowrap hover:bg-surface-container-low transition-colors">Core</button>
+<button class="flex-none px-6 py-3 rounded-full bg-surface-container-lowest text-on-surface-variant border border-outline-variant/15 text-sm font-medium whitespace-nowrap hover:bg-surface-container-low transition-colors">Rodilla Sensible</button>
+<button class="flex-none px-6 py-3 rounded-full bg-surface-container-lowest text-on-surface-variant border border-outline-variant/15 text-sm font-medium whitespace-nowrap hover:bg-surface-container-low transition-colors">Hombro Sensible</button>
+</div>
+</section>
+<!-- Custom Exercise Trigger -->
+<button class="w-full group mb-12 relative overflow-hidden rounded-xl bg-surface-container-low p-6 flex items-center justify-between hover:bg-surface-container-high active:scale-[0.98] transition-all">
+<div class="flex items-center gap-4 z-10">
+<div class="w-12 h-12 rounded-full bg-secondary-container flex items-center justify-center text-on-secondary-container">
+<span class="material-symbols-outlined">add</span>
+</div>
+<div class="text-left">
+<span class="block font-bold text-lg text-on-surface">Custom Exercise</span>
+<span class="block text-sm text-on-surface-variant">Añade tu propia técnica personalizada</span>
+</div>
+</div>
+<span class="material-symbols-outlined text-outline z-10 group-hover:translate-x-1 transition-transform">chevron_right</span>
+</button>
+<!-- Exercise List Grid -->
+<div class="space-y-4">
+<!-- Exercise Item 1 -->
+<div class="group bg-surface-container-lowest rounded-xl p-4 flex items-center gap-5 hover:bg-surface-container-low transition-all duration-300">
+<div class="relative w-20 h-20 flex-none rounded-lg overflow-hidden bg-surface-container">
+<img alt="Yoga pose" class="w-full h-full object-cover grayscale-[20%] group-hover:scale-110 transition-transform duration-500" data-alt="Close-up of a person in a serene yoga mountain pose in a minimalist studio with soft natural sunlight and shadows" src="https://lh3.googleusercontent.com/aida-public/AB6AXuC11KVWLyxYvgbzqH9U1pJzGSaeeoX_eYhriSA-4a7Sbovly0_I2IRCAYzuJ7V_wOQCxO7goB5Qjnh01ljWY1RyqTEvvXQqwbBJhAGlszGbphTJ-VLFk2hM3MsxT2GLG4TQASlaTHau78HkHKMQ7FQ5pdwmInaUYcW_qMYN9U6G1zNGqj4-swu-uR_LVyA-NZK1yJCe1lGQaF2Sbt7UM9_eHFwOdw_GAIg_cAPLu6bsBURz6pkyD43PsAd_XCSm7B_r3uzRvl8A10z1"/>
+</div>
+<div class="flex-1 min-w-0">
+<h3 class="font-bold text-on-surface text-lg truncate">Flexiones Diamante</h3>
+<div class="flex flex-wrap gap-2 mt-1">
+<span class="text-[10px] font-bold uppercase tracking-wider text-primary bg-primary-container px-2 py-0.5 rounded-full">Tríceps</span>
+<span class="text-[10px] font-bold uppercase tracking-wider text-secondary bg-secondary-container px-2 py-0.5 rounded-full">Pecho</span>
+</div>
+</div>
+<button class="w-10 h-10 rounded-full flex items-center justify-center text-outline hover:text-primary transition-colors">
+<span class="material-symbols-outlined">info</span>
+</button>
+</div>
+<!-- Exercise Item 2 -->
+<div class="group bg-surface-container-lowest rounded-xl p-4 flex items-center gap-5 hover:bg-surface-container-low transition-all duration-300">
+<div class="relative w-20 h-20 flex-none rounded-lg overflow-hidden bg-surface-container">
+<img alt="Leg stretch" class="w-full h-full object-cover grayscale-[20%] group-hover:scale-110 transition-transform duration-500" data-alt="Detailed view of strong legs doing a lunge on a soft textured exercise mat in a bright airy room" src="https://lh3.googleusercontent.com/aida-public/AB6AXuAAJfZwWZmOAfT8AZq7i04egPz_Wj4p40RmVhlp499cfyuT1L2XZSk5yI93hlPT35ZckPhMbw5eu8jC8nBM59uASBL347l7lgfv-_j45fS19d48rC_dbYEr9fk9l4o1RkZE47pgjSJXgDs9lFKQn2aJnsH40QdHDHgBwGSW_mcOrnWYHsoV-BE-xQR5iE2K4GgRsf1gKZlXZ9iT-Xz-v2kfTt6dZ1obGegPja-yEaijgTq-J6_6uTLNl0XHNBhmVJzynsiZmL-Ndlsj"/>
+</div>
+<div class="flex-1 min-w-0">
+<h3 class="font-bold text-on-surface text-lg truncate">Sentadilla Goblet</h3>
+<div class="flex flex-wrap gap-2 mt-1">
+<span class="text-[10px] font-bold uppercase tracking-wider text-primary bg-primary-container px-2 py-0.5 rounded-full">Cuádriceps</span>
+<span class="text-[10px] font-bold uppercase tracking-wider text-secondary bg-secondary-container px-2 py-0.5 rounded-full">Core</span>
+</div>
+</div>
+<button class="w-10 h-10 rounded-full flex items-center justify-center text-outline hover:text-primary transition-colors">
+<span class="material-symbols-outlined">info</span>
+</button>
+</div>
+<!-- Exercise Item 3 -->
+<div class="group bg-surface-container-lowest rounded-xl p-4 flex items-center gap-5 hover:bg-surface-container-low transition-all duration-300">
+<div class="relative w-20 h-20 flex-none rounded-lg overflow-hidden bg-surface-container">
+<img alt="Stretching arms" class="w-full h-full object-cover grayscale-[20%] group-hover:scale-110 transition-transform duration-500" data-alt="Close-up of arms stretching towards a wooden ceiling in a high-end minimalist gym with soft bokeh highlights" src="https://lh3.googleusercontent.com/aida-public/AB6AXuCOKZQRVs6X0Wv_B1srJVjBwQrPnObAhY1yYlaAVzo7Yn-SE7lD70CGOCh_xdUjx2-5qxZi2tRiWnWMpr1FnMEnSz79K6NY2t0Unde3QNzHuB-Umgs8XKgvq8nnn43vamrHpA_ZEM-Oq2wgeHCzHImerie3vzojkN9ZV-vKRWykml-_mZ7NrOvr3MbXwFMpyU-8n7_8lgk30KakaQt-bnkpgW6z9MDJSdT53SLddeYJsNa2dYU7jpnQkhAYnQVjuzEJGVD7QAv3UCVi"/>
+</div>
+<div class="flex-1 min-w-0">
+<h3 class="font-bold text-on-surface text-lg truncate">Plancha Lateral</h3>
+<div class="flex flex-wrap gap-2 mt-1">
+<span class="text-[10px] font-bold uppercase tracking-wider text-primary bg-primary-container px-2 py-0.5 rounded-full">Oblicuos</span>
+<span class="text-[10px] font-bold uppercase tracking-wider text-secondary bg-secondary-container px-2 py-0.5 rounded-full">Hombros</span>
+</div>
+</div>
+<button class="w-10 h-10 rounded-full flex items-center justify-center text-outline hover:text-primary transition-colors">
+<span class="material-symbols-outlined">info</span>
+</button>
+</div>
+<!-- Exercise Item 4 -->
+<div class="group bg-surface-container-lowest rounded-xl p-4 flex items-center gap-5 hover:bg-surface-container-low transition-all duration-300">
+<div class="relative w-20 h-20 flex-none rounded-lg overflow-hidden bg-surface-container">
+<img alt="Weights" class="w-full h-full object-cover grayscale-[20%] group-hover:scale-110 transition-transform duration-500" data-alt="A single elegant dumbbell resting on a pale stone floor with sharp artistic shadows and soft ambient lighting" src="https://lh3.googleusercontent.com/aida-public/AB6AXuCT0Xk8TKuyd6CzGZ4rDQBbAE_SFgKUMKisjSYzJ2aQMbBSMbDtl8dw3dV9QCXrrEVshttBUg60zmA5mEUR_2u4U1tSCK6ZmkDWxy50BH2TiUnOTTRnxp-XjzIuUnB0KlUcB1nvB5O6siKBAmsOZEgMG3xFOWXGRyvv7uJiG6-WWJYTuJkPqKxMLaCEGzSUxKR2a2DNJnrQ_nAq0_isWgmN0pTyzZlF7GyFk7vxr14UQB7juvQ0aSibCMUaGyccKEh2PqZMJ1b_Be6P"/>
+</div>
+<div class="flex-1 min-w-0">
+<h3 class="font-bold text-on-surface text-lg truncate">Remo con Mancuerna</h3>
+<div class="flex flex-wrap gap-2 mt-1">
+<span class="text-[10px] font-bold uppercase tracking-wider text-primary bg-primary-container px-2 py-0.5 rounded-full">Dorsales</span>
+<span class="text-[10px] font-bold uppercase tracking-wider text-secondary bg-secondary-container px-2 py-0.5 rounded-full">Bíceps</span>
+</div>
+</div>
+<button class="w-10 h-10 rounded-full flex items-center justify-center text-outline hover:text-primary transition-colors">
+<span class="material-symbols-outlined">info</span>
+</button>
+</div>
+<!-- Exercise Item 5 -->
+<div class="group bg-surface-container-lowest rounded-xl p-4 flex items-center gap-5 hover:bg-surface-container-low transition-all duration-300">
+<div class="relative w-20 h-20 flex-none rounded-lg overflow-hidden bg-surface-container">
+<img alt="Calisthenics" class="w-full h-full object-cover grayscale-[20%] group-hover:scale-110 transition-transform duration-500" data-alt="Athlete hanging from a pull up bar in a moody industrial space with soft cinematic rim lighting" src="https://lh3.googleusercontent.com/aida-public/AB6AXuB1TcyzmlWs5FOpfkJtQzlvbUWFB2PnsoNzCO0F_0hj3hdBPTt6kDqDknjej6Ig3GEEjLV6M2XCejRIhHsoL4kC5OovZld6CEMXfDZs5PU6eoPj3KkH1svSW9nMN5M87XzJlRmYDa4hKurKHIUKtegQkPtID0nWGFHnakl7WQcfSOma2viO2shW67DfmaejekvMaUQjmIFQ-aiWbRMs5pGccA7hr4UrF3VnnkBwfagUTFPXS9DzfDCSC9roTMCZMX1tb_CtIFFOtQg5"/>
+</div>
+<div class="flex-1 min-w-0">
+<h3 class="font-bold text-on-surface text-lg truncate">Puente de Glúteo</h3>
+<div class="flex flex-wrap gap-2 mt-1">
+<span class="text-[10px] font-bold uppercase tracking-wider text-primary bg-primary-container px-2 py-0.5 rounded-full">Glúteos</span>
+<span class="text-[10px] font-bold uppercase tracking-wider text-secondary bg-secondary-container px-2 py-0.5 rounded-full">Lumbar</span>
+</div>
+</div>
+<button class="w-10 h-10 rounded-full flex items-center justify-center text-outline hover:text-primary transition-colors">
+<span class="material-symbols-outlined">info</span>
+</button>
+</div>
+</div>
+</main>
+<!-- Navigation Shell Anchor -->
+<nav class="fixed bottom-0 left-0 w-full flex justify-around items-center px-4 pt-3 pb-8 bg-[#f3faff]/80 dark:bg-[#20353e]/80 backdrop-blur-2xl z-50 rounded-t-[2rem] shadow-[0_-4px_40px_rgba(32,53,62,0.06)]">
+<a class="flex flex-col items-center justify-center gap-1 text-[#4d626c] dark:text-[#9fb5c1] opacity-70 hover:opacity-100 transition-opacity" href="#">
+<span class="material-symbols-outlined">today</span>
+<span class="font-inter text-[10px] font-semibold uppercase tracking-widest">Hoy</span>
+</a>
+<a class="flex flex-col items-center justify-center gap-1 text-[#4d626c] dark:text-[#9fb5c1] opacity-70 hover:opacity-100 transition-opacity" href="#">
+<span class="material-symbols-outlined">calendar_month</span>
+<span class="font-inter text-[10px] font-semibold uppercase tracking-widest">Rutinas</span>
+</a>
+<a class="flex flex-col items-center justify-center gap-1 text-[#486558] dark:text-[#ffffff] bg-[#ffffff]/50 dark:bg-[#ffffff]/10 rounded-2xl px-4 py-2 transition-all" href="#">
+<span class="material-symbols-outlined" style="font-variation-settings: 'FILL' 1;">fitness_center</span>
+<span class="font-inter text-[10px] font-semibold uppercase tracking-widest">Ejercicios</span>
+</a>
+<a class="flex flex-col items-center justify-center gap-1 text-[#4d626c] dark:text-[#9fb5c1] opacity-70 hover:opacity-100 transition-opacity" href="#">
+<span class="material-symbols-outlined">monitoring</span>
+<span class="font-inter text-[10px] font-semibold uppercase tracking-widest">Progreso</span>
+</a>
+<a class="flex flex-col items-center justify-center gap-1 text-[#4d626c] dark:text-[#9fb5c1] opacity-70 hover:opacity-100 transition-opacity" href="#">
+<span class="material-symbols-outlined">person</span>
+<span class="font-inter text-[10px] font-semibold uppercase tracking-widest">Perfil</span>
+</a>
+</nav>
+<!-- Floating Action Button - Semantic Suppression Rule (Not present on this search/library screen as per rules) -->
+</body></html>

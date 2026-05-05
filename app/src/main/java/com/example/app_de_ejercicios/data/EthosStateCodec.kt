@@ -1,0 +1,144 @@
+package com.example.app_de_ejercicios.data
+
+import java.nio.charset.StandardCharsets
+import java.util.Base64
+
+object EthosStateCodec {
+    private const val VERSION = "ethos_state_v1"
+
+    fun encode(state: EthosAppState): String = buildString {
+        append(VERSION).append('\n')
+        line("onboarding", state.onboardingCompleted.toString())
+        line("active", state.activeRoutineId.orEmpty())
+        with(state.profile) {
+            line("profile", name, avatar.name, objective, equipment.joinToString(","), units.name, theme.name, notificationsEnabled.toString(), reminderTime, reminderDays.joinToString(","))
+        }
+        state.routines.forEach {
+            line("routine", it.id, it.name, it.objective, it.level, it.daysPerWeek.toString(), it.durationMinutes.toString(), it.trainingDays.joinToString(","), it.suggestedTime, it.exercises.joinToString(";") { item -> listOf(item.exerciseId, item.restSeconds, item.sets, item.reps, item.durationSeconds).joinToString(",") }, it.restSeconds.toString())
+        }
+        state.customExercises.forEach {
+            line("exercise", it.id, it.name, it.type, it.mainMuscle, it.secondaryMuscles, it.equipment, it.registerMethod, it.restSeconds.toString(), it.illustration, it.isCustom.toString(), it.defaultSets.toString(), it.defaultReps, it.durationSeconds.toString(), it.trackingMode.name, it.description)
+        }
+        state.measures.forEach {
+            line("measure", it.id, it.date, it.weight, it.waist, it.chest, it.arm, it.leg, it.hip, it.note)
+        }
+        state.sessions.forEach {
+            line("session", it.id, it.routineId, it.date, it.minutes.toString(), it.completedExercises.toString())
+        }
+    }
+
+    fun decode(raw: String?): EthosAppState {
+        if (raw.isNullOrBlank()) return EthosAppState()
+        val lines = raw.lineSequence().filter { it.isNotBlank() }.toList()
+        if (lines.firstOrNull() != VERSION) return EthosAppState()
+        var onboarding = false
+        var active: String? = null
+        var profile = EthosProfile()
+        val routines = mutableListOf<SavedRoutine>()
+        val exercises = mutableListOf<SavedExercise>()
+        val measures = mutableListOf<BodyMeasure>()
+        val sessions = mutableListOf<WorkoutSession>()
+
+        lines.drop(1).forEach { line ->
+            val parts = line.split('|').map(::unpack)
+            when (parts.firstOrNull()) {
+                "onboarding" -> onboarding = true
+                "active" -> active = parts.getOrNull(1)?.takeIf { it.isNotBlank() }
+                "profile" -> profile = EthosProfile(
+                    name = parts.getOrElse(1) { "" },
+                    avatar = enumValue(parts.getOrNull(2), AvatarChoice.NEUTRAL),
+                    objective = parts.getOrElse(3) { "" },
+                    equipment = parts.getOrElse(4) { "" }.splitCsvSet(),
+                    units = enumValue(parts.getOrNull(5), UnitPreference.KG),
+                    theme = ThemePreference.LIGHT,
+                    notificationsEnabled = parts.getOrElse(7) { "true" }.toBoolean(),
+                    reminderTime = parts.getOrElse(8) { "08:00" },
+                    reminderDays = parts.getOrElse(9) { "" }.splitCsvInts(),
+                )
+                "routine" -> routines += SavedRoutine(
+                    id = parts.getOrElse(1) { newId("routine") },
+                    name = parts.getOrElse(2) { "" },
+                    objective = parts.getOrElse(3) { "" },
+                    level = parts.getOrElse(4) { "" },
+                    daysPerWeek = parts.getOrElse(5) { "0" }.toIntOrNull() ?: 0,
+                    durationMinutes = parts.getOrElse(6) { "0" }.toIntOrNull() ?: 0,
+                    trainingDays = parts.getOrElse(7) { "" }.splitCsvInts(),
+                    suggestedTime = parts.getOrElse(8) { "" },
+                    exercises = decodeRoutineExercises(parts.getOrElse(9) { "" }, parts.getOrElse(10) { "60" }.toIntOrNull() ?: 60),
+                    restSeconds = parts.getOrElse(10) { "60" }.toIntOrNull() ?: 60,
+                )
+                "exercise" -> exercises += SavedExercise(
+                    id = parts.getOrElse(1) { newId("exercise") },
+                    name = parts.getOrElse(2) { "" },
+                    type = parts.getOrElse(3) { "" },
+                    mainMuscle = parts.getOrElse(4) { "" },
+                    secondaryMuscles = parts.getOrElse(5) { "" },
+                    equipment = parts.getOrElse(6) { "" },
+                    registerMethod = parts.getOrElse(7) { "" },
+                    restSeconds = parts.getOrElse(8) { "60" }.toIntOrNull() ?: 60,
+                    illustration = parts.getOrElse(9) { "ethos_dumbbell_single" },
+                    isCustom = parts.getOrElse(10) { "true" }.toBoolean(),
+                    defaultSets = parts.getOrElse(11) { "3" }.toIntOrNull() ?: 3,
+                    defaultReps = parts.getOrElse(12) { "12" },
+                    durationSeconds = parts.getOrElse(13) { "45" }.toIntOrNull() ?: 45,
+                    trackingMode = enumValue(parts.getOrNull(14), TrackingMode.REPS),
+                    description = parts.getOrElse(15) { "" },
+                )
+                "measure" -> measures += BodyMeasure(
+                    id = parts.getOrElse(1) { newId("measure") },
+                    date = parts.getOrElse(2) { "" },
+                    weight = parts.getOrElse(3) { "" },
+                    waist = parts.getOrElse(4) { "" },
+                    chest = parts.getOrElse(5) { "" },
+                    arm = parts.getOrElse(6) { "" },
+                    leg = parts.getOrElse(7) { "" },
+                    hip = parts.getOrElse(8) { "" },
+                    note = parts.getOrElse(9) { "" },
+                )
+                "session" -> sessions += WorkoutSession(
+                    id = parts.getOrElse(1) { newId("session") },
+                    routineId = parts.getOrElse(2) { "" },
+                    date = parts.getOrElse(3) { "" },
+                    minutes = parts.getOrElse(4) { "0" }.toIntOrNull() ?: 0,
+                    completedExercises = parts.getOrElse(5) { "0" }.toIntOrNull() ?: 0,
+                )
+            }
+        }
+        return EthosAppState(onboarding, profile, routines, exercises, measures, sessions, active)
+    }
+
+    fun newId(prefix: String): String = "${prefix}_${System.currentTimeMillis()}"
+
+    private fun StringBuilder.line(vararg values: String) {
+        append(values.joinToString("|") { pack(it) }).append('\n')
+    }
+
+    private fun pack(value: String): String = Base64.getUrlEncoder().withoutPadding().encodeToString(value.toByteArray(StandardCharsets.UTF_8))
+    private fun unpack(value: String): String = String(Base64.getUrlDecoder().decode(value), StandardCharsets.UTF_8)
+
+    private inline fun <reified T : Enum<T>> enumValue(value: String?, fallback: T): T =
+        enumValues<T>().firstOrNull { it.name == value } ?: fallback
+
+    private fun String.splitCsvList(): List<String> = split(',').map { it.trim() }.filter { it.isNotBlank() }
+    private fun String.splitCsvSet(): Set<String> = splitCsvList().toSet()
+    private fun String.splitCsvInts(): Set<Int> = splitCsvList().mapNotNull { it.toIntOrNull() }.toSet()
+
+    private fun decodeRoutineExercises(value: String, defaultRest: Int): List<RoutineExercise> {
+        if (value.isBlank()) return emptyList()
+        if (!value.contains(';') && value.split(',').all { !it.trim().matches(Regex("\\d+")) }) {
+            return value.splitCsvList().map { RoutineExercise(exerciseId = it, restSeconds = defaultRest) }
+        }
+        return value.split(';')
+            .map { raw -> raw.split(',') }
+            .filter { it.firstOrNull()?.isNotBlank() == true }
+            .map {
+                RoutineExercise(
+                    exerciseId = it.getOrElse(0) { "" },
+                    restSeconds = it.getOrElse(1) { defaultRest.toString() }.toIntOrNull() ?: defaultRest,
+                    sets = it.getOrElse(2) { "3" }.toIntOrNull() ?: 3,
+                    reps = it.getOrElse(3) { "12" },
+                    durationSeconds = it.getOrElse(4) { "45" }.toIntOrNull() ?: 45,
+                )
+            }
+    }
+}

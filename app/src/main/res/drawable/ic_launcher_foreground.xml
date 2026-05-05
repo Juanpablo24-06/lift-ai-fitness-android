@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path
+        android:fillColor="@color/ethos_launcher_primary_soft"
+        android:pathData="M54,20c-17.5,0 -31.5,13.4 -31.5,30.4c0,17.7 10.6,30.5 31.5,37.6c20.9,-7.1 31.5,-19.9 31.5,-37.6C85.5,33.4 71.5,20 54,20z" />
+    <path
+        android:fillColor="@color/ethos_launcher_primary"
+        android:pathData="M54,23c-14.9,0 -26.7,11.5 -26.7,26.2c0,14.8 8.8,25 26.7,31.4c17.9,-6.4 26.7,-16.6 26.7,-31.4C80.7,34.5 68.9,23 54,23z" />
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M34,54L42,54L47,46L54,62L61,49L67,55L74,55"
+        android:strokeWidth="4.5"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:strokeColor="@color/ethos_launcher_surface" />
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M54,36C54,46 54,60 54,74"
+        android:strokeWidth="4"
+        android:strokeLineCap="round"
+        android:strokeColor="@color/ethos_launcher_surface" />
+</vector>

@@ -1,0 +1,116 @@
+package com.example.app_de_ejercicios.data
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class EthosStateCodecTest {
+    @Test
+    fun roundTripPreservesUserCreatedData() {
+        val state = EthosAppState(
+            onboardingCompleted = true,
+            profile = EthosProfile(
+                name = "Ana Vera",
+                avatar = AvatarChoice.WOMAN,
+                objective = "Ganar fuerza",
+                equipment = setOf("Mancuernas", "Bandas"),
+                units = UnitPreference.KG,
+                theme = ThemePreference.DARK,
+                notificationsEnabled = false,
+                reminderTime = "08:15",
+                reminderDays = setOf(1, 3, 5),
+            ),
+            routines = listOf(
+                SavedRoutine(
+                    id = "r1",
+                    name = "Casa",
+                    objective = "Salud",
+                    level = "Principiante",
+                    daysPerWeek = 3,
+                    durationMinutes = 45,
+                    trainingDays = setOf(1, 3, 5),
+                    suggestedTime = "07:30",
+                    exercises = listOf(
+                        RoutineExercise("base_sentadilla_goblet", restSeconds = 75, sets = 4, reps = "10"),
+                        RoutineExercise("custom_1", restSeconds = 30, sets = 2, durationSeconds = 45),
+                    ),
+                    restSeconds = 60,
+                ),
+            ),
+            customExercises = listOf(
+                SavedExercise(
+                    id = "custom_1",
+                    name = "Respiración baja",
+                    type = "Movilidad",
+                    mainMuscle = "Core",
+                    equipment = "Sin equipo",
+                    registerMethod = "Tiempo",
+                    restSeconds = 30,
+                    illustration = "ethos_plant",
+                    defaultSets = 2,
+                    defaultReps = "",
+                    durationSeconds = 45,
+                    trackingMode = TrackingMode.TIME,
+                    description = "Respiración guiada para activar el core sin impacto.",
+                ),
+            ),
+            measures = listOf(BodyMeasure(id = "m1", date = "2026-04-26", weight = "72.4", waist = "80", note = "Inicio")),
+            sessions = listOf(WorkoutSession(id = "s1", routineId = "r1", date = "2026-04-26", minutes = 38, completedExercises = 2)),
+        )
+
+        val decoded = EthosStateCodec.decode(EthosStateCodec.encode(state))
+
+        assertEquals(state.copy(profile = state.profile.copy(theme = ThemePreference.LIGHT)), decoded)
+        assertTrue(decoded.hasRealProgress)
+    }
+
+    @Test
+    fun defaultStateStartsReadyForTodayWithoutOnboarding() {
+        val state = EthosStateCodec.decode(null)
+
+        assertTrue(state.onboardingCompleted)
+        assertEquals(ThemePreference.LIGHT, state.profile.theme)
+    }
+
+    @Test
+    fun decoderMigratesStoredDarkThemeToLightOnly() {
+        val state = EthosAppState(
+            onboardingCompleted = true,
+            profile = EthosProfile(name = "Ana", theme = ThemePreference.DARK),
+        )
+
+        val decoded = EthosStateCodec.decode(EthosStateCodec.encode(state))
+
+        assertEquals(ThemePreference.LIGHT, decoded.profile.theme)
+    }
+
+    @Test
+    fun routineValidationRejectsMissingRequiredData() {
+        val valid = SavedRoutine(
+            id = "r1",
+            name = "Base",
+            objective = "Salud",
+            level = "Principiante",
+            daysPerWeek = 2,
+            durationMinutes = 35,
+            trainingDays = setOf(1, 4),
+            suggestedTime = "07:30",
+            exercises = listOf(RoutineExercise("base_wall_slides")),
+            restSeconds = 45,
+        )
+
+        assertEquals("Escribe un nombre para la rutina.", EthosValidators.validateRoutine(valid.copy(name = "")))
+        assertEquals("Elige al menos un día de entrenamiento.", EthosValidators.validateRoutine(valid.copy(trainingDays = emptySet())))
+        assertEquals("Añade al menos un ejercicio.", EthosValidators.validateRoutine(valid.copy(exercises = emptyList())))
+        assertEquals(null, EthosValidators.validateRoutine(valid))
+    }
+
+    @Test
+    fun baseExerciseCatalogUsesTwentyDedicatedIllustrationsAndDescriptions() {
+        assertEquals(20, BaseExercises.all.size)
+        assertEquals(20, BaseExercises.all.map { it.id }.toSet().size)
+        assertTrue(BaseExercises.all.all { it.description.length > 40 })
+        assertTrue(BaseExercises.all.all { it.illustration.startsWith("ethos_exercise_") })
+        assertEquals(20, BaseExercises.all.map { it.illustration }.toSet().size)
+    }
+}

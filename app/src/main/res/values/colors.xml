@@ -1,0 +1,10 @@
+<resources>
+    <color name="ethos_launcher_background">#FFFBFCF8</color>
+    <color name="ethos_launcher_surface">#FFFFFFFF</color>
+    <color name="ethos_launcher_primary_soft">#FFE7EFE2</color>
+    <color name="ethos_launcher_primary">#FF4F7D52</color>
+    <color name="ethos_launcher_primary_dark">#FF123C2A</color>
+    <color name="ethos_launcher_muted">#FFDDE5D8</color>
+    <color name="white">#FFFFFFFF</color>
+    <color name="black">#FF000000</color>
+</resources>

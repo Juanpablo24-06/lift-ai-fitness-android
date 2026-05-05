@@ -1,0 +1,333 @@
+<!DOCTYPE html>
+
+<html class="light" lang="es"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;700;800&amp;family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+      tailwind.config = {
+        darkMode: "class",
+        theme: {
+          extend: {
+            colors: {
+              "on-primary-fixed-variant": "#456155",
+              "outline": "#687e89",
+              "on-tertiary-container": "#205b65",
+              "surface": "#f3faff",
+              "primary": "#486558",
+              "surface-container-high": "#d8ebf6",
+              "secondary": "#4c645a",
+              "secondary-container": "#cee9dc",
+              "tertiary-fixed-dim": "#a9e0ec",
+              "surface-container": "#dff1fa",
+              "primary-fixed-dim": "#bcdccc",
+              "surface-container-highest": "#cfe6f2",
+              "on-background": "#20353e",
+              "on-error": "#fff7f6",
+              "on-error-container": "#6e0a12",
+              "on-tertiary": "#edfbff",
+              "primary-container": "#caeada",
+              "tertiary": "#2e6771",
+              "secondary-fixed": "#cee9dc",
+              "tertiary-container": "#b7effb",
+              "error-dim": "#67040d",
+              "on-secondary-container": "#3f574d",
+              "outline-variant": "#9fb5c1",
+              "inverse-primary": "#cff0df",
+              "surface-tint": "#486558",
+              "inverse-surface": "#060f14",
+              "on-primary-fixed": "#294539",
+              "error": "#a83836",
+              "on-surface": "#20353e",
+              "error-container": "#fa746f",
+              "background": "#f3faff",
+              "secondary-fixed-dim": "#c0dace",
+              "on-primary-container": "#3b584b",
+              "on-surface-variant": "#4d626c",
+              "surface-bright": "#f3faff",
+              "primary-dim": "#3d594d",
+              "tertiary-fixed": "#b7effb",
+              "inverse-on-surface": "#949ea4",
+              "secondary-dim": "#40584f",
+              "surface-variant": "#cfe6f2",
+              "on-primary": "#e5fff1",
+              "on-secondary-fixed-variant": "#496057",
+              "surface-container-low": "#e7f6fe",
+              "on-secondary-fixed": "#2d443b",
+              "surface-dim": "#c7dee9",
+              "on-tertiary-fixed": "#034852",
+              "tertiary-dim": "#205a65",
+              "primary-fixed": "#caeada",
+              "on-secondary": "#e5fff2",
+              "surface-container-lowest": "#ffffff",
+              "on-tertiary-fixed-variant": "#2c656f"
+            },
+            fontFamily: {
+              "headline": ["Manrope"],
+              "body": ["Inter"],
+              "label": ["Inter"]
+            },
+            borderRadius: {"DEFAULT": "0.25rem", "lg": "0.5rem", "xl": "0.75rem", "full": "9999px"},
+          },
+        },
+      }
+    </script>
+<style>
+      .material-symbols-outlined {
+        font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+      }
+      .glass-effect {
+        backdrop-filter: blur(20px);
+      }
+      .signature-gradient {
+        background: linear-gradient(135deg, #486558 0%, #3d594d 100%);
+      }
+      body {
+        background-color: #f3faff;
+        color: #20353e;
+        font-family: 'Inter', sans-serif;
+      }
+    </style>
+<style>
+    body {
+      min-height: max(884px, 100dvh);
+    }
+  </style>
+  </head>
+<body class="min-h-screen pb-32">
+<!-- TopAppBar -->
+<header class="fixed top-0 w-full z-50 bg-[#f3faff]/60 dark:bg-[#20353e]/60 backdrop-blur-xl flex items-center justify-between px-6 h-16 w-full">
+<div class="flex items-center gap-3">
+<span class="material-symbols-outlined text-[#486558] dark:text-[#8DA399]">spa</span>
+<h1 class="text-[#486558] dark:text-[#8DA399] font-manrope font-extrabold tracking-tighter text-lg">The Breathable Ritual</h1>
+</div>
+<div class="flex items-center gap-4">
+<button class="p-2 rounded-full hover:bg-[#e7f6fe] dark:hover:bg-[#2a4550] transition-colors text-[#4d626c]">
+<span class="material-symbols-outlined">more_vert</span>
+</button>
+</div>
+</header>
+<main class="pt-24 px-6 max-w-5xl mx-auto">
+<!-- Header Section -->
+<section class="mb-12">
+<div class="flex flex-col md:flex-row md:items-end justify-between gap-6">
+<div>
+<span class="font-label text-label-md text-on-surface-variant font-semibold tracking-widest uppercase mb-2 block">Personal Planner</span>
+<h2 class="font-headline text-4xl font-extrabold text-on-surface tracking-tight">Semana 12: Enfoque</h2>
+<p class="text-on-surface-variant mt-2 font-body">Crea tu ritmo perfecto para los próximos 7 días.</p>
+</div>
+<div class="flex gap-3">
+<button class="flex items-center gap-2 px-5 py-3 rounded-full bg-surface-container-highest text-on-surface font-semibold text-sm hover:opacity-80 transition-all">
+<span class="material-symbols-outlined text-[20px]">content_copy</span>
+                        Duplicar
+                    </button>
+<button class="flex items-center gap-2 px-5 py-3 rounded-full bg-surface-container-highest text-on-surface font-semibold text-sm hover:opacity-80 transition-all">
+<span class="material-symbols-outlined text-[20px]">bookmark</span>
+                        Plantillas
+                    </button>
+</div>
+</div>
+</section>
+<!-- Weekly Bento Grid -->
+<div class="grid grid-cols-1 md:grid-cols-6 gap-4 mb-12">
+<!-- Mon: Strength A (Priority Card) -->
+<div class="md:col-span-3 lg:col-span-2 bg-surface-container-lowest p-6 rounded-xl shadow-[0_4px_40px_rgba(32,53,62,0.04)] border border-outline-variant/10 group">
+<div class="flex justify-between items-start mb-6">
+<div>
+<span class="text-xs font-bold text-primary tracking-widest uppercase">Lunes</span>
+<h3 class="text-xl font-bold text-on-surface mt-1">Fuerza A</h3>
+</div>
+<button class="p-2 rounded-full bg-surface-container-low text-on-surface-variant">
+<span class="material-symbols-outlined text-sm">edit</span>
+</button>
+</div>
+<div class="space-y-4">
+<div class="flex items-center gap-3">
+<div class="w-10 h-10 rounded-lg bg-primary-container flex items-center justify-center">
+<span class="material-symbols-outlined text-primary">fitness_center</span>
+</div>
+<div>
+<p class="text-sm font-semibold">Core y Piernas</p>
+<p class="text-xs text-on-surface-variant">45 min • Alta intensidad</p>
+</div>
+</div>
+</div>
+<div class="mt-8 flex gap-2">
+<button class="flex-1 py-2 text-xs font-bold text-primary uppercase tracking-tighter border border-primary/20 rounded-lg hover:bg-primary/5 transition-colors">Intercambiar</button>
+</div>
+</div>
+<!-- Tue: Posture -->
+<div class="md:col-span-3 lg:col-span-2 bg-surface-container-low p-6 rounded-xl border border-outline-variant/5">
+<div class="flex justify-between items-start mb-6">
+<div>
+<span class="text-xs font-bold text-on-surface-variant tracking-widest uppercase">Martes</span>
+<h3 class="text-xl font-bold text-on-surface mt-1">Postura</h3>
+</div>
+<button class="p-2 rounded-full hover:bg-surface-container-high text-on-surface-variant">
+<span class="material-symbols-outlined text-sm">edit</span>
+</button>
+</div>
+<div class="flex items-center gap-3">
+<div class="w-10 h-10 rounded-lg bg-tertiary-container flex items-center justify-center">
+<span class="material-symbols-outlined text-tertiary">accessibility_new</span>
+</div>
+<div>
+<p class="text-sm font-semibold">Apertura Torácica</p>
+<p class="text-xs text-on-surface-variant">20 min • Restaurativo</p>
+</div>
+</div>
+<div class="mt-8">
+<button class="w-full py-2 text-xs font-bold text-on-surface-variant uppercase tracking-tighter hover:text-on-surface transition-colors">Ajustar Layout</button>
+</div>
+</div>
+<!-- Wed: Rest -->
+<div class="md:col-span-3 lg:col-span-2 bg-primary/5 p-6 rounded-xl border border-primary/10 relative overflow-hidden">
+<div class="relative z-10">
+<span class="text-xs font-bold text-primary/60 tracking-widest uppercase">Miércoles</span>
+<h3 class="text-xl font-bold text-primary mt-1">Descanso Activo</h3>
+<p class="text-sm text-primary-dim mt-4 leading-relaxed">Prioriza la caminata consciente o estiramientos suaves.</p>
+</div>
+<span class="material-symbols-outlined absolute -bottom-4 -right-4 text-8xl text-primary/5 select-none" style="font-variation-settings: 'FILL' 1;">bedtime</span>
+</div>
+<!-- Thu: Strength B -->
+<div class="md:col-span-3 lg:col-span-2 bg-surface-container-low p-6 rounded-xl border border-outline-variant/5">
+<div class="flex justify-between items-start mb-6">
+<div>
+<span class="text-xs font-bold text-on-surface-variant tracking-widest uppercase">Jueves</span>
+<h3 class="text-xl font-bold text-on-surface mt-1">Fuerza B</h3>
+</div>
+<button class="p-2 rounded-full hover:bg-surface-container-high text-on-surface-variant">
+<span class="material-symbols-outlined text-sm">edit</span>
+</button>
+</div>
+<div class="flex items-center gap-3">
+<div class="w-10 h-10 rounded-lg bg-primary-container flex items-center justify-center">
+<span class="material-symbols-outlined text-primary">fitness_center</span>
+</div>
+<div>
+<p class="text-sm font-semibold">Tren Superior</p>
+<p class="text-xs text-on-surface-variant">40 min • Moderado</p>
+</div>
+</div>
+</div>
+<!-- Fri: Mobility -->
+<div class="md:col-span-3 lg:col-span-2 bg-surface-container-lowest p-6 rounded-xl shadow-[0_4px_40px_rgba(32,53,62,0.04)] border border-outline-variant/10">
+<div class="flex justify-between items-start mb-6">
+<div>
+<span class="text-xs font-bold text-primary tracking-widest uppercase">Viernes</span>
+<h3 class="text-xl font-bold text-on-surface mt-1">Movilidad</h3>
+</div>
+<button class="p-2 rounded-full bg-surface-container-low text-on-surface-variant">
+<span class="material-symbols-outlined text-sm">edit</span>
+</button>
+</div>
+<div class="flex items-center gap-3">
+<div class="w-10 h-10 rounded-lg bg-tertiary-container flex items-center justify-center">
+<span class="material-symbols-outlined text-tertiary">self_improvement</span>
+</div>
+<div>
+<p class="text-sm font-semibold">Flujo de Caderas</p>
+<p class="text-xs text-on-surface-variant">25 min • Fluidez</p>
+</div>
+</div>
+</div>
+<!-- Sat: Cardio Ritual -->
+<div class="md:col-span-3 lg:col-span-2 bg-surface-container-low p-6 rounded-xl border border-outline-variant/5">
+<div class="flex justify-between items-start mb-6">
+<div>
+<span class="text-xs font-bold text-on-surface-variant tracking-widest uppercase">Sábado</span>
+<h3 class="text-xl font-bold text-on-surface mt-1">Ritual Cardio</h3>
+</div>
+<button class="p-2 rounded-full hover:bg-surface-container-high text-on-surface-variant">
+<span class="material-symbols-outlined text-sm">edit</span>
+</button>
+</div>
+<div class="flex items-center gap-3">
+<div class="w-10 h-10 rounded-lg bg-secondary-container flex items-center justify-center">
+<span class="material-symbols-outlined text-secondary">directions_run</span>
+</div>
+<div>
+<p class="text-sm font-semibold">Carrera Suave</p>
+<p class="text-xs text-on-surface-variant">30 min • Zona 2</p>
+</div>
+</div>
+</div>
+</div>
+<!-- Global Action Bar -->
+<section class="flex flex-wrap items-center justify-between gap-6 p-8 bg-surface-container-lowest rounded-3xl border border-outline-variant/10">
+<div class="flex items-center gap-4">
+<div class="w-12 h-12 rounded-full signature-gradient flex items-center justify-center text-on-primary">
+<span class="material-symbols-outlined">auto_awesome</span>
+</div>
+<div>
+<h4 class="font-bold text-on-surface">Asistente de Ritual</h4>
+<p class="text-sm text-on-surface-variant">¿Quieres que optimice tu recuperación este domingo?</p>
+</div>
+</div>
+<div class="flex gap-4 w-full md:w-auto">
+<button class="flex-1 md:flex-none px-8 py-3 rounded-full signature-gradient text-on-primary font-bold shadow-lg shadow-primary/20 hover:scale-[1.02] active:scale-95 transition-all">
+                    Guardar Rutina
+                </button>
+</div>
+</section>
+<!-- Signature Component: Progress Visualization -->
+<section class="mt-12">
+<h3 class="font-headline text-lg font-bold text-on-surface mb-6">Balance del Ritual Semanal</h3>
+<div class="grid grid-cols-1 md:grid-cols-3 gap-8">
+<div class="space-y-2">
+<div class="flex justify-between text-xs font-bold uppercase tracking-widest text-on-surface-variant">
+<span>Fuerza</span>
+<span>65%</span>
+</div>
+<div class="h-4 w-full bg-surface-container-highest rounded-full overflow-hidden">
+<div class="h-full bg-gradient-to-r from-primary to-primary-dim rounded-full" style="width: 65%;"></div>
+</div>
+</div>
+<div class="space-y-2">
+<div class="flex justify-between text-xs font-bold uppercase tracking-widest text-on-surface-variant">
+<span>Movilidad</span>
+<span>40%</span>
+</div>
+<div class="h-4 w-full bg-surface-container-highest rounded-full overflow-hidden">
+<div class="h-full bg-gradient-to-r from-tertiary to-tertiary-dim rounded-full" style="width: 40%;"></div>
+</div>
+</div>
+<div class="space-y-2">
+<div class="flex justify-between text-xs font-bold uppercase tracking-widest text-on-surface-variant">
+<span>Resistencia</span>
+<span>20%</span>
+</div>
+<div class="h-4 w-full bg-surface-container-highest rounded-full overflow-hidden">
+<div class="h-full bg-gradient-to-r from-secondary to-secondary-dim rounded-full" style="width: 20%;"></div>
+</div>
+</div>
+</div>
+</section>
+</main>
+<!-- BottomNavBar -->
+<nav class="fixed bottom-0 left-0 w-full flex justify-around items-center px-4 pt-3 pb-8 bg-[#f3faff]/80 dark:bg-[#20353e]/80 backdrop-blur-2xl z-50 rounded-t-[2rem] shadow-[0_-4px_40px_rgba(32,53,62,0.06)]">
+<a class="flex flex-col items-center justify-center gap-1 text-[#4d626c] dark:text-[#9fb5c1] opacity-70 hover:opacity-100 transition-opacity" href="#">
+<span class="material-symbols-outlined">today</span>
+<span class="font-inter text-[10px] font-semibold uppercase tracking-widest">Hoy</span>
+</a>
+<a class="flex flex-col items-center justify-center gap-1 text-[#486558] dark:text-[#ffffff] bg-[#ffffff]/50 dark:bg-[#ffffff]/10 rounded-2xl px-4 py-2 transition-all" href="#">
+<span class="material-symbols-outlined" style="font-variation-settings: 'FILL' 1;">calendar_month</span>
+<span class="font-inter text-[10px] font-semibold uppercase tracking-widest">Rutinas</span>
+</a>
+<a class="flex flex-col items-center justify-center gap-1 text-[#4d626c] dark:text-[#9fb5c1] opacity-70 hover:opacity-100 transition-opacity" href="#">
+<span class="material-symbols-outlined">fitness_center</span>
+<span class="font-inter text-[10px] font-semibold uppercase tracking-widest">Ejercicios</span>
+</a>
+<a class="flex flex-col items-center justify-center gap-1 text-[#4d626c] dark:text-[#9fb5c1] opacity-70 hover:opacity-100 transition-opacity" href="#">
+<span class="material-symbols-outlined">monitoring</span>
+<span class="font-inter text-[10px] font-semibold uppercase tracking-widest">Progreso</span>
+</a>
+<a class="flex flex-col items-center justify-center gap-1 text-[#4d626c] dark:text-[#9fb5c1] opacity-70 hover:opacity-100 transition-opacity" href="#">
+<span class="material-symbols-outlined">person</span>
+<span class="font-inter text-[10px] font-semibold uppercase tracking-widest">Perfil</span>
+</a>
+</nav>
+</body></html>

@@ -1,0 +1,187 @@
+package com.example.app_de_ejercicios
+
+import android.os.Bundle
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Scaffold
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.navigation.NavGraph.Companion.findStartDestination
+import androidx.navigation.compose.NavHost
+import androidx.navigation.compose.composable
+import androidx.navigation.compose.currentBackStackEntryAsState
+import androidx.navigation.compose.rememberNavController
+import com.example.app_de_ejercicios.data.EthosRepository
+import com.example.app_de_ejercicios.ui.navigation.AppRoute
+import com.example.app_de_ejercicios.ui.navigation.AppTab
+import com.example.app_de_ejercicios.ui.navigation.BottomNavBar
+import com.example.app_de_ejercicios.ui.screens.flows.AddMeasureScreen
+import com.example.app_de_ejercicios.ui.screens.flows.CreateExerciseScreen
+import com.example.app_de_ejercicios.ui.screens.flows.CreateRoutineStep1Screen
+import com.example.app_de_ejercicios.ui.screens.flows.CreateRoutineStep2Screen
+import com.example.app_de_ejercicios.ui.screens.flows.CreateRoutineStep3Screen
+import com.example.app_de_ejercicios.ui.screens.flows.ExerciseLibraryScreen
+import com.example.app_de_ejercicios.ui.screens.profile.ProfileScreen
+import com.example.app_de_ejercicios.ui.screens.progress.ProgressScreen
+import com.example.app_de_ejercicios.ui.screens.routines.RoutinesScreen
+import com.example.app_de_ejercicios.ui.screens.routines.RoutineDetailScreen
+import com.example.app_de_ejercicios.ui.screens.today.TodayScreen
+import com.example.app_de_ejercicios.ui.screens.train.ActiveSessionScreen
+import com.example.app_de_ejercicios.ui.screens.train.TrainScreen
+import com.example.app_de_ejercicios.ui.theme.EthosTheme
+
+class MainActivity : ComponentActivity() {
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        enableEdgeToEdge()
+        setContent {
+            val repo = remember { EthosRepository(applicationContext) }
+            val appState by repo.state
+            EthosTheme(appState.profile.theme) {
+                EthosApp(repo)
+            }
+        }
+    }
+}
+
+@Composable
+fun EthosApp(repo: EthosRepository) {
+    val appState by repo.state
+    val navController = rememberNavController()
+    val currentRoute = navController.currentBackStackEntryAsState().value?.destination?.route
+        ?: AppTab.HOY.route
+    val mainRoutes = AppTab.entries.map { it.route }.toSet()
+    var selectedRoutineId by remember { mutableStateOf<String?>(null) }
+    fun navigateMain(route: String) {
+        navController.navigate(route) {
+            popUpTo(navController.graph.findStartDestination().id) { saveState = true }
+            launchSingleTop = true
+            restoreState = true
+        }
+    }
+    fun finishFlowToTab(route: String) {
+        if (!navController.popBackStack(route, inclusive = false)) {
+            navigateMain(route)
+        }
+    }
+
+    Scaffold(
+        modifier = Modifier.fillMaxSize(),
+        containerColor = MaterialTheme.colorScheme.background,
+        bottomBar = {
+            if (currentRoute in mainRoutes && appState.onboardingCompleted) {
+                BottomNavBar(
+                    currentRoute = currentRoute,
+                    onNavigate = { route -> navigateMain(route) },
+                )
+            }
+        },
+    ) { innerPadding ->
+        NavHost(
+            navController = navController,
+            startDestination = AppTab.HOY.route,
+            modifier = if (currentRoute in mainRoutes) Modifier.padding(innerPadding) else Modifier,
+            enterTransition = { fadeIn(tween(120)) + scaleIn(tween(120), initialScale = 0.985f) },
+            exitTransition = { fadeOut(tween(90)) + scaleOut(tween(90), targetScale = 1.015f) },
+            popEnterTransition = { fadeIn(tween(120)) + scaleIn(tween(120), initialScale = 0.985f) },
+            popExitTransition = { fadeOut(tween(90)) + scaleOut(tween(90), targetScale = 1.015f) },
+        ) {
+            composable(AppTab.HOY.route) {
+                TodayScreen(
+                    state = appState,
+                    onCreateRoutine = { navController.navigate(AppRoute.CREAR_RUTINA_1) },
+                    onCreateExercise = { navController.navigate(AppRoute.CREAR_EJERCICIO) },
+                    onAddMeasure = { navController.navigate(AppRoute.ADD_MEASURE) },
+                    onProgress = { navigateMain(AppTab.PROGRESO.route) },
+                    onProfile = { navigateMain(AppTab.PERFIL.route) },
+                    onStartWorkout = { navController.navigate(AppRoute.ACTIVE_SESSION) },
+                )
+            }
+            composable(AppTab.RUTINAS.route) {
+                RoutinesScreen(
+                    state = appState,
+                    onCreateRoutine = { navController.navigate(AppRoute.CREAR_RUTINA_1) },
+                    onOpenRoutine = {
+                        selectedRoutineId = it
+                        navController.navigate(AppRoute.ROUTINE_DETAIL)
+                    },
+                    onDeleteRoutine = repo::deleteRoutine,
+                )
+            }
+            composable(AppTab.ENTRENAR.route) {
+                TrainScreen(
+                    state = appState,
+                    onChooseRoutine = { navigateMain(AppTab.RUTINAS.route) },
+                    onCreateRoutine = { navController.navigate(AppRoute.CREAR_RUTINA_1) },
+                    onStartWorkout = { navController.navigate(AppRoute.ACTIVE_SESSION) },
+                )
+            }
+            composable(AppTab.PROGRESO.route) { ProgressScreen(state = appState, onAddMeasure = { navController.navigate(AppRoute.ADD_MEASURE) }, onDeleteMeasure = repo::deleteMeasure) }
+            composable(AppTab.PERFIL.route) { ProfileScreen(state = appState, onSaveProfile = repo::saveProfile) }
+            composable(AppRoute.CREAR_RUTINA_1) {
+                CreateRoutineStep1Screen(onBack = { navController.popBackStack() }, onNext = { navController.navigate(AppRoute.CREAR_RUTINA_2) })
+            }
+            composable(AppRoute.CREAR_RUTINA_2) {
+                CreateRoutineStep2Screen(onBack = { navController.popBackStack() }, onNext = { navController.navigate(AppRoute.CREAR_RUTINA_3) })
+            }
+            composable(AppRoute.CREAR_RUTINA_3) {
+                CreateRoutineStep3Screen(
+                    exercises = appState.customExercises,
+                    onBack = { navController.popBackStack() },
+                    onCreateExercise = { navController.navigate(AppRoute.CREAR_EJERCICIO) },
+                    onSave = {
+                        repo.saveRoutine(it)
+                        finishFlowToTab(AppTab.RUTINAS.route)
+                    },
+                )
+            }
+            composable(AppRoute.BIBLIOTECA_EJERCICIOS) {
+                ExerciseLibraryScreen(appState, onBack = { navController.popBackStack() }, onCreateExercise = { navController.navigate(AppRoute.CREAR_EJERCICIO) }, onDeleteExercise = repo::deleteExercise)
+            }
+            composable(AppRoute.CREAR_EJERCICIO) {
+                CreateExerciseScreen(onBack = { navController.popBackStack() }, onSave = {
+                    repo.saveExercise(it)
+                    navController.popBackStack()
+                })
+            }
+            composable(AppRoute.ADD_MEASURE) {
+                AddMeasureScreen(onBack = { navController.popBackStack() }, onSave = {
+                    repo.saveMeasure(it)
+                    navController.popBackStack()
+                })
+            }
+            composable(AppRoute.ROUTINE_DETAIL) {
+                RoutineDetailScreen(
+                    state = appState,
+                    routineId = selectedRoutineId,
+                    onBack = { navController.popBackStack() },
+                    onSave = repo::saveRoutine,
+                    onDelete = repo::deleteRoutine,
+                    onStart = {
+                        selectedRoutineId?.let(repo::setActiveRoutine)
+                        navController.navigate(AppRoute.ACTIVE_SESSION)
+                    },
+                )
+            }
+            composable(AppRoute.ACTIVE_SESSION) {
+                ActiveSessionScreen(state = appState, onBack = { navController.popBackStack() }, onFinish = {
+                    repo.saveSession(it)
+                    finishFlowToTab(AppTab.PROGRESO.route)
+                })
+            }
+        }
+    }
+}
