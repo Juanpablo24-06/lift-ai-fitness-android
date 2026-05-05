@@ -39,7 +39,7 @@ fun ethosIllustrationRes(name: String): Int = when (name) {
 }
 
 fun avatarRes(choice: AvatarChoice): Int = when (choice) {
-    AvatarChoice.MAN -> R.drawable.ethos_avatar_man
-    AvatarChoice.WOMAN -> R.drawable.ethos_avatar_woman
-    AvatarChoice.NEUTRAL -> R.drawable.ethos_plant
+    AvatarChoice.MAN -> R.drawable.ethos_avatar_profile
+    AvatarChoice.WOMAN -> R.drawable.ethos_avatar_profile
+    AvatarChoice.NEUTRAL -> R.drawable.ethos_avatar_profile
 }

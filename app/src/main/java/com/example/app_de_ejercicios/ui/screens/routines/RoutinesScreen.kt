@@ -53,7 +53,7 @@ fun RoutinesScreen(
     onDeleteRoutine
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = 20.dp, top = 18.dp, end = 20.dp, bottom = 18.dp),
+        contentPadding = PaddingValues(start = 20.dp, top = 18.dp, end = 20.dp, bottom = 44.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         item {
@@ -72,7 +72,7 @@ fun RoutinesScreen(
             }
         }
         item {
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
                 EthosFilterChip("Todas", selected = true)
             }
         }
@@ -212,7 +212,7 @@ private fun WeekStrip(trainingDays: Set<Int>) {
                         BoxIcon(Icons.Rounded.Check, compact = true)
                     } else {
                         Text(
-                            text = "Descanso",
+                            text = "Desc.",
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             textAlign = TextAlign.Center,

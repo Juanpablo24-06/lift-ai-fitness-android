@@ -58,6 +58,7 @@ import com.example.app_de_ejercicios.ui.components.EthosExerciseRow
 import com.example.app_de_ejercicios.ui.components.EthosIllustration
 import com.example.app_de_ejercicios.ui.components.EthosPrimaryButton
 import com.example.app_de_ejercicios.ui.components.EthosSecondaryButton
+import com.example.app_de_ejercicios.ui.components.EthosSettingsRow
 import com.example.app_de_ejercicios.ui.components.SectionTitle
 import com.example.app_de_ejercicios.ui.components.ethosIllustrationRes
 import kotlinx.coroutines.delay
@@ -66,7 +67,7 @@ import kotlinx.coroutines.delay
 fun TrainScreen(state: EthosAppState, onChooseRoutine: () -> Unit, onCreateRoutine: () -> Unit, onStartWorkout: () -> Unit) {
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = 20.dp, top = 18.dp, end = 20.dp, bottom = 18.dp),
+        contentPadding = PaddingValues(start = 20.dp, top = 18.dp, end = 20.dp, bottom = 44.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         item { Text("Entrenar", style = MaterialTheme.typography.headlineLarge, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold) }
@@ -85,9 +86,13 @@ fun TrainScreen(state: EthosAppState, onChooseRoutine: () -> Unit, onCreateRouti
         } else {
             item {
                 EthosCard(color = MaterialTheme.colorScheme.surfaceContainerLow) {
-                    EthosIllustration(R.drawable.ethos_train_start, size = 150.dp)
-                    Text(state.activeRoutine?.name ?: "Rutina lista", style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold)
-                    Text("Puedes comenzar tu entrenamiento cuando quieras.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                        EthosIllustration(R.drawable.ethos_train_start, size = 118.dp)
+                        Column(Modifier.weight(1f)) {
+                            Text(state.activeRoutine?.name ?: "Rutina lista", style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold)
+                            Text("Sesión preparada con ejercicios, descansos y registro de series.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                    }
                     Spacer(Modifier.height(14.dp))
                     EthosPrimaryButton("Comenzar entrenamiento", onClick = onStartWorkout)
                     EthosSecondaryButton("Elegir otra rutina", onClick = onChooseRoutine)
@@ -98,15 +103,32 @@ fun TrainScreen(state: EthosAppState, onChooseRoutine: () -> Unit, onCreateRouti
             SectionTitle("Últimas sesiones")
             Spacer(Modifier.height(10.dp))
             EthosCard(color = MaterialTheme.colorScheme.surface) {
-                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    EthosIllustration(R.drawable.ethos_checklist, size = 78.dp)
-                    Spacer(Modifier.height(8.dp))
+                if (state.sessions.isEmpty()) {
+                    Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.fillMaxWidth()) {
+                        EthosIllustration(R.drawable.ethos_checklist, size = 72.dp)
+                        Spacer(Modifier.height(8.dp))
+                        Text(
+                            "Todavía no hay sesiones registradas.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            textAlign = TextAlign.Center,
+                        )
+                    }
+                } else {
                     Text(
-                        if (state.sessions.isEmpty()) "Todavía no hay sesiones registradas." else "Sesiones completadas: ${state.sessions.size}",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        textAlign = TextAlign.Center,
+                        "${state.sessions.size} sesiones completadas",
+                        style = MaterialTheme.typography.titleSmall,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        fontWeight = FontWeight.Bold,
                     )
+                    Spacer(Modifier.height(8.dp))
+                    state.sessions.takeLast(3).reversed().forEach { session ->
+                        EthosSettingsRow(
+                            icon = Icons.Rounded.Timer,
+                            title = session.date,
+                            value = "${session.minutes} min · ${session.completedExercises} ejercicios",
+                        )
+                    }
                 }
             }
         }

@@ -39,6 +39,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.app_de_ejercicios.R
 import com.example.app_de_ejercicios.data.BaseExercises
@@ -411,7 +412,14 @@ private fun DayRow(day: String, training: Boolean, onClick: () -> Unit) {
         EthosIllustration(if (training) R.drawable.ethos_dumbbell_single else R.drawable.ethos_plant, size = 34.dp)
         Text(day, Modifier.weight(1f).padding(start = 10.dp), style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.SemiBold)
         Surface(shape = CircleShape, color = if (training) EthosPrimarySoft else MaterialTheme.colorScheme.surfaceContainerHigh) {
-            Text(if (training) "Entrenamiento" else "Descanso", Modifier.padding(horizontal = 12.dp, vertical = 6.dp), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(
+                if (training) "Entrenar" else "Desc.",
+                Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
         }
     }
 }

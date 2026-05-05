@@ -85,7 +85,7 @@ fun BottomNavBar(
         modifier = modifier
             .fillMaxWidth()
             .navigationBarsPadding()
-            .padding(start = 18.dp, end = 18.dp, top = 6.dp, bottom = 10.dp),
+            .padding(start = 18.dp, end = 18.dp, top = 4.dp, bottom = 8.dp),
         shape = BottomNavShape,
         color = MaterialTheme.colorScheme.surface.copy(alpha = 0.96f),
         shadowElevation = 10.dp,
@@ -93,7 +93,7 @@ fun BottomNavBar(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 6.dp, vertical = 6.dp),
+                .padding(horizontal = 6.dp, vertical = 5.dp),
             horizontalArrangement = Arrangement.SpaceEvenly,
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -141,7 +141,7 @@ private fun TrainNavItem(
     ) {
         Box(
             modifier = Modifier
-                .size(54.dp)
+                .size(48.dp)
                 .clip(CircleShape)
                 .background(MaterialTheme.colorScheme.primary),
             contentAlignment = Alignment.Center
@@ -150,7 +150,7 @@ private fun TrainNavItem(
                 imageVector = tab.filledIcon,
                 contentDescription = tab.label,
                 tint = MaterialTheme.colorScheme.onPrimary,
-                modifier = Modifier.size(27.dp),
+                modifier = Modifier.size(24.dp),
             )
         }
     }
@@ -195,26 +195,26 @@ private fun NavItem(
             tint = tintColor,
             modifier = Modifier.size(21.dp),
         )
-        Spacer(Modifier.height(4.dp))
+        Spacer(Modifier.height(3.dp))
         Text(
             text = tab.label,
             style = MaterialTheme.typography.labelSmall.copy(
-                fontSize = 9.sp,
+                fontSize = 10.sp,
                 fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
             ),
             color = tintColor,
         )
         if (isSelected) {
-            Spacer(Modifier.height(3.dp))
+            Spacer(Modifier.height(2.dp))
             Box(
                 modifier = Modifier
                     .width(18.dp)
-                    .height(4.dp)
+                    .height(3.dp)
                     .clip(CircleShape)
                     .background(MaterialTheme.colorScheme.primary),
             )
         } else {
-            Spacer(Modifier.height(7.dp))
+            Spacer(Modifier.height(5.dp))
         }
     }
 }

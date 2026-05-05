@@ -62,7 +62,7 @@ fun TodayScreen(
 
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = 20.dp, top = 18.dp, end = 20.dp, bottom = 18.dp),
+        contentPadding = PaddingValues(start = 20.dp, top = 18.dp, end = 20.dp, bottom = 44.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         item {
@@ -111,7 +111,7 @@ private fun TodayHeader(name: String, avatar: Int, onAvatarClick: () -> Unit) {
                 .clickable(onClick = onAvatarClick),
             contentAlignment = Alignment.Center,
         ) {
-            EthosIllustration(avatar, size = 48.dp)
+            EthosIllustration(avatar, size = 46.dp)
         }
     }
 }
@@ -180,7 +180,7 @@ private fun WeeklyStreak(streak: Int) {
 private fun TodayEmptyState(onCreateRoutine: () -> Unit) {
     EthosCard(color = MaterialTheme.colorScheme.surfaceContainerLow) {
         Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.fillMaxWidth()) {
-            EthosIllustration(R.drawable.ethos_home_equipment, size = 182.dp)
+            EthosIllustration(R.drawable.ethos_home_equipment, size = 150.dp)
             Text(
                 text = "Aún no tienes un plan para hoy",
                 style = MaterialTheme.typography.titleLarge,

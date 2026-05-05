@@ -44,7 +44,7 @@ fun ProgressScreen(
 
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = 20.dp, top = 18.dp, end = 20.dp, bottom = 18.dp),
+        contentPadding = PaddingValues(start = 20.dp, top = 18.dp, end = 20.dp, bottom = 48.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         item {
@@ -98,12 +98,15 @@ fun ProgressScreen(
 
 @Composable
 private fun ProgressHeroCard(hasData: Boolean, onAddMeasure: () -> Unit) {
-    EthosCard(color = MaterialTheme.colorScheme.surfaceContainerLow) {
+    EthosCard(
+        color = MaterialTheme.colorScheme.surfaceContainerLow,
+        contentPadding = PaddingValues(horizontal = 20.dp, vertical = 16.dp),
+    ) {
         Column(horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally, modifier = Modifier.fillMaxWidth()) {
-            EthosIllustration(R.drawable.ethos_progress_chart, size = 174.dp)
+            EthosIllustration(R.drawable.ethos_progress_chart, size = 124.dp)
             Text(
                 text = if (hasData) "Tu progreso ya está tomando forma" else "Tu progreso aparecerá aquí",
-                style = MaterialTheme.typography.titleLarge,
+                style = MaterialTheme.typography.titleMedium,
                 color = MaterialTheme.colorScheme.onSurface,
                 fontWeight = FontWeight.Bold,
                 textAlign = TextAlign.Center,
@@ -115,7 +118,7 @@ private fun ProgressHeroCard(hasData: Boolean, onAddMeasure: () -> Unit) {
                 } else {
                     "Cuando completes sesiones y guardes medidas, verás estadísticas sencillas y útiles sobre tu evolución."
                 },
-                style = MaterialTheme.typography.bodyMedium,
+                style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 textAlign = TextAlign.Center,
             )

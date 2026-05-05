@@ -70,13 +70,13 @@ fun ProfileScreen(state: EthosAppState, onSaveProfile: (EthosProfile) -> Unit) {
 
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = 20.dp, top = 18.dp, end = 20.dp, bottom = 18.dp),
+        contentPadding = PaddingValues(start = 20.dp, top = 18.dp, end = 20.dp, bottom = 48.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         item {
             Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.fillMaxWidth()) {
-                EthosIllustration(avatarRes(profile.avatar), size = 96.dp)
-                Spacer(Modifier.height(12.dp))
+                EthosIllustration(avatarRes(profile.avatar), size = 82.dp)
+                Spacer(Modifier.height(8.dp))
                 Text(
                     text = profile.name.ifBlank { "Tu perfil" },
                     style = MaterialTheme.typography.headlineMedium,
@@ -89,7 +89,7 @@ fun ProfileScreen(state: EthosAppState, onSaveProfile: (EthosProfile) -> Unit) {
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
-                Spacer(Modifier.height(10.dp))
+                Spacer(Modifier.height(6.dp))
                 Text(
                     text = profile.equipment.joinToString().ifBlank { "Equipo pendiente" },
                     style = MaterialTheme.typography.bodySmall,
@@ -162,7 +162,7 @@ fun ProfileScreen(state: EthosAppState, onSaveProfile: (EthosProfile) -> Unit) {
                     )
                     BoxQuickAction(
                         icon = Icons.Rounded.Notifications,
-                        title = "Recordatorios",
+                        title = "Recordar",
                         modifier = Modifier.weight(1f),
                         onClick = { editor = toggle(editor, ProfileEditor.NOTIFICATIONS) },
                     )
