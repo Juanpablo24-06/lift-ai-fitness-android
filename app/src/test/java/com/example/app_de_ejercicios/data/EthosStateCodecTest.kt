@@ -60,7 +60,7 @@ class EthosStateCodecTest {
 
         val decoded = EthosStateCodec.decode(EthosStateCodec.encode(state))
 
-        assertEquals(state.copy(profile = state.profile.copy(theme = ThemePreference.LIGHT)), decoded)
+        assertEquals(state, decoded)
         assertTrue(decoded.hasRealProgress)
     }
 
@@ -69,11 +69,11 @@ class EthosStateCodecTest {
         val state = EthosStateCodec.decode(null)
 
         assertTrue(state.onboardingCompleted)
-        assertEquals(ThemePreference.LIGHT, state.profile.theme)
+        assertEquals(ThemePreference.DARK, state.profile.theme)
     }
 
     @Test
-    fun decoderMigratesStoredDarkThemeToLightOnly() {
+    fun decoderPreservesStoredThemePreference() {
         val state = EthosAppState(
             onboardingCompleted = true,
             profile = EthosProfile(name = "Ana", theme = ThemePreference.DARK),
@@ -81,7 +81,7 @@ class EthosStateCodecTest {
 
         val decoded = EthosStateCodec.decode(EthosStateCodec.encode(state))
 
-        assertEquals(ThemePreference.LIGHT, decoded.profile.theme)
+        assertEquals(ThemePreference.DARK, decoded.profile.theme)
     }
 
     @Test

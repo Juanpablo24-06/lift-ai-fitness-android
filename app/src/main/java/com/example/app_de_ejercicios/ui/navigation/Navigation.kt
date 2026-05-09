@@ -9,29 +9,28 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.CalendarMonth
 import androidx.compose.material.icons.outlined.FitnessCenter
+import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material.icons.outlined.Person
-import androidx.compose.material.icons.outlined.TrendingUp
-import androidx.compose.material.icons.outlined.WbSunny
+import androidx.compose.material.icons.automirrored.outlined.TrendingUp
 import androidx.compose.material.icons.rounded.CalendarMonth
 import androidx.compose.material.icons.rounded.FitnessCenter
+import androidx.compose.material.icons.rounded.Home
 import androidx.compose.material.icons.rounded.Person
-import androidx.compose.material.icons.rounded.TrendingUp
-import androidx.compose.material.icons.rounded.WbSunny
+import androidx.compose.material.icons.automirrored.rounded.TrendingUp
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -41,10 +40,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.example.app_de_ejercicios.ui.theme.BottomNavShape
 
 // ── Destinations ─────────────────────────────────────────────────────────
 
@@ -54,10 +53,10 @@ enum class AppTab(
     val outlinedIcon: ImageVector,
     val filledIcon: ImageVector,
 ) {
-    HOY("today", "Hoy", Icons.Outlined.WbSunny, Icons.Rounded.WbSunny),
+    HOY("today", "Hoy", Icons.Outlined.Home, Icons.Rounded.Home),
     RUTINAS("routines", "Rutinas", Icons.Outlined.CalendarMonth, Icons.Rounded.CalendarMonth),
     ENTRENAR("train", "Entrenar", Icons.Outlined.FitnessCenter, Icons.Rounded.FitnessCenter),
-    PROGRESO("progress", "Progreso", Icons.Outlined.TrendingUp, Icons.Rounded.TrendingUp),
+    PROGRESO("progress", "Progreso", Icons.AutoMirrored.Outlined.TrendingUp, Icons.AutoMirrored.Rounded.TrendingUp),
     PERFIL("profile", "Perfil", Icons.Outlined.Person, Icons.Rounded.Person),
 }
 
@@ -81,77 +80,38 @@ fun BottomNavBar(
     onNavigate: (String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Surface(
+    val density = LocalDensity.current
+    val navBottom = with(density) { WindowInsets.navigationBars.getBottom(this).toDp() }
+
+    Box(
         modifier = modifier
             .fillMaxWidth()
-            .navigationBarsPadding()
-            .padding(start = 18.dp, end = 18.dp, top = 4.dp, bottom = 8.dp),
-        shape = BottomNavShape,
-        color = MaterialTheme.colorScheme.surface.copy(alpha = 0.96f),
-        shadowElevation = 10.dp,
+            .background(MaterialTheme.colorScheme.background),
     ) {
+        Box(
+            modifier = Modifier
+                .matchParentSize()
+                .clickable(
+                    interactionSource = remember { MutableInteractionSource() },
+                    indication = null,
+                    onClick = {},
+                ),
+        )
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 6.dp, vertical = 5.dp),
+                .padding(start = 18.dp, end = 18.dp, top = 4.dp, bottom = navBottom + 6.dp),
             horizontalArrangement = Arrangement.SpaceEvenly,
             verticalAlignment = Alignment.CenterVertically,
         ) {
             AppTab.entries.forEach { tab ->
-                val isSelected = currentRoute == tab.route
-                if (tab == AppTab.ENTRENAR) {
-                    TrainNavItem(
-                        tab = tab,
-                        isSelected = isSelected,
-                        onClick = { onNavigate(tab.route) },
-                    )
-                } else {
-                    NavItem(
-                        tab = tab,
-                        isSelected = isSelected,
-                        onClick = { onNavigate(tab.route) },
-                    )
-                }
+                NavItem(
+                    tab = tab,
+                    isSelected = currentRoute == tab.route,
+                    modifier = Modifier.weight(1f),
+                    onClick = { onNavigate(tab.route) },
+                )
             }
-        }
-    }
-}
-
-@Composable
-private fun TrainNavItem(
-    tab: AppTab,
-    isSelected: Boolean,
-    onClick: () -> Unit,
-) {
-    val scale by animateFloatAsState(
-        targetValue = if (isSelected) 1.05f else 1f,
-        animationSpec = tween(durationMillis = 140),
-        label = "trainNavScale",
-    )
-
-    Column(
-        modifier = Modifier
-            .scale(scale)
-            .clickable(
-                interactionSource = remember { MutableInteractionSource() },
-                indication = null,
-                onClick = onClick,
-            ),
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        Box(
-            modifier = Modifier
-                .size(48.dp)
-                .clip(CircleShape)
-                .background(MaterialTheme.colorScheme.primary),
-            contentAlignment = Alignment.Center
-        ) {
-            Icon(
-                imageVector = tab.filledIcon,
-                contentDescription = tab.label,
-                tint = MaterialTheme.colorScheme.onPrimary,
-                modifier = Modifier.size(24.dp),
-            )
         }
     }
 }
@@ -160,6 +120,7 @@ private fun TrainNavItem(
 private fun NavItem(
     tab: AppTab,
     isSelected: Boolean,
+    modifier: Modifier = Modifier,
     onClick: () -> Unit,
 ) {
     val scale by animateFloatAsState(
@@ -168,53 +129,58 @@ private fun NavItem(
         label = "navScale",
     )
     val tintColor by animateColorAsState(
-        targetValue = if (isSelected) MaterialTheme.colorScheme.primary
-        else MaterialTheme.colorScheme.onSurfaceVariant,
+        targetValue = if (isSelected) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.78f),
         label = "navTint",
     )
+    val isTrain = tab == AppTab.ENTRENAR
+    val iconContainer = when {
+        isTrain -> MaterialTheme.colorScheme.primary.copy(alpha = if (isSelected) 0.32f else 0.18f)
+        isSelected -> MaterialTheme.colorScheme.surfaceContainerHighest
+        else -> MaterialTheme.colorScheme.background.copy(alpha = 0f)
+    }
 
     Column(
-        modifier = Modifier
+        modifier = modifier
+            .height(70.dp)
             .scale(scale)
-            .clip(CircleShape)
-            .background(
-                if (isSelected) MaterialTheme.colorScheme.primary.copy(alpha = 0.12f)
-                else MaterialTheme.colorScheme.surface.copy(alpha = 0f),
-            )
             .clickable(
                 interactionSource = remember { MutableInteractionSource() },
                 indication = null,
                 onClick = onClick,
             )
-            .padding(horizontal = 10.dp, vertical = 6.dp),
+            .padding(horizontal = 4.dp, vertical = 3.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center,
     ) {
-        Icon(
-            imageVector = if (isSelected) tab.filledIcon else tab.outlinedIcon,
-            contentDescription = tab.label,
-            tint = tintColor,
-            modifier = Modifier.size(21.dp),
-        )
-        Spacer(Modifier.height(3.dp))
+        Box(
+            modifier = Modifier
+                .size(if (isTrain) 44.dp else 42.dp)
+                .clip(CircleShape)
+                .background(iconContainer),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(
+                imageVector = if (isSelected || isTrain) tab.filledIcon else tab.outlinedIcon,
+                contentDescription = tab.label,
+                tint = if (isTrain) MaterialTheme.colorScheme.primary else tintColor,
+                modifier = Modifier.size(if (isTrain) 23.dp else 24.dp),
+            )
+        }
+        Spacer(Modifier.height(4.dp))
         Text(
             text = tab.label,
             style = MaterialTheme.typography.labelSmall.copy(
-                fontSize = 10.sp,
+                fontSize = 11.sp,
                 fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
             ),
             color = tintColor,
         )
-        if (isSelected) {
-            Spacer(Modifier.height(2.dp))
-            Box(
-                modifier = Modifier
-                    .width(18.dp)
-                    .height(3.dp)
-                    .clip(CircleShape)
-                    .background(MaterialTheme.colorScheme.primary),
-            )
-        } else {
-            Spacer(Modifier.height(5.dp))
-        }
+        Spacer(Modifier.height(2.dp))
+        Box(
+            modifier = Modifier
+                .size(if (isSelected) 5.dp else 0.dp)
+                .clip(CircleShape)
+                .background(MaterialTheme.colorScheme.primary),
+        )
     }
 }

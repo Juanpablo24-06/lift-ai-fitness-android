@@ -3,6 +3,8 @@ package com.example.app_de_ejercicios.ui.screens.train
 import android.app.Activity
 import android.view.WindowManager
 import androidx.compose.foundation.background
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -16,12 +18,18 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.CalendarMonth
+import androidx.compose.material.icons.rounded.EditNote
+import androidx.compose.material.icons.rounded.FitnessCenter
+import androidx.compose.material.icons.rounded.FlashOn
 import androidx.compose.material.icons.rounded.Info
+import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Schedule
 import androidx.compose.material.icons.rounded.SportsGymnastics
 import androidx.compose.material.icons.rounded.Timer
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.ArrowBack
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -53,7 +61,6 @@ import com.example.app_de_ejercicios.data.SavedExercise
 import com.example.app_de_ejercicios.data.TrackingMode
 import com.example.app_de_ejercicios.data.WorkoutSession
 import com.example.app_de_ejercicios.ui.components.EthosCard
-import com.example.app_de_ejercicios.ui.components.EthosEmptyStateCard
 import com.example.app_de_ejercicios.ui.components.EthosExerciseRow
 import com.example.app_de_ejercicios.ui.components.EthosIllustration
 import com.example.app_de_ejercicios.ui.components.EthosPrimaryButton
@@ -61,27 +68,36 @@ import com.example.app_de_ejercicios.ui.components.EthosSecondaryButton
 import com.example.app_de_ejercicios.ui.components.EthosSettingsRow
 import com.example.app_de_ejercicios.ui.components.SectionTitle
 import com.example.app_de_ejercicios.ui.components.ethosIllustrationRes
+import com.example.app_de_ejercicios.ui.theme.BottomNavClearance
+import com.example.app_de_ejercicios.ui.theme.EthosAccentGreen
+import com.example.app_de_ejercicios.ui.theme.EthosAccentOrange
+import com.example.app_de_ejercicios.ui.theme.EthosAccentViolet
+import com.example.app_de_ejercicios.ui.theme.ethosBlueSurface
+import com.example.app_de_ejercicios.ui.theme.ethosTintedSurface
 import kotlinx.coroutines.delay
 
 @Composable
 fun TrainScreen(state: EthosAppState, onChooseRoutine: () -> Unit, onCreateRoutine: () -> Unit, onStartWorkout: () -> Unit) {
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = 20.dp, top = 18.dp, end = 20.dp, bottom = 44.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp),
+        contentPadding = PaddingValues(start = 20.dp, top = 18.dp, end = 20.dp, bottom = BottomNavClearance),
+        verticalArrangement = Arrangement.spacedBy(18.dp),
     ) {
-        item { Text("Entrenar", style = MaterialTheme.typography.headlineLarge, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold) }
+        item {
+            Column {
+                Text("Tu centro\nde control", style = MaterialTheme.typography.displayMedium, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold)
+                Text("Elige cómo quieres entrenar hoy.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        }
         if (state.routines.isEmpty()) {
             item {
-                EthosEmptyStateCard(
-                    illustration = R.drawable.ethos_train_start,
-                    title = "Nada por iniciar",
-                    description = "Selecciona una rutina o crea una para comenzar tu sesión.",
-                    buttonText = "Elegir rutina",
-                    onButtonClick = onChooseRoutine,
-                    illustrationSize = 182.dp,
-                    secondaryAction = { EthosSecondaryButton("Crear rutina", onCreateRoutine) },
-                )
+                FreeTrainingDial(onStartWorkout = onStartWorkout)
+            }
+            item {
+                UtilityTiles()
+            }
+            item {
+                ChooseRoutineCard(onChooseRoutine = onChooseRoutine, onCreateRoutine = onCreateRoutine)
             }
         } else {
             item {
@@ -100,36 +116,114 @@ fun TrainScreen(state: EthosAppState, onChooseRoutine: () -> Unit, onCreateRouti
             }
         }
         item {
-            SectionTitle("Últimas sesiones")
-            Spacer(Modifier.height(10.dp))
-            EthosCard(color = MaterialTheme.colorScheme.surface) {
-                if (state.sessions.isEmpty()) {
-                    Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.fillMaxWidth()) {
-                        EthosIllustration(R.drawable.ethos_checklist, size = 72.dp)
-                        Spacer(Modifier.height(8.dp))
-                        Text(
-                            "Todavía no hay sesiones registradas.",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            textAlign = TextAlign.Center,
-                        )
-                    }
-                } else {
-                    Text(
-                        "${state.sessions.size} sesiones completadas",
-                        style = MaterialTheme.typography.titleSmall,
-                        color = MaterialTheme.colorScheme.onSurface,
-                        fontWeight = FontWeight.Bold,
+            LastSessionsCard(state = state)
+        }
+    }
+}
+
+@Composable
+private fun FreeTrainingDial(onStartWorkout: () -> Unit) {
+    Surface(modifier = Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.extraLarge, color = MaterialTheme.colorScheme.surface, shadowElevation = 0.dp) {
+        Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.padding(top = 18.dp, bottom = 8.dp)) {
+            Box(modifier = Modifier.size(252.dp), contentAlignment = Alignment.Center) {
+                Canvas(Modifier.fillMaxSize()) {
+                    val radius = size.minDimension * 0.43f
+                    drawCircle(
+                        color = androidx.compose.ui.graphics.Color(0xFFE6E0C6),
+                        radius = radius,
+                        center = center,
+                        style = androidx.compose.ui.graphics.drawscope.Stroke(width = 3f),
                     )
-                    Spacer(Modifier.height(8.dp))
-                    state.sessions.takeLast(3).reversed().forEach { session ->
-                        EthosSettingsRow(
-                            icon = Icons.Rounded.Timer,
-                            title = session.date,
-                            value = "${session.minutes} min · ${session.completedExercises} ejercicios",
+                    repeat(48) { index ->
+                        val angle = Math.toRadians((index * 7.5 - 90).toDouble())
+                        val start = radius + if (index % 4 == 0) 10f else 18f
+                        val end = radius + 25f
+                        val sx = center.x + kotlin.math.cos(angle).toFloat() * start
+                        val sy = center.y + kotlin.math.sin(angle).toFloat() * start
+                        val ex = center.x + kotlin.math.cos(angle).toFloat() * end
+                        val ey = center.y + kotlin.math.sin(angle).toFloat() * end
+                        drawLine(
+                            color = androidx.compose.ui.graphics.Color(0xFFD4D7C8),
+                            start = androidx.compose.ui.geometry.Offset(sx, sy),
+                            end = androidx.compose.ui.geometry.Offset(ex, ey),
+                            strokeWidth = 2f,
                         )
                     }
                 }
+                Surface(modifier = Modifier.size(138.dp).clickable(onClick = onStartWorkout), shape = CircleShape, color = MaterialTheme.colorScheme.primary, shadowElevation = 8.dp) {
+                    Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+                        Icon(Icons.Rounded.FitnessCenter, contentDescription = null, tint = MaterialTheme.colorScheme.onPrimary, modifier = Modifier.size(28.dp))
+                        Text("Registrar\nahora", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onPrimary, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
+                    }
+                }
+            }
+            Text("Entrenamiento libre", style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold)
+            Text("Empieza cuando quieras.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+    }
+}
+
+@Composable
+private fun UtilityTiles() {
+    Row(horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.fillMaxWidth()) {
+        UtilityTile(Icons.Rounded.Timer, "Temporizador", "Enfócate", ethosTintedSurface(EthosAccentGreen, darkAlpha = 0.08f), Modifier.weight(1f))
+        UtilityTile(Icons.Rounded.FlashOn, "Ejercicio rápido", "Registra", ethosTintedSurface(EthosAccentOrange, darkAlpha = 0.1f), Modifier.weight(1f))
+        UtilityTile(Icons.Rounded.EditNote, "Nota", "Guarda", ethosTintedSurface(EthosAccentViolet, darkAlpha = 0.1f), Modifier.weight(1f))
+    }
+}
+
+@Composable
+private fun UtilityTile(icon: androidx.compose.ui.graphics.vector.ImageVector, title: String, subtitle: String, color: androidx.compose.ui.graphics.Color, modifier: Modifier) {
+    Surface(modifier = modifier.height(104.dp), shape = MaterialTheme.shapes.large, color = color) {
+        Column(modifier = Modifier.padding(12.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+            Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(28.dp))
+            Spacer(Modifier.height(8.dp))
+            Text(title, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
+            Text(subtitle, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
+        }
+    }
+}
+
+@Composable
+private fun ChooseRoutineCard(onChooseRoutine: () -> Unit, onCreateRoutine: () -> Unit) {
+    Surface(modifier = Modifier.fillMaxWidth().clickable(onClick = onChooseRoutine), shape = MaterialTheme.shapes.extraLarge, color = MaterialTheme.colorScheme.surfaceContainerLow, shadowElevation = 0.dp) {
+        Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.size(54.dp).clip(CircleShape).background(ethosTintedSurface(EthosAccentGreen, darkAlpha = 0.12f)), contentAlignment = Alignment.Center) {
+                Icon(Icons.Rounded.CalendarMonth, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+            }
+            Column(Modifier.weight(1f).padding(start = 14.dp)) {
+                Text("Elegir rutina", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold)
+                Text("Crea una rutina para verla aquí.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            Icon(Icons.Rounded.Add, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.clickable(onClick = onCreateRoutine))
+        }
+    }
+}
+
+@Composable
+private fun LastSessionsCard(state: EthosAppState) {
+    if (state.sessions.isEmpty()) {
+        Surface(modifier = Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.extraLarge, color = ethosBlueSurface(), shadowElevation = 0.dp) {
+            Row(Modifier.padding(18.dp), verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text("Última sesión", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold)
+                    Spacer(Modifier.height(14.dp))
+                    Text("Sin sesiones todavía", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold)
+                    Text("Cuando completes tu primer entrenamiento, aquí verás tu resumen.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+                EthosIllustration(R.drawable.ethos_checklist, size = 92.dp)
+            }
+        }
+    } else {
+        SectionTitle("Últimas sesiones")
+        Spacer(Modifier.height(10.dp))
+        EthosCard(color = MaterialTheme.colorScheme.surface) {
+            state.sessions.takeLast(3).reversed().forEach { session ->
+                EthosSettingsRow(
+                    icon = Icons.Rounded.Timer,
+                    title = session.date,
+                    value = "${session.minutes} min · ${session.completedExercises} ejercicios",
+                )
             }
         }
     }
@@ -190,13 +284,28 @@ fun ActiveSessionScreen(state: EthosAppState, onBack: () -> Unit, onFinish: (Wor
         item {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 IconButton(onClick = onBack, modifier = Modifier.clip(CircleShape).background(MaterialTheme.colorScheme.surface)) {
-                    Icon(Icons.Rounded.ArrowBack, contentDescription = "Atrás")
+                    Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Atrás")
                 }
                 Text("Sesión activa", Modifier.weight(1f), style = MaterialTheme.typography.headlineMedium, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold)
             }
         }
         if (routine == null || item == null || exercise == null) {
-            item { EthosEmptyStateCard(R.drawable.ethos_train_start, "Nada por iniciar", "Crea una rutina para comenzar.", "Volver", onBack) }
+            item {
+                FreeSessionRecorder(
+                    onBack = onBack,
+                    onFinish = {
+                        onFinish(
+                            WorkoutSession(
+                                id = EthosStateCodec.newId("session"),
+                                routineId = "free",
+                                date = EthosRepository.todayIso(),
+                                minutes = 12,
+                                completedExercises = 1,
+                            ),
+                        )
+                    },
+                )
+            }
         } else if (finished) {
             item {
                 EthosCard(color = MaterialTheme.colorScheme.surfaceContainerLow) {
@@ -281,6 +390,74 @@ fun ActiveSessionScreen(state: EthosAppState, onBack: () -> Unit, onFinish: (Wor
                     EthosSecondaryButton("Terminar entrenamiento", onClick = { finished = true })
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun FreeSessionRecorder(onBack: () -> Unit, onFinish: () -> Unit) {
+    Column(verticalArrangement = Arrangement.spacedBy(18.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                "Entrenamiento libre",
+                modifier = Modifier.weight(1f),
+                style = MaterialTheme.typography.displaySmall,
+                color = MaterialTheme.colorScheme.onSurface,
+                fontWeight = FontWeight.Bold,
+            )
+            EthosSecondaryButton("Salir", onBack)
+        }
+        Text(
+            "Registra lo que quieras, a tu ritmo.",
+            modifier = Modifier.fillMaxWidth(),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        EthosIllustration(R.drawable.ethos_train_start, size = 168.dp)
+        Surface(
+            modifier = Modifier.fillMaxWidth(),
+            shape = MaterialTheme.shapes.extraLarge,
+            color = MaterialTheme.colorScheme.surface,
+            shadowElevation = 1.dp,
+        ) {
+            Column(Modifier.padding(20.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                Surface(modifier = Modifier.size(82.dp), shape = CircleShape, color = MaterialTheme.colorScheme.primary) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Icon(Icons.Rounded.Add, contentDescription = null, tint = MaterialTheme.colorScheme.onPrimary, modifier = Modifier.size(34.dp))
+                    }
+                }
+                Spacer(Modifier.height(14.dp))
+                Text("Añade tu primer ejercicio", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold)
+                Text("Toca para buscar en la biblioteca o crear uno nuevo.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
+            }
+        }
+        Surface(modifier = Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.extraLarge, color = MaterialTheme.colorScheme.surface, shadowElevation = 1.dp) {
+            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                    Column {
+                        Text("Plantilla de serie", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold)
+                        Text("Personaliza al registrar", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                    Text("60s", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                    FreeSeriesPill("Serie", "1", Modifier.weight(1f))
+                    FreeSeriesPill("Reps", "-", Modifier.weight(1f))
+                    FreeSeriesPill("Peso", "-", Modifier.weight(1f))
+                    FreeSeriesPill("Descanso", "60s", Modifier.weight(1.2f))
+                }
+            }
+        }
+        EthosPrimaryButton("Comenzar registro", onFinish, icon = Icons.Rounded.PlayArrow)
+    }
+}
+
+@Composable
+private fun FreeSeriesPill(label: String, value: String, modifier: Modifier) {
+    Surface(modifier = modifier.height(58.dp), shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surfaceContainerLow) {
+        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+            Text(label, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(value, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold)
         }
     }
 }

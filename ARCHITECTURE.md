@@ -1,0 +1,132 @@
+# Architecture - Ethos
+
+## Resumen
+
+Ethos es una app Android nativa con Kotlin, Jetpack Compose, Material 3 y Navigation Compose. El estado de usuario se guarda localmente con `SharedPreferences` a traves de `EthosRepository`.
+
+No hay backend, login ni sincronizacion remota. La prioridad actual es una UI nativa clara, local-first y facil de seguir trabajando.
+
+## Stack
+
+- Kotlin.
+- Jetpack Compose.
+- Material 3.
+- Navigation Compose.
+- Android Gradle Plugin 9.0.1.
+- Min SDK 31, target/compile SDK 36.
+- Persistencia local simple con `SharedPreferences`.
+
+## Mapa De Carpetas
+
+```text
+app/src/main/java/com/example/app_de_ejercicios/
+  MainActivity.kt
+  config/
+  data/
+  types/
+  ui/
+    components/
+    navigation/
+    screens/
+    theme/
+```
+
+## Capas
+
+`types/`
+: Modelos historicos o generales de dominio. No debe depender de UI.
+
+`data/`
+: Estado persistido actual de la app, modelos guardables, codec y repositorio. `EthosRepository` expone `state` como estado Compose y persiste cada cambio.
+
+`config/`
+: Datos base y catalogos. La biblioteca grande de ejercicios esta partida en varios `ExerciseLibraryDataPartXX.kt`.
+
+`ui/theme/`
+: Colores, tipografia, shapes y `EthosTheme`. La app respeta `ThemePreference.LIGHT`, `DARK` y `SYSTEM`.
+
+`ui/components/`
+: Componentes reutilizables, mapeo de assets, tarjetas, botones, rows y patrones visuales comunes.
+
+`ui/navigation/`
+: Rutas, tabs principales y bottom navigation.
+
+`ui/screens/`
+: Pantallas concretas: `today`, `routines`, `train`, `progress`, `profile`, `exercises` y flujos de creacion.
+
+## Flujo Principal
+
+1. `MainActivity` crea `EthosRepository`.
+2. `EthosTheme` recibe la preferencia de tema y elige esquema claro, oscuro o sistema.
+3. `EthosApp` configura `NavHost` con inicio en `AppTab.HOY.route`.
+4. Las pantallas reciben `state` y callbacks del repositorio.
+5. El bottom navigation aparece solo en rutas principales.
+
+## Rutas
+
+Tabs principales:
+
+- `today`
+- `routines`
+- `train`
+- `progress`
+- `profile`
+
+Subflujos:
+
+- `create_routine_step_1`
+- `create_routine_step_2`
+- `create_routine_step_3`
+- `exercise_library`
+- `create_exercise`
+- `add_measure`
+- `active_session`
+- `routine_detail`
+
+## Persistencia
+
+`EthosRepository` usa `SharedPreferences` con key `state`.
+
+Operaciones principales:
+
+- guardar perfil
+- guardar/eliminar rutina
+- activar rutina
+- guardar/eliminar ejercicio personalizado
+- guardar/eliminar medida corporal
+- guardar sesion finalizada
+
+El formato serializado vive en `EthosStateCodec`. Si se cambian modelos persistidos, revisar compatibilidad de decode/encode.
+
+## Assets
+
+Los assets runtime estan en:
+
+```text
+app/src/main/res/drawable-nodpi/
+```
+
+Las referencias fuente estan en:
+
+```text
+Diseño final/
+stitch/
+```
+
+No usar imagenes de referencia como pantalla completa. Deben convertirse en UI Compose real y assets optimizados.
+
+## Verificacion
+
+Build recomendado:
+
+```bash
+JAVA_HOME=/opt/android-studio/jbr PATH=/opt/android-studio/jbr/bin:$PATH ./gradlew :app:assembleDebug --no-daemon
+```
+
+APK:
+
+```text
+app/build/outputs/apk/debug/app-debug.apk
+```
+
+Cuando la tarea sea visual, validar en telefono fisico si es posible. Este proyecto debe sentirse fluido en hardware modesto.

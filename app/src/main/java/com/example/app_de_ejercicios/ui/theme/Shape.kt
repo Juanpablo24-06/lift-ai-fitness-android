@@ -7,13 +7,14 @@ import androidx.compose.ui.unit.dp
 val AppShapes = Shapes(
     extraSmall = RoundedCornerShape(8.dp),
     small = RoundedCornerShape(12.dp),
-    medium = RoundedCornerShape(20.dp),
+    medium = RoundedCornerShape(18.dp),
     large = RoundedCornerShape(28.dp),
-    extraLarge = RoundedCornerShape(32.dp),
+    extraLarge = RoundedCornerShape(34.dp),
 )
 
 // Additional shape tokens for specific components
-val CardShape = RoundedCornerShape(28.dp)
+val CardShape = RoundedCornerShape(34.dp)
 val ChipShape = RoundedCornerShape(50)
 val ButtonShape = RoundedCornerShape(50)
-val BottomNavShape = RoundedCornerShape(32.dp)
+val BottomNavShape = RoundedCornerShape(0.dp)
+val BottomNavClearance = 220.dp

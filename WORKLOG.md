@@ -1,0 +1,64 @@
+# Worklog - Ethos
+
+Este archivo guarda aprendizajes reutilizables, comandos reales y errores que no conviene repetir. No es un diario de cada cambio.
+
+## Comandos
+
+Build debug:
+
+```bash
+JAVA_HOME=/opt/android-studio/jbr PATH=/opt/android-studio/jbr/bin:$PATH ./gradlew :app:assembleDebug --no-daemon
+```
+
+APK generado:
+
+```text
+app/build/outputs/apk/debug/app-debug.apk
+```
+
+Explorar skills recomendadas sin instalar:
+
+```bash
+autoskills --dry-run
+```
+
+Crear o instalar skills locales:
+
+```text
+.agents/skills/<nombre-de-skill>/SKILL.md
+```
+
+## Verificacion Visual
+
+Cuando la tarea sea visual o de UX, validar en telefono fisico si es posible. Este proyecto no debe darse por terminado solo porque compile o se vea aceptable en escritorio/emulador.
+
+No ejecutar emuladores ni levantar la app localmente en esta computadora salvo pedido explicito. Preferir:
+
+- inspeccion estatica
+- build debug
+- capturas existentes
+- instalacion/prueba en telefono fisico
+
+Capturas historicas de dispositivo viven en:
+
+```text
+tmp/device/
+tmp/device_screens/
+```
+
+## Aprendizajes
+
+- Las referencias principales de diseño estan en `Diseño final/`.
+- `stitch/ethos_breath/DESIGN.md` describe una direccion calmada, editorial y respirable; usarla como apoyo, no como clon literal.
+- En modo edge-to-edge, las pantallas principales deben respetar status bar desde el contenedor de navegacion y dejar `BottomNavClearance` suficiente; si no, la bottom nav pisa tarjetas y los headers quedan debajo de los iconos del sistema.
+- Para mantener claro/oscuro coherentes, no usar constantes oscuras como color directo de tarjetas principales; preferir helpers theme-aware como `ethosTintedSurface`, `ethosBlueSurface` y `ethosSoftSurface`.
+- Evitar respuestas genericas para instalacion en Xiaomi/HyperOS. Si aparece `INSTALL_FAILED_USER_RESTRICTED` o `reason (-15)`, suele apuntar al flujo de seguridad del instalador de Xiaomi, no necesariamente a un APK roto.
+- No mostrar fondos checkerboard en la app. Si un asset parece transparente, verificar que la transparencia sea real.
+- El proyecto tiene hardware objetivo modesto; priorizar UI ligera, menos animacion y composables claros.
+- Si un flujo empieza a repetirse, evaluar dificultad: nota reutilizable para conocimiento simple, decision para criterio duradero, skill local para proceso repetible, skill + script para proceso fragil o propenso a errores.
+
+## Riesgos Abiertos
+
+- El modo oscuro es requisito de producto. `EthosTheme` debe respetar `LIGHT`, `DARK` y `SYSTEM`; no volver a migrar preferencias oscuras a claro en el codec.
+- Hay dos familias de modelos: `types/Models.kt` y `data/EthosAppState.kt`. Antes de ampliar dominio, decidir si se consolidan o si `types/` queda como modelo historico/configurable.
+- La biblioteca de ejercicios esta dividida en muchos archivos `ExerciseLibraryDataPartXX.kt`; revisar si el build exclusion actual sigue siendo intencional antes de tocar esa zona.

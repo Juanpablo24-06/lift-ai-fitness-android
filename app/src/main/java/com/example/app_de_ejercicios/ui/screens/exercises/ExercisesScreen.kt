@@ -18,7 +18,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.AccessibilityNew
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.CenterFocusStrong
-import androidx.compose.material.icons.rounded.DirectionsRun
+import androidx.compose.material.icons.automirrored.rounded.DirectionsRun
 import androidx.compose.material.icons.rounded.FitnessCenter
 import androidx.compose.material.icons.rounded.OpenWith
 import androidx.compose.material.icons.rounded.Search
@@ -467,7 +467,7 @@ private fun exerciseTypeIcon(type: ExerciseType): ImageVector {
     return when (type) {
         ExerciseType.FUERZA -> Icons.Rounded.FitnessCenter
         ExerciseType.MOVILIDAD -> Icons.Rounded.SelfImprovement
-        ExerciseType.CARDIO -> Icons.Rounded.DirectionsRun
+        ExerciseType.CARDIO -> Icons.AutoMirrored.Rounded.DirectionsRun
         ExerciseType.POSTURA -> Icons.Rounded.AccessibilityNew
         ExerciseType.CORE -> Icons.Rounded.CenterFocusStrong
         ExerciseType.ESTIRAMIENTO -> Icons.Rounded.OpenWith

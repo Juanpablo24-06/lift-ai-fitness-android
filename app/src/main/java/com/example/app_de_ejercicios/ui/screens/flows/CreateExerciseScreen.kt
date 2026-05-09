@@ -1,7 +1,9 @@
 package com.example.app_de_ejercicios.ui.screens.flows
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -12,14 +14,19 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.ArrowBack
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.ImageNotSupported
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -30,6 +37,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.app_de_ejercicios.R
 import com.example.app_de_ejercicios.data.EthosStateCodec
@@ -38,107 +46,425 @@ import com.example.app_de_ejercicios.data.TrackingMode
 import com.example.app_de_ejercicios.ui.components.EthosCard
 import com.example.app_de_ejercicios.ui.components.EthosIllustration
 import com.example.app_de_ejercicios.ui.components.EthosPrimaryButton
+import com.example.app_de_ejercicios.ui.components.ethosIllustrationRes
+
+private data class IllustrationChoice(
+    val label: String,
+    val asset: String,
+)
+
+private val typeOptions = listOf("Fuerza", "Movilidad", "Core", "Cardio", "Estiramiento", "Rehabilitación")
+private val muscleOptions = listOf("Piernas", "Pecho", "Espalda", "Glúteos", "Core", "Hombros")
+private val equipmentOptions = listOf("Sin equipo", "Mancuernas", "Mat", "Banda", "Tobillera")
+private val methodOptions = listOf("Repeticiones", "Tiempo", "Peso + repeticiones", "Resistencia")
+private val restOptions = listOf(30, 45, 60, 75, 90)
+private val illustrationOptions = listOf(
+    IllustrationChoice("Sin ilustración", ""),
+    IllustrationChoice("Mancuerna", "ethos_dumbbell_single"),
+    IllustrationChoice("Empuje", "ethos_exercise_push_up"),
+    IllustrationChoice("Core", "ethos_exercise_plank"),
+    IllustrationChoice("Movilidad", "ethos_exercise_wall_slide"),
+    IllustrationChoice("Sentadilla", "ethos_exercise_goblet_squat"),
+)
 
 @Composable
-fun CreateExerciseScreen(onBack: () -> Unit, onSave: (SavedExercise) -> Unit) {
+fun CreateExerciseScreen(
+    onBack: () -> Unit,
+    onSave: (SavedExercise) -> Unit,
+) {
     var name by remember { mutableStateOf("") }
-    var type by remember { mutableStateOf("Fuerza") }
-    var mainMuscle by remember { mutableStateOf("") }
-    var secondary by remember { mutableStateOf("") }
-    var equipment by remember { mutableStateOf("Sin equipo") }
-    var method by remember { mutableStateOf("Repeticiones") }
-    var rest by remember { mutableStateOf("60") }
-    var sets by remember { mutableStateOf("3") }
-    var reps by remember { mutableStateOf("12") }
-    var duration by remember { mutableStateOf("45") }
-    var description by remember { mutableStateOf("") }
-    var illustration by remember { mutableStateOf("ethos_dumbbell_single") }
+    var type by remember { mutableStateOf(typeOptions.first()) }
+    var mainMuscle by remember { mutableStateOf(muscleOptions.first()) }
+    var secondaryMuscles by remember { mutableStateOf("") }
+    var equipment by remember { mutableStateOf(equipmentOptions.first()) }
+    var method by remember { mutableStateOf(methodOptions.first()) }
+    var restSeconds by remember { mutableStateOf(60) }
+    var selectedIllustration by remember { mutableStateOf("") }
     var error by remember { mutableStateOf("") }
+
     LazyColumn(
-        modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background),
-        contentPadding = PaddingValues(start = 20.dp, top = 18.dp, end = 20.dp, bottom = 24.dp),
+        modifier = Modifier
+            .fillMaxSize()
+            .background(MaterialTheme.colorScheme.background),
+        contentPadding = PaddingValues(start = 20.dp, top = 44.dp, end = 20.dp, bottom = 24.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         item {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                IconButton(onClick = onBack, modifier = Modifier.size(42.dp).clip(CircleShape).background(MaterialTheme.colorScheme.surface)) {
-                    Icon(Icons.Rounded.ArrowBack, contentDescription = "Atrás")
+                IconButton(
+                    onClick = onBack,
+                    modifier = Modifier
+                        .size(42.dp)
+                        .clip(CircleShape)
+                        .background(MaterialTheme.colorScheme.surface),
+                ) {
+                    Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Atrás")
                 }
-                Column(Modifier.padding(start = 12.dp).weight(1f)) {
-                    Text("Crear ejercicio", style = MaterialTheme.typography.headlineMedium, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold)
-                    Text("Añade un nuevo ejercicio a tu biblioteca.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
-                EthosIllustration(R.drawable.ethos_kettlebell_dumbbell, size = 56.dp)
-            }
-        }
-        item {
-            EthosCard {
-                FormInput("Nombre del ejercicio", name, { name = it })
-                FormInput("Tipo", type, { type = it })
-                FormInput("Músculo principal", mainMuscle, { mainMuscle = it })
-                FormInput("Músculos secundarios", secondary, { secondary = it })
-                FormInput("Equipo", equipment, { equipment = it })
-                FormInput("Método de registro", method, { method = it })
-                FormInput("Descanso recomendado", rest, { rest = it.filter(Char::isDigit).take(3) })
-                FormInput("Series por defecto", sets, { sets = it.filter(Char::isDigit).take(2) })
-                FormInput("Repeticiones por defecto", reps, { reps = it.take(8) })
-                FormInput("Duración si es por tiempo", duration, { duration = it.filter(Char::isDigit).take(3) })
-                FormInput("Descripción", description, { description = it })
-                FormInput("Añadir ilustración opcional", illustration, { illustration = it })
-                if (error.isNotBlank()) Text(error, color = MaterialTheme.colorScheme.error)
-            }
-        }
-        item {
-            EthosPrimaryButton("Guardar ejercicio", onClick = {
-                if (name.isBlank()) error = "Escribe un nombre para guardar." else {
-                    onSave(
-                        SavedExercise(
-                            id = EthosStateCodec.newId("exercise"),
-                            name = name.trim(),
-                            type = type,
-                            mainMuscle = mainMuscle.ifBlank { "General" },
-                            secondaryMuscles = secondary,
-                            equipment = equipment,
-                            registerMethod = method,
-                            restSeconds = rest.toIntOrNull() ?: 60,
-                            illustration = illustration.ifBlank { "ethos_dumbbell_single" },
-                            defaultSets = sets.toIntOrNull() ?: 3,
-                            defaultReps = reps.ifBlank { "12" },
-                            durationSeconds = duration.toIntOrNull() ?: 45,
-                            trackingMode = trackingModeFor(method),
-                            description = description.ifBlank { "Ejercicio personalizado para trabajar ${mainMuscle.ifBlank { "el cuerpo" }} con método de ${method.lowercase()}." },
-                        )
+                Column(
+                    modifier = Modifier
+                        .weight(1f)
+                        .padding(horizontal = 12.dp),
+                ) {
+                    Text(
+                        text = "Crear ejercicio",
+                        style = MaterialTheme.typography.headlineMedium,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        fontWeight = FontWeight.Bold,
+                    )
+                    Text(
+                        text = "Diseña un movimiento claro para guardarlo en tu biblioteca.",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
-            })
+                EthosIllustration(
+                    resId = R.drawable.ethos_checklist_dumbbells,
+                    size = 54.dp,
+                )
+            }
         }
-    }
-}
 
-private fun trackingModeFor(method: String): TrackingMode {
-    val normalized = method.lowercase()
-    return when {
-        "tiempo" in normalized -> TrackingMode.TIME
-        "peso" in normalized -> TrackingMode.WEIGHT_REPS
-        "resistencia" in normalized -> TrackingMode.RESISTANCE
-        else -> TrackingMode.REPS
+        item {
+            SectionCard(
+                title = "Información básica",
+                subtitle = "Elige el nombre y deja preparado el perfil del ejercicio.",
+            ) {
+                MinimalTextField(
+                    label = "Nombre del ejercicio",
+                    value = name,
+                    onValueChange = { name = it },
+                    placeholder = "Ej. Sentadilla goblet",
+                )
+                Spacer(Modifier.height(12.dp))
+                MinimalTextField(
+                    label = "Músculos secundarios",
+                    value = secondaryMuscles,
+                    onValueChange = { secondaryMuscles = it },
+                    placeholder = "Ej. core, glúteos",
+                    supportingText = "Opcional, separado por comas.",
+                )
+            }
+        }
+
+        item {
+            OptionSection(
+                title = "Tipo",
+                subtitle = "Selecciona la categoría principal.",
+                selected = type,
+                options = typeOptions,
+                onSelect = { type = it },
+            )
+        }
+
+        item {
+            OptionSection(
+                title = "Músculo principal",
+                subtitle = "Marca el grupo muscular que más trabaja.",
+                selected = mainMuscle,
+                options = muscleOptions,
+                onSelect = { mainMuscle = it },
+            )
+        }
+
+        item {
+            OptionSection(
+                title = "Equipo",
+                subtitle = "Indica el material que necesita.",
+                selected = equipment,
+                options = equipmentOptions,
+                onSelect = { equipment = it },
+            )
+        }
+
+        item {
+            OptionSection(
+                title = "Método de registro",
+                subtitle = "Cómo quieres seguir la ejecución.",
+                selected = method,
+                options = methodOptions,
+                onSelect = { method = it },
+            )
+        }
+
+        item {
+            OptionSection(
+                title = "Descanso recomendado",
+                subtitle = "Ajusta el ritmo entre series o bloques.",
+                selected = restSeconds.toString(),
+                options = restOptions.map { "$it s" },
+                onSelect = { restSeconds = it.removeSuffix(" s").toIntOrNull() ?: restSeconds },
+            )
+        }
+
+        item {
+            EthosCard(color = MaterialTheme.colorScheme.surfaceContainerLow) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text(
+                            text = "Ilustración opcional",
+                            style = MaterialTheme.typography.titleMedium,
+                            color = MaterialTheme.colorScheme.onSurface,
+                            fontWeight = FontWeight.SemiBold,
+                        )
+                        Spacer(Modifier.height(4.dp))
+                        Text(
+                            text = "Puedes dejarla vacía o asignar una imagen suave al ejercicio.",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                    IllustrationPreview(selectedIllustration)
+                }
+                Spacer(Modifier.height(14.dp))
+                LazyRow(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    items(illustrationOptions.size) { index ->
+                        val option = illustrationOptions[index]
+                        ChoiceChip(
+                            label = option.label,
+                            selected = selectedIllustration == option.asset,
+                            onClick = { selectedIllustration = option.asset },
+                        )
+                    }
+                }
+            }
+        }
+
+        if (error.isNotBlank()) {
+            item {
+                Text(
+                    text = error,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.error,
+                )
+            }
+        }
+
+        item {
+            EthosPrimaryButton(
+                text = "Guardar ejercicio",
+                onClick = {
+                    if (name.isBlank()) {
+                        error = "Escribe un nombre para guardar el ejercicio."
+                    } else {
+                        error = ""
+                        onSave(
+                            SavedExercise(
+                                id = EthosStateCodec.newId("exercise"),
+                                name = name.trim(),
+                                type = type,
+                                mainMuscle = mainMuscle,
+                                secondaryMuscles = secondaryMuscles.trim(),
+                                equipment = equipment,
+                                registerMethod = method,
+                                restSeconds = restSeconds,
+                                illustration = selectedIllustration,
+                                isCustom = true,
+                                defaultSets = 3,
+                                defaultReps = defaultRepsFor(method),
+                                durationSeconds = defaultDurationFor(method),
+                                trackingMode = trackingModeFor(method),
+                                description = buildDescription(name, mainMuscle, equipment, method),
+                            ),
+                        )
+                    }
+                },
+                icon = Icons.Rounded.Check,
+            )
+        }
     }
 }
 
 @Composable
-private fun FormInput(label: String, value: String, onValueChange: (String) -> Unit) {
-    OutlinedTextField(
-        value = value,
-        onValueChange = onValueChange,
-        modifier = Modifier.fillMaxWidth().padding(top = 10.dp),
-        label = { Text(label) },
-        singleLine = true,
-        shape = MaterialTheme.shapes.large,
-        colors = OutlinedTextFieldDefaults.colors(
-            focusedBorderColor = MaterialTheme.colorScheme.outlineVariant,
-            unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant,
-            focusedContainerColor = MaterialTheme.colorScheme.surface,
-            unfocusedContainerColor = MaterialTheme.colorScheme.surface,
-        ),
-    )
+private fun SectionCard(
+    title: String,
+    subtitle: String,
+    content: @Composable () -> Unit,
+) {
+    EthosCard(color = MaterialTheme.colorScheme.surfaceContainerLow) {
+        Text(
+            text = title,
+            style = MaterialTheme.typography.titleMedium,
+            color = MaterialTheme.colorScheme.onSurface,
+            fontWeight = FontWeight.SemiBold,
+        )
+        Spacer(Modifier.height(4.dp))
+        Text(
+            text = subtitle,
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Spacer(Modifier.height(14.dp))
+        content()
+    }
+}
+
+@Composable
+private fun OptionSection(
+    title: String,
+    subtitle: String,
+    selected: String,
+    options: List<String>,
+    onSelect: (String) -> Unit,
+) {
+    EthosCard(color = MaterialTheme.colorScheme.surfaceContainerLow) {
+        Text(
+            text = title,
+            style = MaterialTheme.typography.titleMedium,
+            color = MaterialTheme.colorScheme.onSurface,
+            fontWeight = FontWeight.SemiBold,
+        )
+        Spacer(Modifier.height(4.dp))
+        Text(
+            text = subtitle,
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Spacer(Modifier.height(12.dp))
+        LazyRow(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            items(options.size) { index ->
+                val option = options[index]
+                ChoiceChip(
+                    label = option,
+                    selected = selected == option,
+                    onClick = { onSelect(option) },
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun ChoiceChip(
+    label: String,
+    selected: Boolean,
+    onClick: () -> Unit,
+) {
+    Surface(
+        modifier = Modifier
+            .clip(RoundedCornerShape(50))
+            .clickable(onClick = onClick),
+        shape = RoundedCornerShape(50),
+        color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surface,
+        shadowElevation = if (selected) 0.dp else 1.dp,
+    ) {
+        Text(
+            text = label,
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
+            style = MaterialTheme.typography.labelMedium,
+            color = if (selected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
+            fontWeight = FontWeight.SemiBold,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+    }
+}
+
+@Composable
+private fun MinimalTextField(
+    label: String,
+    value: String,
+    onValueChange: (String) -> Unit,
+    placeholder: String,
+    supportingText: String? = null,
+) {
+    Column {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelLarge,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            fontWeight = FontWeight.SemiBold,
+        )
+        Spacer(Modifier.height(8.dp))
+        OutlinedTextField(
+            value = value,
+            onValueChange = onValueChange,
+            modifier = Modifier.fillMaxWidth(),
+            placeholder = { Text(placeholder) },
+            singleLine = true,
+            shape = MaterialTheme.shapes.large,
+            colors = OutlinedTextFieldDefaults.colors(
+                focusedBorderColor = MaterialTheme.colorScheme.outlineVariant,
+                unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant,
+                focusedContainerColor = MaterialTheme.colorScheme.surface,
+                unfocusedContainerColor = MaterialTheme.colorScheme.surface,
+            ),
+        )
+        if (supportingText != null) {
+            Spacer(Modifier.height(6.dp))
+            Text(
+                text = supportingText,
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+    }
+}
+
+@Composable
+private fun IllustrationPreview(selectedIllustration: String) {
+    Surface(
+        shape = RoundedCornerShape(24.dp),
+        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+    ) {
+        if (selectedIllustration.isBlank()) {
+            Box(
+                modifier = Modifier
+                    .size(width = 116.dp, height = 92.dp)
+                    .padding(12.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Icon(
+                        imageVector = Icons.Rounded.ImageNotSupported,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    Spacer(Modifier.height(4.dp))
+                    Text(
+                        text = "Sin imagen",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        fontWeight = FontWeight.SemiBold,
+                    )
+                }
+            }
+        } else {
+            EthosIllustration(
+                resId = ethosIllustrationRes(selectedIllustration),
+                size = 92.dp,
+                modifier = Modifier.padding(10.dp),
+            )
+        }
+    }
+}
+
+private fun trackingModeFor(method: String): TrackingMode = when {
+    "tiempo" in method.lowercase() -> TrackingMode.TIME
+    "peso" in method.lowercase() -> TrackingMode.WEIGHT_REPS
+    "resistencia" in method.lowercase() -> TrackingMode.RESISTANCE
+    else -> TrackingMode.REPS
+}
+
+private fun defaultRepsFor(method: String): String = when (trackingModeFor(method)) {
+    TrackingMode.TIME -> ""
+    TrackingMode.WEIGHT_REPS -> "10"
+    TrackingMode.RESISTANCE -> "12"
+    TrackingMode.REPS -> "12"
+}
+
+private fun defaultDurationFor(method: String): Int = when (trackingModeFor(method)) {
+    TrackingMode.TIME -> 45
+    else -> 45
+}
+
+private fun buildDescription(name: String, muscle: String, equipment: String, method: String): String {
+    val cleanName = name.trim()
+    val cleanMethod = method.lowercase()
+    return "Ejercicio personalizado de $cleanName para trabajar $muscle con $equipment y registro por $cleanMethod."
 }

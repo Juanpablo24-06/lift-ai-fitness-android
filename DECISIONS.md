@@ -1,0 +1,65 @@
+# Decisions - Ethos
+
+Este archivo guarda decisiones que no conviene redescubrir en cada sesion.
+
+## 2026-05-09 - Documentacion Base Del Proyecto
+
+Decision: separar instrucciones, arquitectura, decisiones y aprendizajes en archivos distintos.
+
+Motivo: `AGENTS.md` estaba cumpliendo demasiadas funciones a la vez. Ahora queda como instrucciones para agentes; `README.md` describe el proyecto; `ARCHITECTURE.md` explica estructura tecnica; `WORKLOG.md` guarda errores y comandos reutilizables.
+
+## 2026-05-09 - Base Visual Oscura Y Tactil
+
+Decision: la nueva referencia de `Hoy` en modo oscuro pasa a ser la base visual principal de Ethos.
+
+Motivo: el producto debe sentirse como una app Android premium de entrenamiento personal: oscura, fisica, saludable, energetica pero calmada. El modo claro sigue soportado, pero debe traducir el mismo sistema de tarjetas grandes, capsulas, acentos controlados y jerarquia limpia.
+
+Regla practica: usar fondo `#000000`, superficies carbon `#15161A`/`#18191D`/`#202126`, verde `#22C767` como CTA/acento principal y naranja/violeta/azul/menta solo como detalles. Evitar divisores fuertes, bordes blancos, glassmorphism, neon, sombras dramaticas y degradados pesados.
+
+## Producto Local-First Sin Login
+
+Decision: Ethos abre directamente en `Hoy` y no tiene login.
+
+Motivo: la app busca uso personal y rapido. Agregar autenticacion o backend ahora aumentaria complejidad sin aportar al objetivo actual.
+
+## Modo Claro Y Oscuro Como Direccion Principal
+
+Decision: Ethos debe soportar modo claro, oscuro y sistema como parte real del producto. El modo claro conserva la direccion calida/sage; el oscuro debe ser calmo, natural, legible y coherente con la misma personalidad.
+
+Motivo: el usuario considera el modo oscuro importante. No debe tratarse como pendiente menor ni como preferencia guardada que la app ignora.
+
+## Compose Real, No Screenshots
+
+Decision: las referencias visuales se recrean como UI nativa Compose.
+
+Motivo: usar screenshots como interfaz impediria interaccion real, accesibilidad, adaptabilidad y mantenimiento.
+
+## Stitch Como Referencia, No Clon Literal
+
+Decision: `stitch/` es referencia visual complementaria, no contrato pixel-perfect.
+
+Motivo: el proyecto evoluciono hacia `Diseño final/` y assets generados. Stitch ayuda a entender direccion, pero la app debe adaptarse al producto real y al telefono.
+
+## Persistencia Simple Con SharedPreferences
+
+Decision: mantener `SharedPreferences` y `EthosStateCodec` mientras el producto sigue local-first.
+
+Motivo: suficiente para perfil, rutinas, ejercicios, medidas y sesiones locales. No introducir Room/backend hasta que haya una necesidad clara.
+
+## Skills Visuales Locales
+
+Decision: instalar `imagegen-frontend-web` solo como skill local del proyecto.
+
+Motivo: puede ayudar en art direction y referencias visuales, pero no debe ensuciar el sistema global ni sustituir criterio de implementacion nativa.
+
+## Crear Skills Solo Para Procesos Repetibles
+
+Decision: las futuras skills locales deben nacer de procesos dificiles, repetidos o fragiles, no de cada aprendizaje suelto.
+
+Motivo: una skill agrega contexto y puede condicionar demasiado al agente. Para conocimiento simple alcanza `WORKLOG.md` o `DECISIONS.md`; para un flujo con pasos claros, validacion y uso frecuente, una skill local en `.agents/skills/` puede acelerar el trabajo.
+
+## No Ejecutar Apps Pesadas En Esta Computadora
+
+Decision: no levantar emuladores ni ejecutar la app localmente en esta computadora salvo pedido explicito.
+
+Motivo: el hardware puede no aguantar bien flujos pesados. Para este proyecto conviene priorizar build, analisis estatico, capturas existentes y validacion en telefono fisico.

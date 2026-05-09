@@ -20,7 +20,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.ArrowForward
+import androidx.compose.material.icons.automirrored.rounded.ArrowForward
 import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material3.Button
@@ -48,21 +48,19 @@ import androidx.compose.ui.unit.dp
 import com.example.app_de_ejercicios.ui.theme.ButtonShape
 import com.example.app_de_ejercicios.ui.theme.CardShape
 import com.example.app_de_ejercicios.ui.theme.ChipShape
-import com.example.app_de_ejercicios.ui.theme.EthosPrimarySoft
-import com.example.app_de_ejercicios.ui.theme.EthosSurfaceSoft
 
 @Composable
 fun EthosCard(
     modifier: Modifier = Modifier,
-    color: Color = MaterialTheme.colorScheme.surface,
-    contentPadding: PaddingValues = PaddingValues(20.dp),
+    color: Color = MaterialTheme.colorScheme.surfaceContainerLow,
+    contentPadding: PaddingValues = PaddingValues(22.dp),
     content: @Composable ColumnScope.() -> Unit,
 ) {
     Surface(
         modifier = modifier.fillMaxWidth(),
         shape = CardShape,
         color = color,
-        shadowElevation = 2.dp,
+        shadowElevation = 0.dp,
         tonalElevation = 0.dp,
     ) {
         Column(modifier = Modifier.padding(contentPadding), content = content)
@@ -74,11 +72,11 @@ fun EthosPrimaryButton(
     text: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    icon: ImageVector? = Icons.Rounded.ArrowForward,
+    icon: ImageVector? = Icons.AutoMirrored.Rounded.ArrowForward,
 ) {
     Button(
         onClick = onClick,
-        modifier = modifier.fillMaxWidth().height(54.dp),
+        modifier = modifier.fillMaxWidth().height(58.dp),
         shape = ButtonShape,
         colors = ButtonDefaults.buttonColors(
             containerColor = MaterialTheme.colorScheme.primary,
@@ -160,8 +158,8 @@ fun EthosMetricCard(title: String, value: String, icon: ImageVector, modifier: M
     Surface(
         modifier = modifier.height(84.dp),
         shape = MaterialTheme.shapes.large,
-        color = MaterialTheme.colorScheme.surface,
-        shadowElevation = 2.dp,
+        color = MaterialTheme.colorScheme.surfaceContainerLow,
+        shadowElevation = 0.dp,
     ) {
         Column(
             modifier = Modifier.fillMaxSize().padding(8.dp),
@@ -206,8 +204,8 @@ fun EthosFilterChip(label: String, selected: Boolean, modifier: Modifier = Modif
     Surface(
         modifier = modifier.clickable(onClick = onClick),
         shape = ChipShape,
-        color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surface,
-        shadowElevation = if (selected) 0.dp else 1.dp,
+        color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceContainerHigh,
+        shadowElevation = 0.dp,
     ) {
         Text(
             label,
@@ -254,7 +252,7 @@ fun EthosStepIndicator(currentStep: Int, totalSteps: Int = 3, modifier: Modifier
                     Modifier
                         .width(58.dp)
                         .height(2.dp)
-                        .background(if (step < currentStep) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant),
+                            .background(if (step < currentStep) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceContainerHighest),
                 )
             }
         }
@@ -271,7 +269,7 @@ fun EthosExerciseRow(
 ) {
     Row(modifier = modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Box(
-            modifier = Modifier.size(48.dp).clip(MaterialTheme.shapes.medium).background(EthosPrimarySoft),
+            modifier = Modifier.size(48.dp).clip(MaterialTheme.shapes.medium).background(MaterialTheme.colorScheme.primary.copy(alpha = 0.14f)),
             contentAlignment = Alignment.Center,
         ) {
             EthosIllustration(illustration, size = 46.dp)
@@ -311,13 +309,13 @@ fun EthosExerciseRow(
 
 @Composable
 fun EthosQuickActionCard(icon: ImageVector, title: String, modifier: Modifier = Modifier) {
-    Surface(modifier = modifier.height(78.dp), shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surface, shadowElevation = 1.dp) {
+    Surface(modifier = modifier.height(78.dp), shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surfaceContainerLow, shadowElevation = 0.dp) {
         Column(
             modifier = Modifier.fillMaxSize().padding(8.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center,
         ) {
-            Box(Modifier.size(30.dp).clip(CircleShape).background(EthosPrimarySoft), contentAlignment = Alignment.Center) {
+            Box(Modifier.size(30.dp).clip(CircleShape).background(MaterialTheme.colorScheme.primary.copy(alpha = 0.14f)), contentAlignment = Alignment.Center) {
                 Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(16.dp))
             }
             Spacer(Modifier.height(7.dp))
@@ -343,7 +341,7 @@ fun EthosSettingsRow(icon: ImageVector, title: String, value: String? = null, mo
 fun EthosSettingsRow(icon: ImageVector, title: String, value: String? = null, modifier: Modifier = Modifier, onClick: (() -> Unit)? = null) {
     val clickModifier = if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier
     Row(modifier = modifier.fillMaxWidth().height(56.dp).then(clickModifier).padding(horizontal = 14.dp), verticalAlignment = Alignment.CenterVertically) {
-        Box(Modifier.size(34.dp).clip(CircleShape).background(EthosPrimarySoft), contentAlignment = Alignment.Center) {
+        Box(Modifier.size(34.dp).clip(CircleShape).background(MaterialTheme.colorScheme.primary.copy(alpha = 0.14f)), contentAlignment = Alignment.Center) {
             Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(18.dp))
         }
         Spacer(Modifier.width(12.dp))
@@ -364,12 +362,12 @@ fun SectionTitle(text: String, modifier: Modifier = Modifier) {
 
 @Composable
 fun SoftIcon(icon: ImageVector, modifier: Modifier = Modifier) {
-    Box(modifier.size(34.dp).clip(CircleShape).background(EthosSurfaceSoft), contentAlignment = Alignment.Center) {
+    Box(modifier.size(34.dp).clip(CircleShape).background(MaterialTheme.colorScheme.surfaceContainerHigh), contentAlignment = Alignment.Center) {
         Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(18.dp))
     }
 }
 
 @Composable
-fun GradientButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, icon: ImageVector = Icons.Rounded.ArrowForward) {
+fun GradientButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, icon: ImageVector = Icons.AutoMirrored.Rounded.ArrowForward) {
     EthosPrimaryButton(text = text, onClick = onClick, modifier = modifier, icon = icon)
 }

@@ -9,17 +9,20 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.navigation.NavGraph.Companion.findStartDestination
+import androidx.navigation.NavOptionsBuilder
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
@@ -65,35 +68,35 @@ fun EthosApp(repo: EthosRepository) {
         ?: AppTab.HOY.route
     val mainRoutes = AppTab.entries.map { it.route }.toSet()
     var selectedRoutineId by remember { mutableStateOf<String?>(null) }
-    fun navigateMain(route: String) {
-        navController.navigate(route) {
-            popUpTo(navController.graph.findStartDestination().id) { saveState = true }
-            launchSingleTop = true
-            restoreState = true
+
+    fun NavOptionsBuilder.clearToRoot() {
+        popUpTo(navController.graph.findStartDestination().id) {
+            saveState = false
         }
-    }
-    fun finishFlowToTab(route: String) {
-        if (!navController.popBackStack(route, inclusive = false)) {
-            navigateMain(route)
-        }
+        launchSingleTop = true
+        restoreState = false
     }
 
-    Scaffold(
-        modifier = Modifier.fillMaxSize(),
-        containerColor = MaterialTheme.colorScheme.background,
-        bottomBar = {
-            if (currentRoute in mainRoutes && appState.onboardingCompleted) {
-                BottomNavBar(
-                    currentRoute = currentRoute,
-                    onNavigate = { route -> navigateMain(route) },
-                )
-            }
-        },
-    ) { innerPadding ->
+    fun navigateMain(route: String) {
+        if (route == currentRoute) return
+        navController.navigate(route) { clearToRoot() }
+    }
+
+    fun finishFlowToTab(route: String) {
+        navController.navigate(route) { clearToRoot() }
+    }
+
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(MaterialTheme.colorScheme.background),
+    ) {
         NavHost(
             navController = navController,
             startDestination = AppTab.HOY.route,
-            modifier = if (currentRoute in mainRoutes) Modifier.padding(innerPadding) else Modifier,
+            modifier = Modifier
+                .fillMaxSize()
+                .statusBarsPadding(),
             enterTransition = { fadeIn(tween(120)) + scaleIn(tween(120), initialScale = 0.985f) },
             exitTransition = { fadeOut(tween(90)) + scaleOut(tween(90), targetScale = 1.015f) },
             popEnterTransition = { fadeIn(tween(120)) + scaleIn(tween(120), initialScale = 0.985f) },
@@ -104,7 +107,7 @@ fun EthosApp(repo: EthosRepository) {
                     state = appState,
                     onCreateRoutine = { navController.navigate(AppRoute.CREAR_RUTINA_1) },
                     onCreateExercise = { navController.navigate(AppRoute.CREAR_EJERCICIO) },
-                    onAddMeasure = { navController.navigate(AppRoute.ADD_MEASURE) },
+                    onOpenLibrary = { navController.navigate(AppRoute.BIBLIOTECA_EJERCICIOS) },
                     onProgress = { navigateMain(AppTab.PROGRESO.route) },
                     onProfile = { navigateMain(AppTab.PERFIL.route) },
                     onStartWorkout = { navController.navigate(AppRoute.ACTIVE_SESSION) },
@@ -118,7 +121,6 @@ fun EthosApp(repo: EthosRepository) {
                         selectedRoutineId = it
                         navController.navigate(AppRoute.ROUTINE_DETAIL)
                     },
-                    onDeleteRoutine = repo::deleteRoutine,
                 )
             }
             composable(AppTab.ENTRENAR.route) {
@@ -129,13 +131,30 @@ fun EthosApp(repo: EthosRepository) {
                     onStartWorkout = { navController.navigate(AppRoute.ACTIVE_SESSION) },
                 )
             }
-            composable(AppTab.PROGRESO.route) { ProgressScreen(state = appState, onAddMeasure = { navController.navigate(AppRoute.ADD_MEASURE) }, onDeleteMeasure = repo::deleteMeasure) }
-            composable(AppTab.PERFIL.route) { ProfileScreen(state = appState, onSaveProfile = repo::saveProfile) }
+            composable(AppTab.PROGRESO.route) {
+                ProgressScreen(
+                    state = appState,
+                    onAddMeasure = { navController.navigate(AppRoute.ADD_MEASURE) },
+                    onDeleteMeasure = repo::deleteMeasure,
+                )
+            }
+            composable(AppTab.PERFIL.route) {
+                ProfileScreen(
+                    state = appState,
+                    onSaveProfile = repo::saveProfile,
+                )
+            }
             composable(AppRoute.CREAR_RUTINA_1) {
-                CreateRoutineStep1Screen(onBack = { navController.popBackStack() }, onNext = { navController.navigate(AppRoute.CREAR_RUTINA_2) })
+                CreateRoutineStep1Screen(
+                    onBack = { navController.popBackStack() },
+                    onNext = { navController.navigate(AppRoute.CREAR_RUTINA_2) },
+                )
             }
             composable(AppRoute.CREAR_RUTINA_2) {
-                CreateRoutineStep2Screen(onBack = { navController.popBackStack() }, onNext = { navController.navigate(AppRoute.CREAR_RUTINA_3) })
+                CreateRoutineStep2Screen(
+                    onBack = { navController.popBackStack() },
+                    onNext = { navController.navigate(AppRoute.CREAR_RUTINA_3) },
+                )
             }
             composable(AppRoute.CREAR_RUTINA_3) {
                 CreateRoutineStep3Screen(
@@ -149,19 +168,30 @@ fun EthosApp(repo: EthosRepository) {
                 )
             }
             composable(AppRoute.BIBLIOTECA_EJERCICIOS) {
-                ExerciseLibraryScreen(appState, onBack = { navController.popBackStack() }, onCreateExercise = { navController.navigate(AppRoute.CREAR_EJERCICIO) }, onDeleteExercise = repo::deleteExercise)
+                ExerciseLibraryScreen(
+                    state = appState,
+                    onBack = { navController.popBackStack() },
+                    onCreateExercise = { navController.navigate(AppRoute.CREAR_EJERCICIO) },
+                    onDeleteExercise = repo::deleteExercise,
+                )
             }
             composable(AppRoute.CREAR_EJERCICIO) {
-                CreateExerciseScreen(onBack = { navController.popBackStack() }, onSave = {
-                    repo.saveExercise(it)
-                    navController.popBackStack()
-                })
+                CreateExerciseScreen(
+                    onBack = { navController.popBackStack() },
+                    onSave = {
+                        repo.saveExercise(it)
+                        navController.popBackStack()
+                    },
+                )
             }
             composable(AppRoute.ADD_MEASURE) {
-                AddMeasureScreen(onBack = { navController.popBackStack() }, onSave = {
-                    repo.saveMeasure(it)
-                    navController.popBackStack()
-                })
+                AddMeasureScreen(
+                    onBack = { navController.popBackStack() },
+                    onSave = {
+                        repo.saveMeasure(it)
+                        navController.popBackStack()
+                    },
+                )
             }
             composable(AppRoute.ROUTINE_DETAIL) {
                 RoutineDetailScreen(
@@ -177,11 +207,22 @@ fun EthosApp(repo: EthosRepository) {
                 )
             }
             composable(AppRoute.ACTIVE_SESSION) {
-                ActiveSessionScreen(state = appState, onBack = { navController.popBackStack() }, onFinish = {
-                    repo.saveSession(it)
-                    finishFlowToTab(AppTab.PROGRESO.route)
-                })
+                ActiveSessionScreen(
+                    state = appState,
+                    onBack = { navController.popBackStack() },
+                    onFinish = {
+                        repo.saveSession(it)
+                        finishFlowToTab(AppTab.PROGRESO.route)
+                    },
+                )
             }
+        }
+        if (currentRoute in mainRoutes && appState.onboardingCompleted) {
+            BottomNavBar(
+                currentRoute = currentRoute,
+                onNavigate = { route -> navigateMain(route) },
+                modifier = Modifier.align(Alignment.BottomCenter),
+            )
         }
     }
 }

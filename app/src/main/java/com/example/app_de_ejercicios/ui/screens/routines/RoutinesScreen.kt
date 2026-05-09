@@ -1,6 +1,7 @@
 package com.example.app_de_ejercicios.ui.screens.routines
 
 import androidx.annotation.DrawableRes
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -18,9 +19,12 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.automirrored.rounded.ArrowForward
 import androidx.compose.material.icons.rounded.CalendarMonth
-import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.FitnessCenter
+import androidx.compose.material.icons.rounded.Tune
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -28,156 +32,240 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.example.app_de_ejercicios.R
 import com.example.app_de_ejercicios.data.EthosAppState
 import com.example.app_de_ejercicios.data.SavedRoutine
-import com.example.app_de_ejercicios.ui.components.EthosCard
-import com.example.app_de_ejercicios.ui.components.EthosEmptyStateCard
-import com.example.app_de_ejercicios.ui.components.EthosFilterChip
 import com.example.app_de_ejercicios.ui.components.EthosIllustration
 import com.example.app_de_ejercicios.ui.components.EthosPrimaryButton
-import com.example.app_de_ejercicios.ui.components.SectionTitle
-import com.example.app_de_ejercicios.ui.theme.EthosPrimarySoft
-import com.example.app_de_ejercicios.ui.theme.EthosSurfaceSoft
+import com.example.app_de_ejercicios.ui.theme.BottomNavClearance
+import com.example.app_de_ejercicios.ui.theme.EthosAccentBlue
+import com.example.app_de_ejercicios.ui.theme.EthosAccentGreen
+import com.example.app_de_ejercicios.ui.theme.EthosAccentOrange
+import com.example.app_de_ejercicios.ui.theme.ethosBlueSurface
+import com.example.app_de_ejercicios.ui.theme.ethosTintedSurface
 
 @Composable
 fun RoutinesScreen(
     state: EthosAppState,
     onCreateRoutine: () -> Unit,
     onOpenRoutine: (String) -> Unit,
-    onDeleteRoutine: (String) -> Unit,
 ) {
-    onDeleteRoutine
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = 20.dp, top = 18.dp, end = 20.dp, bottom = 44.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp),
+        contentPadding = PaddingValues(start = 20.dp, top = 18.dp, end = 20.dp, bottom = BottomNavClearance),
+        verticalArrangement = Arrangement.spacedBy(18.dp),
     ) {
-        item {
-            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text(
-                    text = "Rutinas",
-                    style = MaterialTheme.typography.headlineLarge,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    fontWeight = FontWeight.Bold,
-                )
-                Text(
-                    text = "Planifica tus semanas con rutinas claras, días de descanso y sesiones fáciles de seguir.",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-        }
-        item {
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-                EthosFilterChip("Todas", selected = true)
-            }
-        }
+        item { RoutinesHeader() }
         if (state.routines.isEmpty()) {
-            item {
-                EthosEmptyStateCard(
-                    illustration = R.drawable.ethos_routine_calendar,
-                    title = "Organiza tu semana",
-                    description = "Crea tu primera rutina y reparte los entrenamientos por días para que todo quede claro desde el inicio.",
-                    buttonText = "Crear rutina",
-                    onButtonClick = onCreateRoutine,
-                    illustrationSize = 168.dp,
-                )
-            }
-            item {
-                SectionTitle("Ideas para empezar")
-                Spacer(Modifier.height(10.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
-                    RoutineSuggestionCard(
-                        image = R.drawable.ethos_suggestion_home,
-                        title = "Fuerza en casa",
-                        subtitle = "Sesiones cortas y completas.",
-                        modifier = Modifier.weight(1f),
-                    )
-                    RoutineSuggestionCard(
-                        image = R.drawable.ethos_yoga_mat,
-                        title = "Movilidad",
-                        subtitle = "Más soltura y mejor postura.",
-                        modifier = Modifier.weight(1f),
-                    )
-                    RoutineSuggestionCard(
-                        image = R.drawable.ethos_kettlebell_dumbbell,
-                        title = "Cuerpo completo",
-                        subtitle = "Equilibrio entre fuerza y core.",
-                        modifier = Modifier.weight(1f),
-                    )
-                }
-            }
+            item { WeeklyOrbit(onCreateRoutine = onCreateRoutine) }
+            item { WeekConfigSummary() }
+            item { SimpleStartCard(onCreateRoutine) }
+            item { TemplateRow(onCreateRoutine) }
         } else {
-            item {
-                EthosCard(color = MaterialTheme.colorScheme.surfaceContainerLow) {
-                    Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(
-                                text = "${state.routines.size} rutinas activas",
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.primary,
-                                fontWeight = FontWeight.Bold,
-                            )
-                            Spacer(Modifier.height(4.dp))
-                            Text(
-                                text = "Tu semana está lista para ajustar entrenamientos y descansos.",
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                        }
-                        BoxIcon(Icons.Rounded.CalendarMonth)
-                    }
-                }
-            }
-            item {
-                EthosPrimaryButton("Crear rutina", onCreateRoutine)
-            }
-            item { SectionTitle("Plan semanal") }
+            item { RoutineReadySummary(count = state.routines.size, onCreateRoutine = onCreateRoutine) }
             items(state.routines, key = { it.id }) { routine ->
-                RoutinePlanningCard(
-                    routine = routine,
-                    onOpenRoutine = onOpenRoutine,
-                )
+                RoutinePlanningCard(routine = routine, onOpenRoutine = onOpenRoutine)
             }
         }
     }
 }
 
 @Composable
-private fun RoutinePlanningCard(
-    routine: SavedRoutine,
-    onOpenRoutine: (String) -> Unit,
-) {
-    EthosCard(
-        modifier = Modifier.clickable { onOpenRoutine(routine.id) },
-        color = MaterialTheme.colorScheme.surface,
-    ) {
-        Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
-            Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top) {
-                Column(modifier = Modifier.weight(1f)) {
+private fun RoutinesHeader() {
+    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.Top) {
+        Column {
+            Text("Rutinas", style = MaterialTheme.typography.displayMedium, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold)
+            Text("Organiza tu semana.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text("Entrena con propósito.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        Surface(shape = CircleShape, color = MaterialTheme.colorScheme.surface, shadowElevation = 1.dp) {
+            Row(Modifier.padding(horizontal = 12.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text("Todas", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold)
+                Icon(Icons.Rounded.Tune, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(15.dp))
+            }
+        }
+    }
+}
+
+@Composable
+private fun WeeklyOrbit(onCreateRoutine: () -> Unit) {
+    Surface(modifier = Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.extraLarge, color = MaterialTheme.colorScheme.surface, shadowElevation = 0.dp) {
+        Box(Modifier.height(360.dp).padding(10.dp), contentAlignment = Alignment.Center) {
+            Canvas(Modifier.fillMaxSize()) {
+                val center = Offset(size.width / 2f, size.height / 2f)
+                val radius = size.minDimension * 0.36f
+                drawCircle(
+                    color = Color(0xFFD8C79A),
+                    radius = radius,
+                    center = center,
+                    style = androidx.compose.ui.graphics.drawscope.Stroke(width = 2f),
+                )
+                dayPositions(radius, center).forEachIndexed { index, offset ->
+                    drawCircle(
+                        color = if (index % 2 == 0) Color(0xFFF1F3EA) else Color(0xFFE3EDF3),
+                        radius = 42f,
+                        center = offset,
+                    )
+                }
+            }
+            dayPositionsUi().forEach { data ->
+                Surface(
+                    modifier = Modifier.align(data.alignment).padding(data.padding),
+                    shape = CircleShape,
+                    color = if (data.cool) ethosBlueSurface() else MaterialTheme.colorScheme.surfaceContainerLow,
+                    shadowElevation = 1.dp,
+                ) {
                     Text(
-                        text = routine.name,
-                        style = MaterialTheme.typography.titleLarge,
+                        data.label,
+                        modifier = Modifier.padding(horizontal = 13.dp, vertical = 12.dp),
+                        style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurface,
                         fontWeight = FontWeight.Bold,
                     )
-                    Spacer(Modifier.height(4.dp))
-                    Text(
-                        text = "${routine.objective} · ${routine.level}",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
                 }
-                BoxIcon(Icons.Rounded.FitnessCenter)
             }
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-                RoutineBadge("Días", "${routine.daysPerWeek}/semana", Modifier.weight(1f))
-                RoutineBadge("Duración", "${routine.durationMinutes} min", Modifier.weight(1f))
-                RoutineBadge("Hora", routine.suggestedTime, Modifier.weight(1f))
+            Surface(modifier = Modifier.size(188.dp), shape = CircleShape, color = MaterialTheme.colorScheme.surfaceContainerHigh) {
+                Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center, modifier = Modifier.padding(20.dp)) {
+                    EthosIllustration(R.drawable.ethos_routine_notebook, size = 76.dp)
+                    Text("Aún no tienes\nuna rutina", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
+                    Spacer(Modifier.height(12.dp))
+                    Surface(
+                        modifier = Modifier
+                            .fillMaxWidth(0.76f)
+                            .height(46.dp)
+                            .clickable(onClick = onCreateRoutine),
+                        shape = CircleShape,
+                        color = MaterialTheme.colorScheme.primary,
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Text(
+                                "Diseñar rutina",
+                                style = MaterialTheme.typography.labelMedium,
+                                color = MaterialTheme.colorScheme.onPrimary,
+                                fontWeight = FontWeight.Bold,
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+private data class OrbitDay(val label: String, val alignment: Alignment, val padding: PaddingValues, val cool: Boolean)
+
+private fun dayPositionsUi() = listOf(
+    OrbitDay("LUN", Alignment.TopCenter, PaddingValues(top = 18.dp), false),
+    OrbitDay("MAR", Alignment.CenterEnd, PaddingValues(end = 8.dp, bottom = 122.dp), true),
+    OrbitDay("MIÉ", Alignment.CenterEnd, PaddingValues(end = 28.dp, top = 120.dp), false),
+    OrbitDay("VIE", Alignment.BottomCenter, PaddingValues(bottom = 16.dp), true),
+    OrbitDay("SÁB", Alignment.CenterStart, PaddingValues(start = 30.dp, top = 120.dp), true),
+    OrbitDay("DOM", Alignment.CenterStart, PaddingValues(start = 8.dp, bottom = 122.dp), false),
+)
+
+private fun dayPositions(radius: Float, center: Offset): List<Offset> {
+    return listOf(-90f, -30f, 35f, 90f, 145f, 210f).map { degrees ->
+        val radians = Math.toRadians(degrees.toDouble())
+        Offset(
+            x = center.x + kotlin.math.cos(radians).toFloat() * radius,
+            y = center.y + kotlin.math.sin(radians).toFloat() * radius,
+        )
+    }
+}
+
+@Composable
+private fun WeekConfigSummary() {
+    Surface(modifier = Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.extraLarge, color = MaterialTheme.colorScheme.surface, shadowElevation = 1.dp) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            SummaryLine(Icons.Rounded.CalendarMonth, "Días por semana", "Sin definir")
+            SummaryLine(Icons.Rounded.FitnessCenter, "Duración por sesión", "Sin definir")
+            SummaryLine(Icons.Rounded.Tune, "Equipo principal", "Sin definir")
+        }
+    }
+}
+
+@Composable
+private fun SummaryLine(icon: androidx.compose.ui.graphics.vector.ImageVector, label: String, value: String) {
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(19.dp))
+        Text(label, modifier = Modifier.weight(1f).padding(start = 12.dp), style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurface)
+        Text(value, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+}
+
+@Composable
+private fun SimpleStartCard(onCreateRoutine: () -> Unit) {
+    Surface(modifier = Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.extraLarge, color = ethosTintedSurface(EthosAccentGreen, darkAlpha = 0.08f), shadowElevation = 0.dp) {
+        Row(Modifier.padding(18.dp), verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text("Una buena rutina empieza simple", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold)
+                Spacer(Modifier.height(6.dp))
+                Text("Elige tus días, agrega ejercicios y deja que la constancia haga el resto.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            EthosIllustration(R.drawable.ethos_home_equipment, size = 86.dp)
+        }
+    }
+    Spacer(Modifier.height(12.dp))
+    EthosPrimaryButton("Crear rutina", onCreateRoutine, icon = Icons.AutoMirrored.Rounded.ArrowForward)
+}
+
+@Composable
+private fun TemplateRow(onCreateRoutine: () -> Unit) {
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Text("Plantillas para empezar", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold)
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+            TemplateTile("Casa\n3 días", R.drawable.ethos_suggestion_home, ethosTintedSurface(EthosAccentGreen, darkAlpha = 0.08f), Modifier.weight(1f), onCreateRoutine)
+            TemplateTile("Movilidad\nsuave", R.drawable.ethos_yoga_mat, ethosBlueSurface(), Modifier.weight(1f), onCreateRoutine)
+            TemplateTile("Cuerpo\ncompleto", R.drawable.ethos_kettlebell_dumbbell, ethosTintedSurface(EthosAccentOrange, darkAlpha = 0.1f), Modifier.weight(1f), onCreateRoutine)
+        }
+    }
+}
+
+@Composable
+private fun TemplateTile(title: String, @DrawableRes image: Int, color: Color, modifier: Modifier, onClick: () -> Unit) {
+    Surface(modifier = modifier.height(136.dp).clickable(onClick = onClick), shape = MaterialTheme.shapes.large, color = color) {
+        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.SpaceBetween, horizontalAlignment = Alignment.CenterHorizontally) {
+            Text(title, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
+            EthosIllustration(image, size = 58.dp)
+        }
+    }
+}
+
+@Composable
+private fun RoutineReadySummary(count: Int, onCreateRoutine: () -> Unit) {
+    Surface(modifier = Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.extraLarge, color = ethosTintedSurface(EthosAccentGreen, darkAlpha = 0.08f), shadowElevation = 0.dp) {
+        Row(Modifier.padding(18.dp), verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text("$count rutinas activas", style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold)
+                Text("Tu semana está lista para ajustar entrenamientos y descansos.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            Surface(modifier = Modifier.size(46.dp).clickable(onClick = onCreateRoutine), shape = CircleShape, color = MaterialTheme.colorScheme.primary) {
+                Box(contentAlignment = Alignment.Center) {
+                    Icon(Icons.Rounded.Add, contentDescription = null, tint = MaterialTheme.colorScheme.onPrimary)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun RoutinePlanningCard(routine: SavedRoutine, onOpenRoutine: (String) -> Unit) {
+    Surface(modifier = Modifier.fillMaxWidth().clickable { onOpenRoutine(routine.id) }, shape = MaterialTheme.shapes.extraLarge, color = MaterialTheme.colorScheme.surfaceContainerLow, shadowElevation = 0.dp) {
+        Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text(routine.name, style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold)
+                    Text("${routine.objective} · ${routine.level}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+                Surface(shape = CircleShape, color = MaterialTheme.colorScheme.primary) {
+                    Icon(Icons.AutoMirrored.Rounded.ArrowForward, contentDescription = null, tint = MaterialTheme.colorScheme.onPrimary, modifier = Modifier.padding(11.dp).size(18.dp))
+                }
             }
             WeekStrip(trainingDays = routine.trainingDays)
         }
@@ -188,120 +276,14 @@ private fun RoutinePlanningCard(
 private fun WeekStrip(trainingDays: Set<Int>) {
     Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth()) {
         weekLabels.forEachIndexed { index, label ->
-            val dayNumber = index + 1
-            val isTraining = dayNumber in trainingDays
-            Surface(
-                modifier = Modifier.weight(1f),
-                shape = MaterialTheme.shapes.medium,
-                color = if (isTraining) EthosPrimarySoft else EthosSurfaceSoft,
-                shadowElevation = 0.dp,
-            ) {
-                Column(
-                    modifier = Modifier.height(56.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.Center,
-                ) {
-                    Text(
-                        text = label,
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        fontWeight = FontWeight.SemiBold,
-                    )
-                    Spacer(Modifier.height(4.dp))
-                    if (isTraining) {
-                        BoxIcon(Icons.Rounded.Check, compact = true)
-                    } else {
-                        Text(
-                            text = "Desc.",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            textAlign = TextAlign.Center,
-                        )
-                    }
+            val active = index + 1 in trainingDays
+            Surface(modifier = Modifier.weight(1f).height(64.dp), shape = MaterialTheme.shapes.large, color = if (active) ethosTintedSurface(EthosAccentGreen, darkAlpha = 0.1f) else MaterialTheme.colorScheme.surfaceContainerHigh) {
+                Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+                    Text(label, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, fontWeight = FontWeight.Bold)
+                    Spacer(Modifier.height(5.dp))
+                    Box(Modifier.size(9.dp).clip(CircleShape).background(if (active) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant))
                 }
             }
-        }
-    }
-}
-
-@Composable
-private fun RoutineBadge(title: String, value: String, modifier: Modifier = Modifier) {
-    Surface(
-        modifier = modifier.height(64.dp),
-        shape = MaterialTheme.shapes.large,
-        color = EthosSurfaceSoft,
-        shadowElevation = 0.dp,
-    ) {
-        Column(
-            modifier = Modifier.fillMaxSize().padding(horizontal = 12.dp, vertical = 10.dp),
-            verticalArrangement = Arrangement.Center,
-        ) {
-            Text(
-                text = title,
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                fontWeight = FontWeight.SemiBold,
-            )
-            Spacer(Modifier.height(4.dp))
-            Text(
-                text = value,
-                style = MaterialTheme.typography.titleSmall,
-                color = MaterialTheme.colorScheme.onSurface,
-                fontWeight = FontWeight.SemiBold,
-            )
-        }
-    }
-}
-
-@Composable
-private fun BoxIcon(icon: androidx.compose.ui.graphics.vector.ImageVector, compact: Boolean = false) {
-    Box(
-        modifier = Modifier
-            .clip(CircleShape)
-            .background(EthosPrimarySoft)
-            .padding(if (compact) 5.dp else 7.dp),
-        contentAlignment = Alignment.Center,
-    ) {
-        androidx.compose.material3.Icon(
-            imageVector = icon,
-            contentDescription = null,
-            tint = MaterialTheme.colorScheme.primary,
-            modifier = Modifier.size(if (compact) 14.dp else 18.dp),
-        )
-    }
-}
-
-@Composable
-private fun RoutineSuggestionCard(
-    @DrawableRes image: Int,
-    title: String,
-    subtitle: String,
-    modifier: Modifier = Modifier,
-) {
-    EthosCard(
-        modifier = modifier,
-        color = MaterialTheme.colorScheme.surface,
-        contentPadding = PaddingValues(14.dp),
-    ) {
-        Column(
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-            modifier = Modifier.fillMaxWidth(),
-        ) {
-            EthosIllustration(image, size = 58.dp)
-            Text(
-                text = title,
-                style = MaterialTheme.typography.titleSmall,
-                color = MaterialTheme.colorScheme.onSurface,
-                fontWeight = FontWeight.SemiBold,
-                textAlign = TextAlign.Center,
-            )
-            Text(
-                text = subtitle,
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                textAlign = TextAlign.Center,
-            )
         }
     }
 }
