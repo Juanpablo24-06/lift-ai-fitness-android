@@ -58,6 +58,12 @@ Decision: la planificacion semanal de rutinas usa solo dos estados visibles: `En
 
 Motivo: `Libre` no tenia una responsabilidad clara frente a `Descanso`. `Recuperación` comunica que ese dia forma parte intencional del plan y no debe contarse como fallo, sesion pendiente ni ausencia de datos.
 
+## 2026-05-10 - Programacion Opcional De Rutinas
+
+Decision: una rutina puede tener `startDate` y/o `endDate`, pero ambas fechas son opcionales. Si no hay fechas, la rutina activada queda disponible desde hoy y sin vencimiento.
+
+Motivo: el usuario puede preparar bloques de entrenamiento por ciclos sin que todas las rutinas activadas compitan inmediatamente en `Hoy`. La programacion debe ordenar la recomendacion activa, no bloquear la creacion de rutinas.
+
 ## Interacciones Custom Sin Ripple Rectangular
 
 Decision: las tarjetas, capsulas y superficies visuales custom deben evitar el ripple rectangular grande cuando cubre toda la tarjeta y rompe el lenguaje tactil de Ethos.

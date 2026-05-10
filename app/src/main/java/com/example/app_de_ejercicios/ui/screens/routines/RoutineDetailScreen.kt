@@ -32,6 +32,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.app_de_ejercicios.data.BaseExercises
 import com.example.app_de_ejercicios.data.EthosAppState
+import com.example.app_de_ejercicios.data.EthosValidators
 import com.example.app_de_ejercicios.data.SavedRoutine
 import com.example.app_de_ejercicios.ui.components.EthosCard
 import com.example.app_de_ejercicios.ui.components.EthosExerciseRow
@@ -51,6 +52,7 @@ fun RoutineDetailScreen(
     val original = state.routines.firstOrNull { it.id == routineId }
     var routine by remember(original) { mutableStateOf(original) }
     var confirmDelete by remember { mutableStateOf(false) }
+    var error by remember { mutableStateOf("") }
     val exercises = BaseExercises.all + state.customExercises
 
     LazyColumn(
@@ -75,8 +77,23 @@ fun RoutineDetailScreen(
                     OutlinedTextField(current.name, { routine = current.copy(name = it) }, label = { Text("Nombre") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
                     OutlinedTextField(current.objective, { routine = current.copy(objective = it) }, label = { Text("Objetivo") }, modifier = Modifier.fillMaxWidth().padding(top = 10.dp), singleLine = true)
                     OutlinedTextField(current.durationMinutes.toString(), { value -> routine = current.copy(durationMinutes = value.filter(Char::isDigit).toIntOrNull() ?: current.durationMinutes) }, label = { Text("Duración estimada") }, modifier = Modifier.fillMaxWidth().padding(top = 10.dp), singleLine = true)
+                    Row(Modifier.fillMaxWidth().padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        OutlinedTextField(current.startDate, { routine = current.copy(startDate = it.take(10)) }, label = { Text("Inicio") }, placeholder = { Text("AAAA-MM-DD") }, modifier = Modifier.weight(1f), singleLine = true)
+                        OutlinedTextField(current.endDate, { routine = current.copy(endDate = it.take(10)) }, label = { Text("Fin") }, placeholder = { Text("AAAA-MM-DD") }, modifier = Modifier.weight(1f), singleLine = true)
+                    }
+                    if (error.isNotBlank()) {
+                        Text(error, modifier = Modifier.padding(top = 10.dp), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+                    }
                     Spacer(Modifier.height(14.dp))
-                    EthosPrimaryButton("Guardar cambios", onClick = { routine?.let(onSave) })
+                    EthosPrimaryButton("Guardar cambios", onClick = {
+                        val currentError = routine?.let(EthosValidators::validateRoutine)
+                        if (currentError == null) {
+                            routine?.let(onSave)
+                            error = ""
+                        } else {
+                            error = currentError
+                        }
+                    })
                     EthosSecondaryButton("Comenzar entrenamiento", onClick = onStart)
                     EthosSecondaryButton(if (confirmDelete) "Tocar otra vez para eliminar" else "Eliminar rutina", onClick = {
                         if (confirmDelete) {

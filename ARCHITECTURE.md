@@ -37,7 +37,7 @@ app/src/main/java/com/example/app_de_ejercicios/
 : Modelos historicos o generales de dominio. No debe depender de UI.
 
 `data/`
-: Estado persistido actual de la app, modelos guardables, codec y repositorio. `EthosRepository` expone `state` como estado Compose y persiste cada cambio. `SavedRoutine.isEnabled` define si una rutina puede participar como rutina activa/recomendada.
+: Estado persistido actual de la app, modelos guardables, codec y repositorio. `EthosRepository` expone `state` como estado Compose y persiste cada cambio. `SavedRoutine.isEnabled` junto con `startDate`/`endDate` define si una rutina puede participar como rutina activa/recomendada hoy.
 
 `config/`
 : Datos base y catalogos. La biblioteca grande de ejercicios esta partida en varios `ExerciseLibraryDataPartXX.kt`.
@@ -96,9 +96,9 @@ Operaciones principales:
 - guardar/eliminar medida corporal
 - guardar sesion finalizada
 
-`EthosRepository.activeRoutine` solo debe devolver rutinas activadas. Las rutinas pausadas siguen guardadas y editables, pero no alimentan `Hoy` ni `Entrenar`.
+`EthosRepository.activeRoutine` solo debe devolver rutinas activadas y vigentes para la fecha actual. Las rutinas pausadas, futuras o vencidas siguen guardadas y editables, pero no alimentan `Hoy` ni `Entrenar`.
 
-El formato serializado vive en `EthosStateCodec`. Si se cambian modelos persistidos, revisar compatibilidad de decode/encode y agregar tests para campos nuevos. `isEnabled` debe mantener compatibilidad con estados antiguos.
+El formato serializado vive en `EthosStateCodec`. Si se cambian modelos persistidos, revisar compatibilidad de decode/encode y agregar tests para campos nuevos. `isEnabled`, `startDate` y `endDate` deben mantener compatibilidad con estados antiguos.
 
 ## Assets
 

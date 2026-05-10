@@ -31,6 +31,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -59,6 +60,7 @@ import com.example.app_de_ejercicios.ui.theme.EthosAccentViolet
 import com.example.app_de_ejercicios.ui.theme.ethosBlueSurface
 import com.example.app_de_ejercicios.ui.theme.ethosSoftSurface
 import com.example.app_de_ejercicios.ui.theme.ethosTintedSurface
+import java.time.LocalDate
 
 @Composable
 @OptIn(ExperimentalFoundationApi::class)
@@ -69,10 +71,13 @@ fun RoutinesScreen(
     onOpenRoutine: (String) -> Unit,
     onToggleRoutine: (String, Boolean) -> Unit,
 ) {
-    val orderedRoutines = state.routines.sortedWith(
-        compareBy<SavedRoutine> { !it.isEnabled }
-            .thenBy { it.name },
-    )
+    val today = LocalDate.now()
+    val orderedRoutines = remember(state.routines, today) {
+        state.routines.sortedWith(
+            compareBy<SavedRoutine> { routineSortRank(it, today) }
+                .thenBy { it.name.lowercase() },
+        )
+    }
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(start = 20.dp, top = 18.dp, end = 20.dp, bottom = BottomNavClearance),
@@ -87,7 +92,7 @@ fun RoutinesScreen(
         } else {
             item {
                 RoutineReadySummary(
-                    count = state.routines.count { it.isEnabled },
+                    count = state.routines.count { it.isActiveOn(today) },
                     onCreateRoutine = onCreateRoutine,
                 )
             }
@@ -292,6 +297,7 @@ private fun RoutinePlanningCard(
     val enabled = routine.isEnabled
     val accent = if (enabled) EthosAccentGreen else EthosAccentViolet
     val contentAlpha = if (enabled) 1f else 0.78f
+    val schedule = routineScheduleLabel(routine)
     Surface(
         modifier = modifier
             .fillMaxWidth()
@@ -341,6 +347,16 @@ private fun RoutinePlanningCard(
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                         )
+                        if (schedule.isNotBlank()) {
+                            Spacer(Modifier.height(6.dp))
+                            Text(
+                                schedule,
+                                style = MaterialTheme.typography.labelMedium,
+                                color = accent.copy(alpha = if (enabled) 0.9f else 0.72f),
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
                     }
                     RoutineToggle(
                         checked = enabled,
@@ -352,14 +368,6 @@ private fun RoutinePlanningCard(
                 Column(verticalArrangement = Arrangement.spacedBy(18.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         InlineMetric(Icons.Rounded.Schedule, "${routine.durationMinutes} min", EthosAccentBlue, enabled)
-                        Box(
-                            Modifier
-                                .padding(horizontal = 14.dp)
-                                .height(22.dp)
-                                .width(1.dp)
-                                .background(MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)),
-                        )
-                        InlineMetric(Icons.Rounded.CalendarMonth, routineDaysLabel(routine), accent, enabled)
                     }
                     WeekDots(trainingDays = routine.trainingDays, accent = accent, enabled = enabled)
                 }
@@ -489,6 +497,17 @@ private fun routineDescriptor(routine: SavedRoutine): String {
         .joinToString(" · ")
 }
 
-private fun routineDaysLabel(routine: SavedRoutine): String = "${routine.trainingDays.size.coerceAtLeast(routine.daysPerWeek)} días"
+private fun routineSortRank(routine: SavedRoutine, today: LocalDate): Int = when {
+    routine.isActiveOn(today) -> 0
+    routine.isEnabled -> 1
+    else -> 2
+}
+
+private fun routineScheduleLabel(routine: SavedRoutine): String = when {
+    routine.startDate.isBlank() && routine.endDate.isBlank() -> ""
+    routine.startDate.isNotBlank() && routine.endDate.isNotBlank() -> "${routine.startDate} a ${routine.endDate}"
+    routine.startDate.isNotBlank() -> "Desde ${routine.startDate}"
+    else -> "Hasta ${routine.endDate}"
+}
 
 private val weekLabels = listOf("L", "M", "X", "J", "V", "S", "D")

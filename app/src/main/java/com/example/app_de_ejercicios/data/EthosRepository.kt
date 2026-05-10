@@ -56,7 +56,8 @@ class EthosRepository(context: Context) {
 }
 
 private fun nextActiveRoutineId(routines: List<SavedRoutine>, preferredId: String?): String? {
+    val today = LocalDate.now()
     return preferredId
-        ?.takeIf { id -> routines.any { it.id == id && it.isEnabled } }
-        ?: routines.firstOrNull { it.isEnabled }?.id
+        ?.takeIf { id -> routines.any { it.id == id && it.isActiveOn(today) } }
+        ?: routines.firstOrNull { it.isActiveOn(today) }?.id
 }

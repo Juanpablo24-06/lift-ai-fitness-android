@@ -1,5 +1,7 @@
 package com.example.app_de_ejercicios.data
 
+import java.time.LocalDate
+
 enum class AvatarChoice { MAN, WOMAN, NEUTRAL }
 enum class UnitPreference { KG, LB }
 enum class ThemePreference { LIGHT, DARK, SYSTEM }
@@ -55,8 +57,15 @@ data class SavedRoutine(
     val exercises: List<RoutineExercise>,
     val restSeconds: Int,
     val isEnabled: Boolean = true,
+    val startDate: String = "",
+    val endDate: String = "",
 ) {
     val exerciseIds: List<String> get() = exercises.map { it.exerciseId }
+    fun isActiveOn(date: LocalDate): Boolean {
+        val start = startDate.toIsoDateOrNull()
+        val end = endDate.toIsoDateOrNull()
+        return isEnabled && (start == null || !date.isBefore(start)) && (end == null || !date.isAfter(end))
+    }
 }
 
 data class BodyMeasure(
@@ -90,8 +99,11 @@ data class EthosAppState(
 ) {
     val hasRealProgress: Boolean get() = sessions.isNotEmpty() || measures.isNotEmpty()
     val activeRoutine: SavedRoutine?
-        get() = routines.firstOrNull { it.id == activeRoutineId && it.isEnabled }
-            ?: routines.firstOrNull { it.isEnabled }
+        get() {
+            val today = LocalDate.now()
+            return routines.firstOrNull { it.id == activeRoutineId && it.isActiveOn(today) }
+                ?: routines.firstOrNull { it.isActiveOn(today) }
+        }
 }
 
 object BaseExercises {
@@ -120,10 +132,21 @@ object BaseExercises {
 }
 
 object EthosValidators {
-    fun validateRoutine(routine: SavedRoutine): String? = when {
-        routine.name.isBlank() -> "Escribe un nombre para la rutina."
-        routine.trainingDays.isEmpty() -> "Elige al menos un día de entrenamiento."
-        routine.exercises.isEmpty() -> "Añade al menos un ejercicio."
-        else -> null
+    fun validateRoutine(routine: SavedRoutine): String? {
+        val start = routine.startDate.toIsoDateOrNull()
+        val end = routine.endDate.toIsoDateOrNull()
+        return when {
+            routine.name.isBlank() -> "Escribe un nombre para la rutina."
+            routine.trainingDays.isEmpty() -> "Elige al menos un día de entrenamiento."
+            routine.exercises.isEmpty() -> "Añade al menos un ejercicio."
+            routine.startDate.isNotBlank() && start == null -> "Usa inicio con formato AAAA-MM-DD."
+            routine.endDate.isNotBlank() && end == null -> "Usa fin con formato AAAA-MM-DD."
+            start != null && end != null && end.isBefore(start) -> "La fecha de fin no puede ser anterior al inicio."
+            else -> null
+        }
     }
 }
+
+fun String.toIsoDateOrNull(): LocalDate? = runCatching {
+    if (isBlank()) null else LocalDate.parse(this)
+}.getOrNull()

@@ -2,11 +2,6 @@ package com.example.app_de_ejercicios.ui.screens.today
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.scaleIn
@@ -53,7 +48,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -81,9 +75,6 @@ import com.example.app_de_ejercicios.ui.theme.ethosSoftSurface
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.util.Locale
-import kotlin.math.PI
-import kotlin.math.cos
-import kotlin.math.sin
 
 private var hasPlayedTodayEntrance = false
 
@@ -106,7 +97,7 @@ fun TodayScreen(
     }
 
     val routine = state.activeRoutine
-    val exercises = BaseExercises.all + state.customExercises
+    val exercises = remember(state.customExercises) { BaseExercises.all + state.customExercises }
     val completedToday = routine != null && state.sessions.any { session ->
         session.routineId == routine.id && session.date == EthosRepository.todayIso()
     }
@@ -312,87 +303,14 @@ private fun TodaySessionCard(
                 }
             }
         }
-        AnimatedSessionBorder(modifier = Modifier.matchParentSize())
     }
-}
-
-@Composable
-private fun AnimatedSessionBorder(modifier: Modifier = Modifier) {
-    val transition = rememberInfiniteTransition(label = "sessionBorderLight")
-    val degrees by transition.animateFloat(
-        initialValue = 0f,
-        targetValue = 360f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 18000, easing = LinearEasing),
-            repeatMode = RepeatMode.Restart,
-        ),
-        label = "sessionBorderDegrees",
-    )
-    Canvas(modifier = modifier) {
-        val stroke = 2.dp.toPx()
-        val inset = stroke * 0.8f
-        val radius = 34.dp.toPx() - inset
-        val progress = degrees / 360f
-        val trail = 34
-        val step = 0.0032f
-
-        listOf(progress, progress + 0.5f).forEach { lightProgress ->
-            repeat(trail) { index ->
-                val start = lightProgress - index * step
-                val end = start - step * 1.35f
-                val p1 = pointOnRoundedRect(start, size.width, size.height, radius, inset)
-                val p2 = pointOnRoundedRect(end, size.width, size.height, radius, inset)
-                val alpha = (1f - index / trail.toFloat()).coerceIn(0f, 1f)
-                drawLine(
-                    color = EthosAccentGreen.copy(alpha = 0.22f * alpha),
-                    start = p1,
-                    end = p2,
-                    strokeWidth = stroke,
-                    cap = StrokeCap.Round,
-                )
-            }
-        }
-    }
-}
-
-private fun pointOnRoundedRect(progress: Float, width: Float, height: Float, radius: Float, inset: Float): Offset {
-    val left = inset
-    val top = inset
-    val right = width - inset
-    val bottom = height - inset
-    val r = radius.coerceAtMost((right - left) / 2f).coerceAtMost((bottom - top) / 2f)
-    val straightX = (right - left) - 2f * r
-    val straightY = (bottom - top) - 2f * r
-    val arc = (PI.toFloat() * r) / 2f
-    val perimeter = 2f * (straightX + straightY) + 4f * arc
-    var d = ((progress % 1f + 1f) % 1f) * perimeter
-
-    fun arcPoint(cx: Float, cy: Float, startDegrees: Float, sweepDegrees: Float, distance: Float): Offset {
-        val angle = Math.toRadians((startDegrees + sweepDegrees * (distance / arc)).toDouble()).toFloat()
-        return Offset(cx + cos(angle) * r, cy + sin(angle) * r)
-    }
-
-    if (d <= straightX) return Offset(left + r + d, top)
-    d -= straightX
-    if (d <= arc) return arcPoint(right - r, top + r, -90f, 90f, d)
-    d -= arc
-    if (d <= straightY) return Offset(right, top + r + d)
-    d -= straightY
-    if (d <= arc) return arcPoint(right - r, bottom - r, 0f, 90f, d)
-    d -= arc
-    if (d <= straightX) return Offset(right - r - d, bottom)
-    d -= straightX
-    if (d <= arc) return arcPoint(left + r, bottom - r, 90f, 90f, d)
-    d -= arc
-    if (d <= straightY) return Offset(left, bottom - r - d)
-    d -= straightY
-    return arcPoint(left + r, top + r, 180f, 90f, d)
 }
 
 @Composable
 private fun ActiveWeekCard(completedWeekDays: Set<Int>, trainingDays: Set<Int>) {
     val target = trainingDays.size.coerceIn(1, 7)
     val completed = completedWeekDays.count { it in trainingDays }.coerceAtMost(target)
+    val weekLabels = listOf("L", "M", "M", "J", "V", "S", "D")
     val rhythm = when {
         completed >= target -> "Completa"
         completed >= 3 -> "Buen ritmo"
@@ -429,8 +347,8 @@ private fun ActiveWeekCard(completedWeekDays: Set<Int>, trainingDays: Set<Int>) 
                     val dayNumber = index + 1
                     val color = when {
                         dayNumber in completedWeekDays -> EthosAccentGreen
-                        dayNumber in trainingDays -> EthosAccentGreen.copy(alpha = 0.42f)
-                        else -> EthosAccentViolet.copy(alpha = 0.5f)
+                        dayNumber in trainingDays -> MaterialTheme.colorScheme.surfaceContainerHighest
+                        else -> MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.72f)
                     }
                     Box(
                         modifier = Modifier
@@ -442,7 +360,7 @@ private fun ActiveWeekCard(completedWeekDays: Set<Int>, trainingDays: Set<Int>) 
                 }
             }
             Row(horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
-                listOf("L", "M", "M", "J", "V", "S", "D").forEachIndexed { index, label ->
+                weekLabels.forEachIndexed { index, label ->
                     val dayNumber = index + 1
                     val done = dayNumber in completedWeekDays
                     val planned = dayNumber in trainingDays
@@ -554,7 +472,7 @@ private fun InfoPill(text: String, icon: ImageVector, accent: Color) {
 private fun DayDot(done: Boolean, planned: Boolean, recovery: Boolean, accent: Color) {
     val color = when {
         done -> accent
-        recovery -> accent.copy(alpha = 0.55f)
+        recovery -> MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.78f)
         planned -> Color.Transparent
         else -> MaterialTheme.colorScheme.surfaceContainerHighest
     }

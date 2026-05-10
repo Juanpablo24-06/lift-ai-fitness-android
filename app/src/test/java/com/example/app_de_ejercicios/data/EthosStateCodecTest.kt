@@ -35,6 +35,8 @@ class EthosStateCodecTest {
                         RoutineExercise("custom_1", restSeconds = 30, sets = 2, durationSeconds = 45),
                     ),
                     restSeconds = 60,
+                    startDate = "2026-05-04",
+                    endDate = "2026-06-01",
                 ),
                 SavedRoutine(
                     id = "r2",
@@ -116,6 +118,50 @@ class EthosStateCodecTest {
         val state = EthosAppState(routines = listOf(disabled, enabled), activeRoutineId = disabled.id)
 
         assertEquals(enabled, state.activeRoutine)
+    }
+
+    @Test
+    fun activeRoutineIgnoresFutureScheduledRoutines() {
+        val future = SavedRoutine(
+            id = "future",
+            name = "Luego",
+            objective = "Movilidad",
+            level = "Suave",
+            daysPerWeek = 2,
+            durationMinutes = 25,
+            trainingDays = setOf(2, 5),
+            suggestedTime = "19:00",
+            exercises = listOf(RoutineExercise("base_wall_slides")),
+            restSeconds = 45,
+            startDate = "2999-01-01",
+        )
+        val active = future.copy(id = "active", name = "Ahora", startDate = "")
+        val state = EthosAppState(routines = listOf(future, active), activeRoutineId = future.id)
+
+        assertEquals(active, state.activeRoutine)
+    }
+
+    @Test
+    fun routineValidationRejectsInvalidSchedule() {
+        val valid = SavedRoutine(
+            id = "r1",
+            name = "Base",
+            objective = "Salud",
+            level = "Principiante",
+            daysPerWeek = 2,
+            durationMinutes = 35,
+            trainingDays = setOf(1, 4),
+            suggestedTime = "07:30",
+            exercises = listOf(RoutineExercise("base_wall_slides")),
+            restSeconds = 45,
+        )
+
+        assertEquals("Usa inicio con formato AAAA-MM-DD.", EthosValidators.validateRoutine(valid.copy(startDate = "mañana")))
+        assertEquals("Usa fin con formato AAAA-MM-DD.", EthosValidators.validateRoutine(valid.copy(endDate = "fin")))
+        assertEquals(
+            "La fecha de fin no puede ser anterior al inicio.",
+            EthosValidators.validateRoutine(valid.copy(startDate = "2026-05-10", endDate = "2026-05-01")),
+        )
     }
 
     @Test

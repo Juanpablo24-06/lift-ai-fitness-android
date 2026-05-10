@@ -59,6 +59,7 @@ tmp/device_screens/
 - En modo edge-to-edge, las pantallas principales deben respetar status bar desde el contenedor de navegacion y dejar `BottomNavClearance` suficiente; si no, la bottom nav pisa tarjetas y los headers quedan debajo de los iconos del sistema.
 - Para mantener claro/oscuro coherentes, no usar constantes oscuras como color directo de tarjetas principales; preferir helpers theme-aware como `ethosTintedSurface`, `ethosBlueSurface` y `ethosSoftSurface`.
 - En `Hoy`, la tarjeta principal muestra solo duracion como metadata visible; no volver a agregar `Casa` en esa pantalla.
+- En `Hoy`, no volver a agregar luces alrededor de la tarjeta principal: terminan compitiendo con el CTA y se perciben decorativas.
 - Las rutinas pausadas/desactivadas siguen existiendo, pero `activeRoutine` debe ignorarlas para `Hoy` y `Entrenar`.
 - Las rutinas con fecha futura o ya vencida tambien deben quedar fuera de `activeRoutine`; siguen visibles y editables en `Rutinas`.
 - En la semana de rutina, `Recuperación` reemplaza a `Descanso/Libre`: es descanso planificado y no cuenta como fallo.

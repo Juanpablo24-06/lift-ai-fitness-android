@@ -60,9 +60,8 @@ Reglas especificas:
 - No mostrar avatar/perfil en el header de `Hoy`.
 - No mostrar campanas, notificaciones remotas ni elementos sociales falsos.
 - No listar toda la rutina, historiales ni metricas densas.
-- La tarjeta principal puede tener una luz muy sutil recorriendo el borde; debe ser lenta, difuminada y no llamar mas la atencion que el CTA.
 - Si el usuario toca la tarjeta principal y hay rutina activa, se abre el detalle de esa rutina; el CTA `Empezar` sigue iniciando la sesion.
-- La tarjeta principal no debe usar luces de borde si se perciben como decoracion excesiva.
+- La tarjeta principal no debe usar luces de borde ni efectos decorativos alrededor; el foco debe estar en la rutina, la duracion y el CTA.
 - La entrada animada de modulos debe sentirse premium y ligera; no repetir la animacion completa cada vez que el usuario vuelve a `Hoy` dentro de la misma sesion.
 
 ### Rutinas

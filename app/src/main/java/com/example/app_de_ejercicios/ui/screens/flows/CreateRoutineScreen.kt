@@ -66,6 +66,7 @@ import com.example.app_de_ejercicios.ui.theme.EthosAccentOrange
 import com.example.app_de_ejercicios.ui.theme.EthosAccentViolet
 import com.example.app_de_ejercicios.ui.theme.ethosBlueSurface
 import com.example.app_de_ejercicios.ui.theme.ethosTintedSurface
+import java.time.LocalDate
 
 private object RoutineDraft {
     var name = ""
@@ -76,6 +77,10 @@ private object RoutineDraft {
     var trainingDays = setOf(1, 3, 5)
     var dayStates = defaultDayStates()
     var suggestedTime = "07:30"
+    var startDate = ""
+    var startInWeeks = ""
+    var endDate = ""
+    var durationWeeks = ""
 }
 
 @Composable
@@ -147,6 +152,10 @@ fun CreateRoutineStep1Screen(onBack: () -> Unit, onNext: () -> Unit) {
 fun CreateRoutineStep2Screen(onBack: () -> Unit, onNext: () -> Unit) {
     val states = remember { mutableStateListOf<DayColumnState>().apply { addAll(RoutineDraft.dayStates) } }
     var time by remember { mutableStateOf(RoutineDraft.suggestedTime) }
+    var startDate by remember { mutableStateOf(RoutineDraft.startDate) }
+    var startInWeeks by remember { mutableStateOf(RoutineDraft.startInWeeks) }
+    var endDate by remember { mutableStateOf(RoutineDraft.endDate) }
+    var durationWeeks by remember { mutableStateOf(RoutineDraft.durationWeeks) }
     var error by remember { mutableStateOf("") }
 
     FlowScaffold("Construir semana", "Elige entreno y recuperación.", 2, onBack) {
@@ -177,6 +186,34 @@ fun CreateRoutineStep2Screen(onBack: () -> Unit, onNext: () -> Unit) {
             }
         }
         item {
+            Surface(modifier = Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.extraLarge, color = MaterialTheme.colorScheme.surface, shadowElevation = 0.dp) {
+                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Text("Programación opcional", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold)
+                    Text("Déjalo vacío para usarla desde ahora y sin fecha de fin.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        SmallNumberField("Empieza en semanas", startInWeeks, Modifier.weight(1f)) {
+                            startInWeeks = it
+                            if (it.isNotBlank()) startDate = ""
+                        }
+                        SmallTextField("Inicio AAAA-MM-DD", startDate, Modifier.weight(1f)) {
+                            startDate = it.take(10)
+                            if (it.isNotBlank()) startInWeeks = ""
+                        }
+                    }
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        SmallNumberField("Dura semanas", durationWeeks, Modifier.weight(1f)) {
+                            durationWeeks = it
+                            if (it.isNotBlank()) endDate = ""
+                        }
+                        SmallTextField("Fin AAAA-MM-DD", endDate, Modifier.weight(1f)) {
+                            endDate = it.take(10)
+                            if (it.isNotBlank()) durationWeeks = ""
+                        }
+                    }
+                }
+            }
+        }
+        item {
             Surface(modifier = Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surface, shadowElevation = 1.dp) {
                 Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
                     Icon(Icons.Rounded.Schedule, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
@@ -201,6 +238,10 @@ fun CreateRoutineStep2Screen(onBack: () -> Unit, onNext: () -> Unit) {
                     RoutineDraft.trainingDays = trainingDays
                     RoutineDraft.daysPerWeek = trainingDays.size.toString()
                     RoutineDraft.suggestedTime = time.ifBlank { "07:30" }
+                    RoutineDraft.startDate = startDate
+                    RoutineDraft.startInWeeks = startInWeeks
+                    RoutineDraft.endDate = endDate
+                    RoutineDraft.durationWeeks = durationWeeks
                     onNext()
                 }
             }
@@ -281,6 +322,8 @@ fun CreateRoutineStep3Screen(exercises: List<SavedExercise>, onBack: () -> Unit,
         if (error.isNotBlank()) item { Text(error, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
         item {
             FlowButtons("Atrás", onBack, "Guardar rutina") {
+                val startDate = resolveRoutineStartDate(RoutineDraft.startDate, RoutineDraft.startInWeeks)
+                val endDate = resolveRoutineEndDate(startDate, RoutineDraft.endDate, RoutineDraft.durationWeeks)
                 val routine = SavedRoutine(
                     id = EthosStateCodec.newId("routine"),
                     name = RoutineDraft.name.ifBlank { "Mi primera rutina" },
@@ -292,6 +335,8 @@ fun CreateRoutineStep3Screen(exercises: List<SavedExercise>, onBack: () -> Unit,
                     suggestedTime = RoutineDraft.suggestedTime,
                     exercises = added.toList(),
                     restSeconds = added.firstOrNull()?.restSeconds ?: 60,
+                    startDate = startDate,
+                    endDate = endDate,
                 )
                 val validation = EthosValidators.validateRoutine(routine)
                 if (validation == null) {
@@ -299,6 +344,10 @@ fun CreateRoutineStep3Screen(exercises: List<SavedExercise>, onBack: () -> Unit,
                     RoutineDraft.name = ""
                     RoutineDraft.trainingDays = setOf(1, 3, 5)
                     RoutineDraft.dayStates = defaultDayStates()
+                    RoutineDraft.startDate = ""
+                    RoutineDraft.startInWeeks = ""
+                    RoutineDraft.endDate = ""
+                    RoutineDraft.durationWeeks = ""
                 } else {
                     error = validation
                 }
@@ -490,4 +539,20 @@ private fun FlowButtons(backText: String, onBack: () -> Unit, nextText: String, 
         EthosSecondaryButton(backText, onBack, Modifier.weight(0.45f))
         EthosPrimaryButton(nextText, onNext, Modifier.weight(1f), icon = Icons.AutoMirrored.Rounded.ArrowForward)
     }
+}
+
+private fun resolveRoutineStartDate(startDate: String, startInWeeks: String): String {
+    val explicit = startDate.trim()
+    if (explicit.isNotBlank()) return explicit
+    val weeks = startInWeeks.toIntOrNull()?.coerceAtLeast(0) ?: return ""
+    return LocalDate.now().plusWeeks(weeks.toLong()).toString()
+}
+
+private fun resolveRoutineEndDate(startDate: String, endDate: String, durationWeeks: String): String {
+    val explicit = endDate.trim()
+    if (explicit.isNotBlank()) return explicit
+    val weeks = durationWeeks.toIntOrNull()?.coerceAtLeast(1) ?: return ""
+    val base = startDate.ifBlank { LocalDate.now().toString() }
+    val start = runCatching { LocalDate.parse(base) }.getOrNull() ?: return ""
+    return start.plusWeeks(weeks.toLong()).minusDays(1).toString()
 }
