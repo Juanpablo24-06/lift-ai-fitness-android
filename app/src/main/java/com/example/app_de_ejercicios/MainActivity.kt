@@ -30,10 +30,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavOptionsBuilder
+import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import androidx.navigation.navArgument
 import com.example.app_de_ejercicios.data.EthosAppState
 import com.example.app_de_ejercicios.data.EthosProfile
 import com.example.app_de_ejercicios.data.EthosRepository
@@ -77,7 +79,6 @@ fun EthosApp(repo: EthosRepository) {
         ?: AppTab.HOY.route
     val mainTabRoutes = AppTab.entries.map { it.route }
     val mainRoutes = mainTabRoutes.toSet()
-    var selectedRoutineId by remember { mutableStateOf<String?>(null) }
     var visibleTabRoute by remember { mutableStateOf(currentRoute.takeIf { it in mainRoutes } ?: AppTab.HOY.route) }
 
     LaunchedEffect(currentRoute) {
@@ -157,8 +158,7 @@ fun EthosApp(repo: EthosRepository) {
                     onCreateRoutine = { navController.navigate(AppRoute.CREAR_RUTINA_1) },
                     onStartWorkout = { navController.navigate(AppRoute.ACTIVE_SESSION) },
                     onOpenRoutine = {
-                        selectedRoutineId = it
-                        navController.navigate(AppRoute.ROUTINE_DETAIL)
+                        navController.navigate(AppRoute.routineDetail(it))
                     },
                     onToggleRoutine = repo::setRoutineEnabled,
                     onSaveProfile = repo::saveProfile,
@@ -170,8 +170,7 @@ fun EthosApp(repo: EthosRepository) {
                     onBack = { backToTrain() },
                     onCreateRoutine = { navController.navigate(AppRoute.CREAR_RUTINA_1) },
                     onOpenRoutine = {
-                        selectedRoutineId = it
-                        navController.navigate(AppRoute.ROUTINE_DETAIL)
+                        navController.navigate(AppRoute.routineDetail(it))
                     },
                     onToggleRoutine = repo::setRoutineEnabled,
                 )
@@ -185,8 +184,7 @@ fun EthosApp(repo: EthosRepository) {
                     onCreateRoutine = { navController.navigate(AppRoute.CREAR_RUTINA_1) },
                     onStartWorkout = { navController.navigate(AppRoute.ACTIVE_SESSION) },
                     onOpenRoutine = {
-                        selectedRoutineId = it
-                        navController.navigate(AppRoute.ROUTINE_DETAIL)
+                        navController.navigate(AppRoute.routineDetail(it))
                     },
                     onToggleRoutine = repo::setRoutineEnabled,
                     onSaveProfile = repo::saveProfile,
@@ -208,8 +206,7 @@ fun EthosApp(repo: EthosRepository) {
                     onCreateRoutine = { navController.navigate(AppRoute.CREAR_RUTINA_1) },
                     onStartWorkout = { navController.navigate(AppRoute.ACTIVE_SESSION) },
                     onOpenRoutine = {
-                        selectedRoutineId = it
-                        navController.navigate(AppRoute.ROUTINE_DETAIL)
+                        navController.navigate(AppRoute.routineDetail(it))
                     },
                     onToggleRoutine = repo::setRoutineEnabled,
                     onSaveProfile = repo::saveProfile,
@@ -264,15 +261,19 @@ fun EthosApp(repo: EthosRepository) {
                     },
                 )
             }
-            composable(AppRoute.ROUTINE_DETAIL) {
+            composable(
+                route = AppRoute.ROUTINE_DETAIL,
+                arguments = listOf(navArgument("routineId") { type = NavType.StringType }),
+            ) { backStackEntry ->
+                val routineId = backStackEntry.arguments?.getString("routineId")
                 RoutineDetailScreen(
                     state = appState,
-                    routineId = selectedRoutineId,
+                    routineId = routineId,
                     onBack = { navController.popBackStack() },
                     onSave = repo::saveRoutine,
                     onDelete = repo::deleteRoutine,
                     onStart = {
-                        selectedRoutineId?.let(repo::setActiveRoutine)
+                        routineId?.let(repo::setActiveRoutine)
                         navController.navigate(AppRoute.ACTIVE_SESSION)
                     },
                 )

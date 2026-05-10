@@ -13,6 +13,7 @@ import androidx.compose.runtime.SideEffect
 import androidx.compose.material3.ColorScheme
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.core.view.WindowCompat
@@ -96,8 +97,8 @@ fun EthosTheme(
     val context = LocalContext.current
     val ethosScheme = if (useDarkTheme) EthosDarkScheme else EthosLightScheme
     val scheme = when {
-        dynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && useDarkTheme -> dynamicDarkColorScheme(context).withEthosSurfaces(ethosScheme)
-        dynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S -> dynamicLightColorScheme(context).withEthosSurfaces(ethosScheme)
+        dynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && useDarkTheme -> dynamicDarkColorScheme(context).withReadableSurfaces(useDarkTheme)
+        dynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S -> dynamicLightColorScheme(context).withReadableSurfaces(useDarkTheme)
         else -> ethosScheme
     }
     val view = LocalView.current
@@ -126,18 +127,26 @@ fun EthosTheme(
     )
 }
 
-private fun ColorScheme.withEthosSurfaces(base: ColorScheme): ColorScheme = copy(
-    background = base.background,
-    onBackground = base.onBackground,
-    surface = base.surface,
-    onSurface = base.onSurface,
-    surfaceVariant = base.surfaceVariant,
-    onSurfaceVariant = base.onSurfaceVariant,
-    surfaceContainerLowest = base.surfaceContainerLowest,
-    surfaceContainerLow = base.surfaceContainerLow,
-    surfaceContainer = base.surfaceContainer,
-    surfaceContainerHigh = base.surfaceContainerHigh,
-    surfaceContainerHighest = base.surfaceContainerHighest,
-    outline = base.outline,
-    outlineVariant = base.outlineVariant,
-)
+private fun ColorScheme.withReadableSurfaces(useDarkTheme: Boolean): ColorScheme {
+    fun elevated(alpha: Float): Color {
+        val overlay = if (useDarkTheme) Color.White else Color.White
+        return overlay.copy(alpha = alpha).compositeOver(background)
+    }
+
+    val low = if (useDarkTheme) elevated(0.07f) else elevated(0.72f)
+    val medium = if (useDarkTheme) elevated(0.09f) else elevated(0.82f)
+    val high = if (useDarkTheme) elevated(0.13f) else elevated(0.92f)
+    val highest = if (useDarkTheme) elevated(0.17f) else Color.Black.copy(alpha = 0.07f).compositeOver(background)
+
+    return copy(
+        surface = low,
+        surfaceVariant = medium,
+        surfaceContainerLowest = if (useDarkTheme) background else elevated(0.58f),
+        surfaceContainerLow = low,
+        surfaceContainer = medium,
+        surfaceContainerHigh = high,
+        surfaceContainerHighest = highest,
+        outline = if (useDarkTheme) Color.White.copy(alpha = 0.12f).compositeOver(background) else Color.Black.copy(alpha = 0.12f).compositeOver(background),
+        outlineVariant = if (useDarkTheme) Color.White.copy(alpha = 0.08f).compositeOver(background) else Color.Black.copy(alpha = 0.08f).compositeOver(background),
+    )
+}

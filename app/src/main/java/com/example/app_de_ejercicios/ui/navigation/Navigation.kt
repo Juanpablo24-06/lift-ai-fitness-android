@@ -1,5 +1,6 @@
 package com.example.app_de_ejercicios.ui.navigation
 
+import android.net.Uri
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
@@ -35,7 +36,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
@@ -67,7 +67,8 @@ object AppRoute {
     const val CREAR_EJERCICIO = "create_exercise"
     const val ADD_MEASURE = "add_measure"
     const val ACTIVE_SESSION = "active_session"
-    const val ROUTINE_DETAIL = "routine_detail"
+    const val ROUTINE_DETAIL = "routine_detail/{routineId}"
+    fun routineDetail(routineId: String): String = "routine_detail/${Uri.encode(routineId)}"
 }
 
 // ── Bottom Navigation Bar ────────────────────────────────────────────────
@@ -85,7 +86,7 @@ fun BottomNavBar(
         modifier = modifier
             .fillMaxWidth()
             .clip(BottomNavShape)
-            .background(Color.Transparent),
+            .background(MaterialTheme.colorScheme.surfaceContainerLow),
     ) {
         Row(
             modifier = Modifier

@@ -82,7 +82,7 @@ Decision: Material You/dynamic color es un switch independiente dentro de `Tema`
 
 Motivo: el usuario puede elegir el comportamiento de brillo/tema por separado de si desea que la paleta venga del telefono. Si dynamic color esta apagado o no esta disponible, Ethos usa su paleta propia para conservar la direccion visual.
 
-Regla practica: Material You puede adaptar acentos, primarios y colores de accion, pero debe conservar las superficies/base de Ethos. Si el esquema dinamico hace que tarjetas y fondo se parezcan demasiado, se pierde la materialidad del producto.
+Regla practica: Material You puede adaptar fondo, acentos, primarios y colores de accion, pero las superficies se recalculan con contraste suficiente sobre ese fondo. Si el esquema dinamico hace que tarjetas y fondo se parezcan demasiado, se pierde la materialidad del producto.
 
 ## 2026-05-10 - Rutinas Visibles Dentro De Entrenar
 

@@ -57,7 +57,7 @@ app/src/main/java/com/example/app_de_ejercicios/
 ## Flujo Principal
 
 1. `MainActivity` crea `EthosRepository`.
-2. `EthosTheme` recibe la preferencia de tema y el flag Material You; elige claro, oscuro, sistema o dynamic color cuando Android lo soporte. En dynamic color conserva las superficies Ethos para que las tarjetas no desaparezcan contra el fondo.
+2. `EthosTheme` recibe la preferencia de tema y el flag Material You; elige claro, oscuro, sistema o dynamic color cuando Android lo soporte. En dynamic color permite que el fondo venga del sistema y recalcula superficies elevadas para que las tarjetas no desaparezcan contra el fondo.
 3. `EthosApp` configura `NavHost` con inicio en `AppTab.HOY.route`, etiquetado como `Inicio`.
 4. Las pantallas reciben `state` y callbacks del repositorio.
 5. El bottom navigation aparece solo en las tres rutas principales; esas tabs se renderizan en `HorizontalPager` para permitir swipe horizontal con previsualizacion durante el arrastre.
