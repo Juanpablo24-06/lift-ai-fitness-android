@@ -78,6 +78,11 @@ fun EthosApp(repo: EthosRepository) {
     val mainTabRoutes = AppTab.entries.map { it.route }
     val mainRoutes = mainTabRoutes.toSet()
     var selectedRoutineId by remember { mutableStateOf<String?>(null) }
+    var visibleTabRoute by remember { mutableStateOf(currentRoute.takeIf { it in mainRoutes } ?: AppTab.HOY.route) }
+
+    LaunchedEffect(currentRoute) {
+        if (currentRoute in mainRoutes) visibleTabRoute = currentRoute
+    }
 
     fun NavOptionsBuilder.clearToRoot() {
         popUpTo(navController.graph.findStartDestination().id) {
@@ -89,6 +94,7 @@ fun EthosApp(repo: EthosRepository) {
 
     fun navigateMain(route: String) {
         if (route == currentRoute) return
+        if (route in mainRoutes) visibleTabRoute = route
         navController.navigate(route) { clearToRoot() }
     }
 
@@ -147,10 +153,14 @@ fun EthosApp(repo: EthosRepository) {
                     state = appState,
                     currentRoute = currentRoute,
                     onPageSettled = { route -> navigateMain(route) },
+                    onVisiblePageChanged = { route -> visibleTabRoute = route },
                     onCreateRoutine = { navController.navigate(AppRoute.CREAR_RUTINA_1) },
-                    onOpenRoutines = { navController.navigate(AppRoute.RUTINAS) },
-                    onAddMeasure = { navController.navigate(AppRoute.ADD_MEASURE) },
                     onStartWorkout = { navController.navigate(AppRoute.ACTIVE_SESSION) },
+                    onOpenRoutine = {
+                        selectedRoutineId = it
+                        navController.navigate(AppRoute.ROUTINE_DETAIL)
+                    },
+                    onToggleRoutine = repo::setRoutineEnabled,
                     onSaveProfile = repo::saveProfile,
                 )
             }
@@ -171,10 +181,14 @@ fun EthosApp(repo: EthosRepository) {
                     state = appState,
                     currentRoute = currentRoute,
                     onPageSettled = { route -> navigateMain(route) },
+                    onVisiblePageChanged = { route -> visibleTabRoute = route },
                     onCreateRoutine = { navController.navigate(AppRoute.CREAR_RUTINA_1) },
-                    onOpenRoutines = { navController.navigate(AppRoute.RUTINAS) },
-                    onAddMeasure = { navController.navigate(AppRoute.ADD_MEASURE) },
                     onStartWorkout = { navController.navigate(AppRoute.ACTIVE_SESSION) },
+                    onOpenRoutine = {
+                        selectedRoutineId = it
+                        navController.navigate(AppRoute.ROUTINE_DETAIL)
+                    },
+                    onToggleRoutine = repo::setRoutineEnabled,
                     onSaveProfile = repo::saveProfile,
                 )
             }
@@ -190,10 +204,14 @@ fun EthosApp(repo: EthosRepository) {
                     state = appState,
                     currentRoute = currentRoute,
                     onPageSettled = { route -> navigateMain(route) },
+                    onVisiblePageChanged = { route -> visibleTabRoute = route },
                     onCreateRoutine = { navController.navigate(AppRoute.CREAR_RUTINA_1) },
-                    onOpenRoutines = { navController.navigate(AppRoute.RUTINAS) },
-                    onAddMeasure = { navController.navigate(AppRoute.ADD_MEASURE) },
                     onStartWorkout = { navController.navigate(AppRoute.ACTIVE_SESSION) },
+                    onOpenRoutine = {
+                        selectedRoutineId = it
+                        navController.navigate(AppRoute.ROUTINE_DETAIL)
+                    },
+                    onToggleRoutine = repo::setRoutineEnabled,
                     onSaveProfile = repo::saveProfile,
                 )
             }
@@ -272,7 +290,7 @@ fun EthosApp(repo: EthosRepository) {
         }
         if (currentRoute in mainRoutes && appState.onboardingCompleted) {
             BottomNavBar(
-                currentRoute = currentRoute,
+                currentRoute = visibleTabRoute,
                 onNavigate = { route -> navigateMain(route) },
                 modifier = Modifier.align(Alignment.BottomCenter),
             )
@@ -286,10 +304,11 @@ private fun MainTabsPager(
     state: EthosAppState,
     currentRoute: String,
     onPageSettled: (String) -> Unit,
+    onVisiblePageChanged: (String) -> Unit,
     onCreateRoutine: () -> Unit,
-    onOpenRoutines: () -> Unit,
-    onAddMeasure: () -> Unit,
     onStartWorkout: () -> Unit,
+    onOpenRoutine: (String) -> Unit,
+    onToggleRoutine: (String, Boolean) -> Unit,
     onSaveProfile: (EthosProfile) -> Unit,
 ) {
     val tabs = AppTab.entries
@@ -302,6 +321,11 @@ private fun MainTabsPager(
         }
     }
     LaunchedEffect(pagerState) {
+        snapshotFlow { pagerState.currentPage }.collect { page ->
+            onVisiblePageChanged(tabs[page].route)
+        }
+    }
+    LaunchedEffect(pagerState, currentRoute) {
         snapshotFlow { pagerState.isScrollInProgress }.collect { isDragging ->
             if (!isDragging) {
                 val route = tabs[pagerState.currentPage].route
@@ -318,14 +342,14 @@ private fun MainTabsPager(
             AppTab.HOY -> TodayScreen(
                 state = state,
                 onCreateRoutine = onCreateRoutine,
-                onAddMeasure = onAddMeasure,
                 onStartWorkout = onStartWorkout,
             )
             AppTab.ENTRENAR -> TrainScreen(
                 state = state,
-                onChooseRoutine = onOpenRoutines,
                 onCreateRoutine = onCreateRoutine,
                 onStartWorkout = onStartWorkout,
+                onOpenRoutine = onOpenRoutine,
+                onToggleRoutine = onToggleRoutine,
             )
             AppTab.PERFIL -> ProfileScreen(
                 state = state,

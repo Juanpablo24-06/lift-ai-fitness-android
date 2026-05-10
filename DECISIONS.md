@@ -82,6 +82,14 @@ Decision: Material You/dynamic color es un switch independiente dentro de `Tema`
 
 Motivo: el usuario puede elegir el comportamiento de brillo/tema por separado de si desea que la paleta venga del telefono. Si dynamic color esta apagado o no esta disponible, Ethos usa su paleta propia para conservar la direccion visual.
 
+Regla practica: Material You puede adaptar acentos, primarios y colores de accion, pero debe conservar las superficies/base de Ethos. Si el esquema dinamico hace que tarjetas y fondo se parezcan demasiado, se pierde la materialidad del producto.
+
+## 2026-05-10 - Rutinas Visibles Dentro De Entrenar
+
+Decision: `Entrenar` muestra una seccion `Rutinas` inline con tarjetas, toggles y acceso al detalle.
+
+Motivo: el usuario no quiere que gestionar rutinas sea una seccion escondida detras de otro tap. `Entrenar` debe servir como centro de accion y gestion ligera sin obligar a abrir `Rutinas` para ver los planes guardados.
+
 ## Interacciones Custom Sin Ripple Rectangular
 
 Decision: las tarjetas, capsulas y superficies visuales custom deben evitar el ripple rectangular grande cuando cubre toda la tarjeta y rompe el lenguaje tactil de Ethos.

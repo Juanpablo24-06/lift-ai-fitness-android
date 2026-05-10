@@ -10,7 +10,9 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
+import androidx.compose.material3.ColorScheme
 import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.core.view.WindowCompat
@@ -92,11 +94,11 @@ fun EthosTheme(
         ThemePreference.SYSTEM -> isSystemInDarkTheme()
     }
     val context = LocalContext.current
+    val ethosScheme = if (useDarkTheme) EthosDarkScheme else EthosLightScheme
     val scheme = when {
-        dynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && useDarkTheme -> dynamicDarkColorScheme(context)
-        dynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S -> dynamicLightColorScheme(context)
-        useDarkTheme -> EthosDarkScheme
-        else -> EthosLightScheme
+        dynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && useDarkTheme -> dynamicDarkColorScheme(context).withEthosSurfaces(ethosScheme)
+        dynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S -> dynamicLightColorScheme(context).withEthosSurfaces(ethosScheme)
+        else -> ethosScheme
     }
     val view = LocalView.current
     if (!view.isInEditMode) {
@@ -105,7 +107,10 @@ fun EthosTheme(
             @Suppress("DEPRECATION")
             window.statusBarColor = scheme.background.toArgb()
             @Suppress("DEPRECATION")
-            window.navigationBarColor = scheme.background.toArgb()
+            window.navigationBarColor = Color.Transparent.toArgb()
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                window.isNavigationBarContrastEnforced = false
+            }
             WindowCompat.getInsetsController(window, view).apply {
                 isAppearanceLightStatusBars = !useDarkTheme
                 isAppearanceLightNavigationBars = !useDarkTheme
@@ -120,3 +125,19 @@ fun EthosTheme(
         content = content,
     )
 }
+
+private fun ColorScheme.withEthosSurfaces(base: ColorScheme): ColorScheme = copy(
+    background = base.background,
+    onBackground = base.onBackground,
+    surface = base.surface,
+    onSurface = base.onSurface,
+    surfaceVariant = base.surfaceVariant,
+    onSurfaceVariant = base.onSurfaceVariant,
+    surfaceContainerLowest = base.surfaceContainerLowest,
+    surfaceContainerLow = base.surfaceContainerLow,
+    surfaceContainer = base.surfaceContainer,
+    surfaceContainerHigh = base.surfaceContainerHigh,
+    surfaceContainerHighest = base.surfaceContainerHighest,
+    outline = base.outline,
+    outlineVariant = base.outlineVariant,
+)

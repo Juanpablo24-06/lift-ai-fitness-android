@@ -8,7 +8,7 @@ La experiencia buscada es calmada, clara y ligera: un companero personal de entr
 
 - Abre directo en `Inicio`.
 - Interfaz principal con modo oscuro como referencia visual: fondo negro, tarjetas carbon grandes, acentos controlados y navegacion integrada. El modo claro sigue soportado con fondos calidos y el mismo lenguaje tactil. Material You es una opcion separada dentro de `Tema`, con fallback a la paleta Ethos.
-- Navegacion principal: `Inicio`, `Entrenar`, `Perfil`; se puede deslizar horizontalmente entre esas tabs y ver la pantalla vecina durante el gesto. `Rutinas` se gestiona desde `Entrenar` y `Progreso` aparece al final de `Inicio`.
+- Navegacion principal: `Inicio`, `Entrenar`, `Perfil`; se puede deslizar horizontalmente entre esas tabs y ver la pantalla vecina durante el gesto. `Rutinas` se muestra directamente dentro de `Entrenar` y `Progreso` aparece al final de `Inicio`.
 - Rutinas, ejercicios personalizados, medidas y sesiones se guardan localmente.
 - Las rutinas se pueden activar o pausar sin borrarlas; `Inicio` y `Entrenar` solo usan rutinas activadas.
 - Las rutinas pueden programarse opcionalmente con fecha de inicio y/o fin. Si no tienen fechas, quedan disponibles desde hoy y sin vencimiento.

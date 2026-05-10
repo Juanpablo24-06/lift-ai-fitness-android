@@ -9,7 +9,7 @@ import androidx.compose.ui.graphics.luminance
 val EthosBackground = Color(0xFFF7F4EC)
 val EthosSurface = Color(0xFFFFFCF6)
 val EthosSurfaceSoft = Color(0xFFEDE9DF)
-val EthosPrimary = Color(0xFF22C767)
+val EthosPrimary = Color(0xFF1FAA59)
 val EthosPrimaryDark = Color(0xFF0F5A33)
 val EthosPrimarySoft = Color(0xFF173A29)
 val EthosTextPrimary = Color(0xFF15161A)

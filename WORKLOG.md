@@ -65,8 +65,9 @@ tmp/device_screens/
 - Las rutinas con fecha futura o ya vencida tambien deben quedar fuera de `activeRoutine`; siguen visibles y editables en `Rutinas`.
 - En la semana de rutina, `Recuperación` reemplaza a `Descanso/Libre`: es descanso planificado y no cuenta como fallo.
 - La tarjeta `Semana` de `Inicio` debe calcular plan y sesiones de todas las rutinas activas/vigentes de la semana actual; usar 7 barras, no circulos inferiores.
-- La navegacion principal actual tiene 3 tabs (`Inicio`, `Entrenar`, `Perfil`) y usa `HorizontalPager` para swipe real con previsualizacion durante el arrastre; `Rutinas` es ruta interna desde `Entrenar` y `Progreso` se integra como tarjetas al final de `Inicio`.
-- Material You vive como flag independiente de `ThemePreference`; al agregar campos nuevos a `EthosProfile`, anexarlos al final de la linea `profile` en `EthosStateCodec` para preservar estados antiguos.
+- La navegacion principal actual tiene 3 tabs (`Inicio`, `Entrenar`, `Perfil`) y usa `HorizontalPager` para swipe real con previsualizacion durante el arrastre; actualizar el estado visible del bottom nav desde `pagerState.currentPage`, no solo desde `NavController`, para que no se quede atras si el swipe es rapido.
+- `Rutinas` se muestra inline dentro de `Entrenar`; la ruta `routines` puede seguir existiendo como flujo interno, pero no debe ser el unico modo de ver/activar/pausar planes.
+- Material You vive como flag independiente de `ThemePreference`; al agregar campos nuevos a `EthosProfile`, anexarlos al final de la linea `profile` en `EthosStateCodec` para preservar estados antiguos. Con dynamic color, conservar superficies Ethos para que las tarjetas no se mezclen con el fondo.
 - Si al tocar una tarjeta aparece un rectangulo transparente grande que cubre la superficie, revisar usos de `clickable`/`Surface(onClick)` y cambiar superficies custom a `noRippleClickable`.
 - La bottom navigation debe respetar gestos Android y no pisar contenido; mantener clearance suficiente abajo y evitar que tarjetas queden seleccionables visualmente detras del nav.
 - No usar `Modifier.animateItemPlacement()` en `LazyColumn` hasta alinear Compose compile/runtime: en telefono produjo `NoSuchMethodError` al abrir `Rutinas`. Preferir listas sin esa API o migrar toda la pila Compose antes de reactivar animacion de reorden.

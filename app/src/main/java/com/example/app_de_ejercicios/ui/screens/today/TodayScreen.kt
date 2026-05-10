@@ -27,7 +27,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.AccessTime
-import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.CalendarToday
 import androidx.compose.material.icons.rounded.FitnessCenter
 import androidx.compose.material.icons.rounded.LocalFireDepartment
@@ -77,7 +76,6 @@ private var hasPlayedTodayEntrance = false
 fun TodayScreen(
     state: EthosAppState,
     onCreateRoutine: () -> Unit,
-    onAddMeasure: () -> Unit,
     onStartWorkout: () -> Unit,
 ) {
     val shouldAnimateEntrance = remember { !hasPlayedTodayEntrance }
@@ -131,7 +129,6 @@ fun TodayScreen(
             EntranceItem(visible = contentVisible, delayMillis = if (shouldAnimateEntrance) 210 else 0, animate = shouldAnimateEntrance) {
                 TodayProgressCards(
                     state = state,
-                    onAddMeasure = onAddMeasure,
                 )
             }
         }
@@ -362,7 +359,7 @@ private fun activeWeekStatus(state: EthosAppState): List<WeekDayStatus> {
 }
 
 @Composable
-private fun TodayProgressCards(state: EthosAppState, onAddMeasure: () -> Unit) {
+private fun TodayProgressCards(state: EthosAppState) {
     val totalMinutes = state.sessions.sumOf { it.minutes }
     val streak = state.sessions.size.coerceAtMost(14)
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -376,33 +373,6 @@ private fun TodayProgressCards(state: EthosAppState, onAddMeasure: () -> Unit) {
             ProgressMiniCard("Sesiones", state.sessions.size.toString(), Icons.Rounded.CalendarToday, EthosAccentGreen, Modifier.weight(1f))
             ProgressMiniCard("Minutos", totalMinutes.toString(), Icons.Rounded.AccessTime, EthosAccentBlue, Modifier.weight(1f))
             ProgressMiniCard("Racha", streak.toString(), Icons.Rounded.LocalFireDepartment, EthosAccentOrange, Modifier.weight(1f))
-        }
-        Surface(
-            modifier = Modifier
-                .fillMaxWidth()
-                .noRippleClickable(onClick = onAddMeasure),
-            shape = MaterialTheme.shapes.large,
-            color = ethosSoftSurface(),
-            shadowElevation = 0.dp,
-        ) {
-            Row(
-                Modifier.padding(horizontal = 16.dp, vertical = 15.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Box(Modifier.size(42.dp).clip(CircleShape).background(MaterialTheme.colorScheme.primary.copy(alpha = 0.18f)), contentAlignment = Alignment.Center) {
-                    Icon(Icons.Rounded.Add, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
-                }
-                Column(Modifier.weight(1f).padding(start = 14.dp)) {
-                    Text("Medidas", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold)
-                    Text(
-                        if (state.measures.isEmpty()) "Añade tu primera medida." else "Último registro: ${state.measures.last().date}",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
-            }
         }
     }
 }

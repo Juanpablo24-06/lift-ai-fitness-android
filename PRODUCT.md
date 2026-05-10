@@ -23,7 +23,7 @@ La bottom navigation contiene exactamente:
 2. `Entrenar`
 3. `Perfil`
 
-`Rutinas` vive dentro de `Entrenar` como gestor completo de planes. `Progreso` vive al final de `Inicio` como tarjetas de resumen.
+`Rutinas` vive visible dentro de `Entrenar` como gestor de planes. `Progreso` vive al final de `Inicio` como tarjetas de resumen.
 
 ## Pantallas Principales
 
@@ -96,9 +96,10 @@ Estado sin entrenamiento activo:
 - titulo
 - empty-state de inicio
 - ilustracion relacionada con empezar entrenamiento
-- CTA para elegir rutina
+- CTA para comenzar entrenamiento cuando haya una rutina activa
 - accion secundaria para crear rutina
-- acceso claro al gestor completo de `Rutinas`
+- seccion `Rutinas` visible dentro de la misma pantalla, no escondida tras una ruta obligatoria
+- lista de rutinas con activar/pausar y acceso al detalle tocando la tarjeta
 - historial reciente si existe
 
 Sesion activa:
@@ -116,13 +117,14 @@ Estado vacio:
 - ilustracion de progreso
 - metricas vacias: `Sesiones`, `Minutos`, `Racha`
 - explicacion de lo que se vera: constancia, tiempo, volumen, evolucion
+- sin CTA de medidas al pie por ahora
 
 Estado con datos:
 
 - sesiones registradas
 - medidas corporales
 - resumen simple, no dashboard denso
-- accion para agregar medida
+- sin CTA de medidas al pie por ahora
 
 ### Perfil
 
@@ -207,6 +209,7 @@ La direccion actual:
 - modo oscuro como referencia principal del producto
 - modo claro soportado con el mismo lenguaje visual, traducido a fondos calidos y superficies claras suaves
 - Material You opcional para adaptar colores del sistema cuando Android lo soporte; si se desactiva o no esta disponible, se usa la paleta Ethos
+- Material You no debe reemplazar las superficies base de Ethos hasta volver invisibles las tarjetas; los acentos pueden adaptarse, pero la materialidad debe permanecer
 - fondo oscuro principal `#000000`
 - tarjetas carbon solidas: `#15161A`, `#18191D`, `#202126`
 - tarjetas grandes, fisicas, sin bordes duros, con esquinas de 28 a 34 dp
