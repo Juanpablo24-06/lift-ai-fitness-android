@@ -14,10 +14,12 @@ import androidx.compose.material3.ColorScheme
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.compositeOver
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.core.view.WindowCompat
 import com.example.app_de_ejercicios.data.ThemePreference
+import kotlin.math.abs
 
 private val EthosLightScheme = lightColorScheme(
     primary = Primary,
@@ -128,20 +130,26 @@ fun EthosTheme(
 }
 
 private fun ColorScheme.withReadableSurfaces(useDarkTheme: Boolean): ColorScheme {
-    fun elevated(alpha: Float): Color {
-        val overlay = if (useDarkTheme) Color.White else Color.White
-        return overlay.copy(alpha = alpha).compositeOver(background)
+    fun elevated(lightenAlpha: Float, darkenAlpha: Float): Color {
+        if (useDarkTheme) return Color.White.copy(alpha = lightenAlpha).compositeOver(background)
+        val lightSurface = Color.White.copy(alpha = lightenAlpha).compositeOver(background)
+        return if (abs(lightSurface.luminance() - background.luminance()) < 0.055f) {
+            Color.Black.copy(alpha = darkenAlpha).compositeOver(background)
+        } else {
+            lightSurface
+        }
     }
 
-    val low = if (useDarkTheme) elevated(0.07f) else elevated(0.72f)
-    val medium = if (useDarkTheme) elevated(0.09f) else elevated(0.82f)
-    val high = if (useDarkTheme) elevated(0.13f) else elevated(0.92f)
-    val highest = if (useDarkTheme) elevated(0.17f) else Color.Black.copy(alpha = 0.07f).compositeOver(background)
+    val lowest = if (useDarkTheme) background else elevated(0.42f, 0.035f)
+    val low = elevated(if (useDarkTheme) 0.08f else 0.72f, 0.055f)
+    val medium = elevated(if (useDarkTheme) 0.11f else 0.84f, 0.075f)
+    val high = elevated(if (useDarkTheme) 0.15f else 0.94f, 0.095f)
+    val highest = elevated(if (useDarkTheme) 0.2f else 1f, 0.12f)
 
     return copy(
-        surface = low,
+        surface = medium,
         surfaceVariant = medium,
-        surfaceContainerLowest = if (useDarkTheme) background else elevated(0.58f),
+        surfaceContainerLowest = lowest,
         surfaceContainerLow = low,
         surfaceContainer = medium,
         surfaceContainerHigh = high,

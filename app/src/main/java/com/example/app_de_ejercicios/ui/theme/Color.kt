@@ -132,10 +132,14 @@ fun ethosTintedSurface(accent: Color, darkAlpha: Float = 0.16f, lightAlpha: Floa
 
 @Composable
 fun ethosBlueSurface(): Color {
-    return if (ethosIsDark()) Color(0xFF101318) else Color(0xFFE8F1F8)
+    return if (ethosIsDark()) {
+        MaterialTheme.colorScheme.primary.copy(alpha = 0.08f).compositeOver(MaterialTheme.colorScheme.surfaceContainerLow)
+    } else {
+        MaterialTheme.colorScheme.primary.copy(alpha = 0.08f).compositeOver(MaterialTheme.colorScheme.surfaceContainer)
+    }
 }
 
 @Composable
 fun ethosSoftSurface(): Color {
-    return if (ethosIsDark()) ethosBlueSurface() else MaterialTheme.colorScheme.surface
+    return if (ethosIsDark()) ethosBlueSurface() else MaterialTheme.colorScheme.surfaceContainerLow
 }

@@ -15,7 +15,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.rounded.Add
@@ -56,7 +55,6 @@ import com.example.app_de_ejercicios.data.EthosAppState
 import com.example.app_de_ejercicios.data.EthosRepository
 import com.example.app_de_ejercicios.data.EthosStateCodec
 import com.example.app_de_ejercicios.data.RoutineExercise
-import com.example.app_de_ejercicios.data.SavedRoutine
 import com.example.app_de_ejercicios.data.SavedExercise
 import com.example.app_de_ejercicios.data.TrackingMode
 import com.example.app_de_ejercicios.data.WorkoutSession
@@ -69,16 +67,14 @@ import com.example.app_de_ejercicios.ui.components.EthosSettingsRow
 import com.example.app_de_ejercicios.ui.components.SectionTitle
 import com.example.app_de_ejercicios.ui.components.ethosIllustrationRes
 import com.example.app_de_ejercicios.ui.components.noRippleClickable
+import com.example.app_de_ejercicios.ui.screens.routines.RoutinesInlineSection
 import com.example.app_de_ejercicios.ui.theme.BottomNavClearance
 import com.example.app_de_ejercicios.ui.theme.EthosAccentGreen
 import com.example.app_de_ejercicios.ui.theme.EthosAccentOrange
 import com.example.app_de_ejercicios.ui.theme.EthosAccentViolet
 import com.example.app_de_ejercicios.ui.theme.ethosBlueSurface
-import com.example.app_de_ejercicios.ui.theme.EthosAccentBlue
-import com.example.app_de_ejercicios.ui.theme.ethosSoftSurface
 import com.example.app_de_ejercicios.ui.theme.ethosTintedSurface
 import kotlinx.coroutines.delay
-import java.time.LocalDate
 
 @Composable
 fun TrainScreen(
@@ -107,11 +103,12 @@ fun TrainScreen(
                 UtilityTiles()
             }
             item {
-                TrainRoutinesSection(
+                RoutinesInlineSection(
                     state = state,
                     onCreateRoutine = onCreateRoutine,
                     onOpenRoutine = onOpenRoutine,
                     onToggleRoutine = onToggleRoutine,
+                    showSectionTitle = true,
                 )
             }
         } else {
@@ -129,11 +126,12 @@ fun TrainScreen(
                 }
             }
             item {
-                TrainRoutinesSection(
+                RoutinesInlineSection(
                     state = state,
                     onCreateRoutine = onCreateRoutine,
                     onOpenRoutine = onOpenRoutine,
                     onToggleRoutine = onToggleRoutine,
+                    showSectionTitle = true,
                 )
             }
         }
@@ -202,186 +200,6 @@ private fun UtilityTile(icon: androidx.compose.ui.graphics.vector.ImageVector, t
             Spacer(Modifier.height(8.dp))
             Text(title, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
             Text(subtitle, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
-        }
-    }
-}
-
-@Composable
-private fun TrainRoutinesSection(
-    state: EthosAppState,
-    onCreateRoutine: () -> Unit,
-    onOpenRoutine: (String) -> Unit,
-    onToggleRoutine: (String, Boolean) -> Unit,
-) {
-    val today = LocalDate.now()
-    val ordered = remember(state.routines, today) {
-        state.routines.sortedWith(
-            compareBy<SavedRoutine> { !it.isActiveOn(today) }
-                .thenBy { it.name.lowercase() },
-        )
-    }
-    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f)) {
-                Text("Rutinas", style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold)
-                Text(
-                    if (ordered.isEmpty()) "Crea y activa tus planes desde aquí." else "${ordered.count { it.isActiveOn(today) }} activas · ${ordered.size} guardadas",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-            Surface(
-                modifier = Modifier.size(46.dp).noRippleClickable(onClick = onCreateRoutine),
-                shape = CircleShape,
-                color = MaterialTheme.colorScheme.primary,
-            ) {
-                Box(contentAlignment = Alignment.Center) {
-                    Icon(Icons.Rounded.Add, contentDescription = "Crear rutina", tint = MaterialTheme.colorScheme.onPrimary, modifier = Modifier.size(26.dp))
-                }
-            }
-        }
-        if (ordered.isEmpty()) {
-            Surface(
-                modifier = Modifier.fillMaxWidth(),
-                shape = MaterialTheme.shapes.extraLarge,
-                color = ethosSoftSurface(),
-                shadowElevation = 0.dp,
-            ) {
-                Row(Modifier.padding(18.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Column(Modifier.weight(1f)) {
-                        Text("Tu primer plan", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold)
-                        Text("Define días, ejercicios y duración sin salir de Entrenar.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    }
-                    EthosSecondaryButton("Crear", onCreateRoutine)
-                }
-            }
-        } else {
-            ordered.forEach { routine ->
-                TrainRoutineCard(
-                    routine = routine,
-                    enabled = routine.isActiveOn(today),
-                    onOpenRoutine = onOpenRoutine,
-                    onToggleRoutine = onToggleRoutine,
-                )
-            }
-        }
-    }
-}
-
-@Composable
-private fun TrainRoutineCard(
-    routine: SavedRoutine,
-    enabled: Boolean,
-    onOpenRoutine: (String) -> Unit,
-    onToggleRoutine: (String, Boolean) -> Unit,
-) {
-    val accent = if (enabled) EthosAccentGreen else EthosAccentViolet
-    Surface(
-        modifier = Modifier
-            .fillMaxWidth()
-            .noRippleClickable { onOpenRoutine(routine.id) },
-        shape = MaterialTheme.shapes.extraLarge,
-        color = if (enabled) ethosBlueSurface() else ethosSoftSurface(),
-        shadowElevation = 0.dp,
-    ) {
-        Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-            Row(verticalAlignment = Alignment.Top) {
-                Box(
-                    Modifier
-                        .padding(top = 9.dp)
-                        .size(11.dp)
-                        .clip(CircleShape)
-                        .background(accent),
-                )
-                Column(Modifier.weight(1f).padding(start = 12.dp)) {
-                    Text(
-                        routine.name,
-                        style = MaterialTheme.typography.titleLarge,
-                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = if (enabled) 1f else 0.78f),
-                        fontWeight = FontWeight.Bold,
-                    )
-                    Text(
-                        listOf(routine.objective, routine.level).filter { it.isNotBlank() }.joinToString(" · ").ifBlank { "Plan guardado" },
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-                TrainRoutineToggle(
-                    checked = routine.isEnabled,
-                    accent = accent,
-                    onToggle = { onToggleRoutine(routine.id, !routine.isEnabled) },
-                )
-            }
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                TrainInlineMetric(Icons.Rounded.Schedule, "${routine.durationMinutes} min", EthosAccentBlue, enabled)
-            }
-            TrainWeekDots(trainingDays = routine.trainingDays, accent = accent, enabled = enabled)
-        }
-    }
-}
-
-@Composable
-private fun TrainRoutineToggle(checked: Boolean, accent: androidx.compose.ui.graphics.Color, onToggle: () -> Unit) {
-    Surface(
-        modifier = Modifier
-            .width(54.dp)
-            .height(32.dp)
-            .noRippleClickable(onClick = onToggle),
-        shape = CircleShape,
-        color = if (checked) accent else MaterialTheme.colorScheme.surfaceContainerHighest,
-        shadowElevation = 0.dp,
-    ) {
-        Box(Modifier.padding(3.dp)) {
-            Box(
-                modifier = Modifier
-                    .align(if (checked) Alignment.CenterEnd else Alignment.CenterStart)
-                    .size(26.dp)
-                    .clip(CircleShape)
-                    .background(MaterialTheme.colorScheme.onPrimary),
-            )
-        }
-    }
-}
-
-@Composable
-private fun TrainInlineMetric(
-    icon: androidx.compose.ui.graphics.vector.ImageVector,
-    text: String,
-    accent: androidx.compose.ui.graphics.Color,
-    enabled: Boolean,
-) {
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        Icon(icon, contentDescription = null, tint = accent.copy(alpha = if (enabled) 1f else 0.78f), modifier = Modifier.size(21.dp))
-        Spacer(Modifier.width(8.dp))
-        Text(
-            text,
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurface.copy(alpha = if (enabled) 1f else 0.78f),
-            fontWeight = FontWeight.Medium,
-        )
-    }
-}
-
-@Composable
-private fun TrainWeekDots(trainingDays: Set<Int>, accent: androidx.compose.ui.graphics.Color, enabled: Boolean) {
-    val labels = listOf("L", "M", "X", "J", "V", "S", "D")
-    Row(horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
-        labels.forEachIndexed { index, label ->
-            val active = index + 1 in trainingDays
-            Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(7.dp)) {
-                Text(label, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                Box(
-                    Modifier
-                        .size(if (active) 10.dp else 8.dp)
-                        .clip(CircleShape)
-                        .background(
-                            when {
-                                active -> accent.copy(alpha = if (enabled) 1f else 0.72f)
-                                else -> MaterialTheme.colorScheme.surfaceContainerHighest
-                            },
-                        ),
-                )
-            }
         }
     }
 }

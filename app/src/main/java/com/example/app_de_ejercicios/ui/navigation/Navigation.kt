@@ -123,9 +123,7 @@ private fun NavItem(
         targetValue = if (isSelected) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.78f),
         label = "navTint",
     )
-    val isTrain = tab == AppTab.ENTRENAR
     val iconContainer = when {
-        isTrain -> MaterialTheme.colorScheme.primary.copy(alpha = if (isSelected) 0.32f else 0.18f)
         isSelected -> MaterialTheme.colorScheme.surfaceContainerHighest
         else -> MaterialTheme.colorScheme.background.copy(alpha = 0f)
     }
@@ -145,16 +143,16 @@ private fun NavItem(
     ) {
         Box(
             modifier = Modifier
-                .size(if (isTrain) 44.dp else 42.dp)
+                .size(42.dp)
                 .clip(CircleShape)
                 .background(iconContainer),
             contentAlignment = Alignment.Center,
         ) {
             Icon(
-                imageVector = if (isSelected || isTrain) tab.filledIcon else tab.outlinedIcon,
+                imageVector = if (isSelected) tab.filledIcon else tab.outlinedIcon,
                 contentDescription = tab.label,
-                tint = if (isTrain) MaterialTheme.colorScheme.primary else tintColor,
-                modifier = Modifier.size(if (isTrain) 23.dp else 24.dp),
+                tint = tintColor,
+                modifier = Modifier.size(24.dp),
             )
         }
         Spacer(Modifier.height(4.dp))

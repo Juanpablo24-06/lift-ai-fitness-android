@@ -4,13 +4,8 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
-import androidx.compose.animation.scaleIn
-import androidx.compose.animation.scaleOut
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.layout.Box
@@ -94,6 +89,10 @@ fun EthosApp(repo: EthosRepository) {
     }
 
     fun navigateMain(route: String) {
+        if (route in mainRoutes && currentRoute in mainRoutes) {
+            visibleTabRoute = route
+            return
+        }
         if (route == currentRoute) return
         if (route in mainRoutes) visibleTabRoute = route
         navController.navigate(route) { clearToRoot() }
@@ -120,39 +119,15 @@ fun EthosApp(repo: EthosRepository) {
             modifier = Modifier
                 .fillMaxSize()
                 .statusBarsPadding(),
-            enterTransition = {
-                if (initialState.destination.route in mainRoutes && targetState.destination.route in mainRoutes) {
-                    EnterTransition.None
-                } else {
-                    fadeIn(tween(120)) + scaleIn(tween(120), initialScale = 0.985f)
-                }
-            },
-            exitTransition = {
-                if (initialState.destination.route in mainRoutes && targetState.destination.route in mainRoutes) {
-                    ExitTransition.None
-                } else {
-                    fadeOut(tween(90)) + scaleOut(tween(90), targetScale = 1.015f)
-                }
-            },
-            popEnterTransition = {
-                if (initialState.destination.route in mainRoutes && targetState.destination.route in mainRoutes) {
-                    EnterTransition.None
-                } else {
-                    fadeIn(tween(120)) + scaleIn(tween(120), initialScale = 0.985f)
-                }
-            },
-            popExitTransition = {
-                if (initialState.destination.route in mainRoutes && targetState.destination.route in mainRoutes) {
-                    ExitTransition.None
-                } else {
-                    fadeOut(tween(90)) + scaleOut(tween(90), targetScale = 1.015f)
-                }
-            },
+            enterTransition = { EnterTransition.None },
+            exitTransition = { ExitTransition.None },
+            popEnterTransition = { EnterTransition.None },
+            popExitTransition = { ExitTransition.None },
         ) {
             composable(AppTab.HOY.route) {
                 MainTabsPager(
                     state = appState,
-                    currentRoute = currentRoute,
+                    selectedRoute = visibleTabRoute,
                     onPageSettled = { route -> navigateMain(route) },
                     onVisiblePageChanged = { route -> visibleTabRoute = route },
                     onCreateRoutine = { navController.navigate(AppRoute.CREAR_RUTINA_1) },
@@ -178,7 +153,7 @@ fun EthosApp(repo: EthosRepository) {
             composable(AppTab.ENTRENAR.route) {
                 MainTabsPager(
                     state = appState,
-                    currentRoute = currentRoute,
+                    selectedRoute = visibleTabRoute,
                     onPageSettled = { route -> navigateMain(route) },
                     onVisiblePageChanged = { route -> visibleTabRoute = route },
                     onCreateRoutine = { navController.navigate(AppRoute.CREAR_RUTINA_1) },
@@ -200,7 +175,7 @@ fun EthosApp(repo: EthosRepository) {
             composable(AppTab.PERFIL.route) {
                 MainTabsPager(
                     state = appState,
-                    currentRoute = currentRoute,
+                    selectedRoute = visibleTabRoute,
                     onPageSettled = { route -> navigateMain(route) },
                     onVisiblePageChanged = { route -> visibleTabRoute = route },
                     onCreateRoutine = { navController.navigate(AppRoute.CREAR_RUTINA_1) },
@@ -303,7 +278,7 @@ fun EthosApp(repo: EthosRepository) {
 @Composable
 private fun MainTabsPager(
     state: EthosAppState,
-    currentRoute: String,
+    selectedRoute: String,
     onPageSettled: (String) -> Unit,
     onVisiblePageChanged: (String) -> Unit,
     onCreateRoutine: () -> Unit,
@@ -313,12 +288,12 @@ private fun MainTabsPager(
     onSaveProfile: (EthosProfile) -> Unit,
 ) {
     val tabs = AppTab.entries
-    val currentIndex = tabs.indexOfFirst { it.route == currentRoute }.takeIf { it >= 0 } ?: 0
-    val pagerState = rememberPagerState(initialPage = currentIndex, pageCount = { tabs.size })
+    val selectedIndex = tabs.indexOfFirst { it.route == selectedRoute }.takeIf { it >= 0 } ?: 0
+    val pagerState = rememberPagerState(initialPage = selectedIndex, pageCount = { tabs.size })
 
-    LaunchedEffect(currentIndex) {
-        if (!pagerState.isScrollInProgress && pagerState.currentPage != currentIndex) {
-            pagerState.scrollToPage(currentIndex)
+    LaunchedEffect(selectedIndex) {
+        if (!pagerState.isScrollInProgress && pagerState.currentPage != selectedIndex) {
+            pagerState.animateScrollToPage(selectedIndex)
         }
     }
     LaunchedEffect(pagerState) {
@@ -326,11 +301,11 @@ private fun MainTabsPager(
             onVisiblePageChanged(tabs[page].route)
         }
     }
-    LaunchedEffect(pagerState, currentRoute) {
+    LaunchedEffect(pagerState, selectedRoute) {
         snapshotFlow { pagerState.isScrollInProgress }.collect { isDragging ->
             if (!isDragging) {
                 val route = tabs[pagerState.currentPage].route
-                if (route != currentRoute) onPageSettled(route)
+                if (route != selectedRoute) onPageSettled(route)
             }
         }
     }

@@ -16,7 +16,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
@@ -70,6 +69,32 @@ fun RoutinesScreen(
     onOpenRoutine: (String) -> Unit,
     onToggleRoutine: (String, Boolean) -> Unit,
 ) {
+    LazyColumn(
+        modifier = Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(start = 20.dp, top = 18.dp, end = 20.dp, bottom = BottomNavClearance),
+        verticalArrangement = Arrangement.spacedBy(18.dp),
+    ) {
+        item { RoutinesHeader(onBack = onBack) }
+        item {
+            RoutinesInlineSection(
+                state = state,
+                onCreateRoutine = onCreateRoutine,
+                onOpenRoutine = onOpenRoutine,
+                onToggleRoutine = onToggleRoutine,
+            )
+        }
+    }
+}
+
+@Composable
+fun RoutinesInlineSection(
+    state: EthosAppState,
+    onCreateRoutine: () -> Unit,
+    onOpenRoutine: (String) -> Unit,
+    onToggleRoutine: (String, Boolean) -> Unit,
+    modifier: Modifier = Modifier,
+    showSectionTitle: Boolean = false,
+) {
     val today = LocalDate.now()
     val orderedRoutines = remember(state.routines, today) {
         state.routines.sortedWith(
@@ -77,25 +102,33 @@ fun RoutinesScreen(
                 .thenBy { it.name.lowercase() },
         )
     }
-    LazyColumn(
-        modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = 20.dp, top = 18.dp, end = 20.dp, bottom = BottomNavClearance),
-        verticalArrangement = Arrangement.spacedBy(18.dp),
-    ) {
-        item { RoutinesHeader(onBack = onBack) }
-        if (state.routines.isEmpty()) {
-            item { WeeklyOrbit(onCreateRoutine = onCreateRoutine) }
-            item { WeekConfigSummary() }
-            item { SimpleStartCard(onCreateRoutine) }
-            item { TemplateRow(onCreateRoutine) }
-        } else {
-            item {
-                RoutineReadySummary(
-                    count = state.routines.count { it.isActiveOn(today) },
-                    onCreateRoutine = onCreateRoutine,
+    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(18.dp)) {
+        if (showSectionTitle) {
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(
+                    "Rutinas",
+                    style = MaterialTheme.typography.headlineSmall,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    fontWeight = FontWeight.Bold,
+                )
+                Text(
+                    "Gestiona tus planes sin salir de Entrenar.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
-            itemsIndexed(orderedRoutines, key = { index, routine -> routine.lazyKey(index) }) { _, routine ->
+        }
+        if (state.routines.isEmpty()) {
+            WeeklyOrbit(onCreateRoutine = onCreateRoutine)
+            WeekConfigSummary()
+            SimpleStartCard(onCreateRoutine)
+            TemplateRow(onCreateRoutine)
+        } else {
+            RoutineReadySummary(
+                count = state.routines.count { it.isActiveOn(today) },
+                onCreateRoutine = onCreateRoutine,
+            )
+            orderedRoutines.forEach { routine ->
                 RoutinePlanningCard(
                     routine = routine,
                     onOpenRoutine = onOpenRoutine,
@@ -512,8 +545,6 @@ private fun routineSortRank(routine: SavedRoutine, today: LocalDate): Int = when
     routine.isEnabled -> 1
     else -> 2
 }
-
-private fun SavedRoutine.lazyKey(index: Int): String = "${id.ifBlank { "routine" }}_$index"
 
 private fun routineScheduleLabel(routine: SavedRoutine): String = when {
     routine.startDate.isBlank() && routine.endDate.isBlank() -> ""

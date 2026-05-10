@@ -76,6 +76,8 @@ Decision: `Inicio`, `Entrenar` y `Perfil` se renderizan dentro de un `Horizontal
 
 Motivo: el gesto horizontal debe mostrar la pantalla vecina mientras el dedo arrastra, no solo cambiar de pantalla al soltar. Las rutas internas como `Rutinas`, crear rutina, detalle, medidas o sesion activa siguen usando `NavHost` normal para no interferir con sus flujos.
 
+Regla practica: cambiar entre tabs principales no debe navegar de nuevo el `NavHost` si ya se esta en una tab principal. El pager controla la pagina visible y la bottom nav solo refleja esa pagina, evitando saltos, parpadeos y recomposiciones pesadas.
+
 ## 2026-05-10 - Material You Opcional
 
 Decision: Material You/dynamic color es un switch independiente dentro de `Tema`; no reemplaza las opciones `Claro`, `Oscuro` y `Sistema`.
@@ -89,6 +91,8 @@ Regla practica: Material You puede adaptar fondo, acentos, primarios y colores d
 Decision: `Entrenar` muestra una seccion `Rutinas` inline con tarjetas, toggles y acceso al detalle.
 
 Motivo: el usuario no quiere que gestionar rutinas sea una seccion escondida detras de otro tap. `Entrenar` debe servir como centro de accion y gestion ligera sin obligar a abrir `Rutinas` para ver los planes guardados.
+
+Regla practica: no duplicar una version reducida de rutinas dentro de `Entrenar`. Reutilizar el mismo componente de lista/gestor para que crear, activar, pausar y abrir detalle funcionen igual que en la ruta interna `routines`.
 
 ## Interacciones Custom Sin Ripple Rectangular
 
