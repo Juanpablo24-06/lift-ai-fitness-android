@@ -22,6 +22,7 @@ import androidx.compose.material.icons.rounded.FitnessCenter
 import androidx.compose.material.icons.rounded.Folder
 import androidx.compose.material.icons.rounded.Notifications
 import androidx.compose.material.icons.rounded.DarkMode
+import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material.icons.rounded.TrackChanges
 import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material3.Icon
@@ -116,9 +117,19 @@ fun ProfileScreen(state: EthosAppState, onSaveProfile: (EthosProfile) -> Unit) {
                 if (editor == ProfileEditor.UNITS) {
                     EthosCard { ChipSection("Unidad de peso", listOf("kg", "lb"), if (profile.units == UnitPreference.KG) 0 else 1) { persist(profile.copy(units = if (it == 0) UnitPreference.KG else UnitPreference.LB)) } }
                 }
-                PreferenceBlock(Icons.Rounded.DarkMode, "Tema", themeSummary(profile.theme), EthosAccentGreen) { editor = toggle(editor, ProfileEditor.THEME) }
+                PreferenceBlock(Icons.Rounded.DarkMode, "Tema", themeSummary(profile), EthosAccentGreen) { editor = toggle(editor, ProfileEditor.THEME) }
                 if (editor == ProfileEditor.THEME) {
-                    EthosCard { ChipSection("Tema", listOf("Claro", "Oscuro", "Sistema"), ThemePreference.entries.indexOf(profile.theme)) { persist(profile.copy(theme = ThemePreference.entries[it])) } }
+                    EthosCard {
+                        Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                            ChipSection("Tema", listOf("Claro", "Oscuro", "Sistema"), ThemePreference.entries.indexOf(profile.theme)) {
+                                persist(profile.copy(theme = ThemePreference.entries[it]))
+                            }
+                            DynamicColorRow(
+                                enabled = profile.dynamicColorEnabled,
+                                onChange = { persist(profile.copy(dynamicColorEnabled = it)) },
+                            )
+                        }
+                    }
                 }
                 PreferenceBlock(Icons.Rounded.Notifications, "Recordatorios", notificationSummary(profile), EthosAccentViolet) { editor = toggle(editor, ProfileEditor.NOTIFICATIONS) }
                 if (editor == ProfileEditor.NOTIFICATIONS) {
@@ -238,10 +249,27 @@ private fun objectiveIndex(objective: String): Int = objectiveOptions.indexOf(ob
 private fun notificationSummary(profile: EthosProfile): String =
     if (!profile.notificationsEnabled) "Sin recordatorios activos" else "${profile.reminderTime} · ${profile.reminderDays.size.takeIf { it > 0 } ?: 7} días"
 
-private fun themeSummary(theme: ThemePreference): String = when (theme) {
-    ThemePreference.LIGHT -> "Claro"
-    ThemePreference.DARK -> "Oscuro"
-    ThemePreference.SYSTEM -> "Sistema"
+@Composable
+private fun DynamicColorRow(enabled: Boolean, onChange: (Boolean) -> Unit) {
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Box(Modifier.size(44.dp).clip(CircleShape).background(EthosAccentBlue.copy(alpha = 0.14f)), contentAlignment = Alignment.Center) {
+            Icon(Icons.Rounded.Palette, contentDescription = null, tint = EthosAccentBlue, modifier = Modifier.size(22.dp))
+        }
+        Column(Modifier.weight(1f).padding(start = 14.dp)) {
+            Text("Material You", style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold)
+            Text("Adaptar colores al teléfono.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        Switch(checked = enabled, onCheckedChange = onChange)
+    }
+}
+
+private fun themeSummary(profile: EthosProfile): String {
+    val base = when (profile.theme) {
+        ThemePreference.LIGHT -> "Claro"
+        ThemePreference.DARK -> "Oscuro"
+        ThemePreference.SYSTEM -> "Sistema"
+    }
+    return if (profile.dynamicColorEnabled) "$base · Material You" else base
 }
 
 private fun dayLabel(day: Int): String = listOf("L", "M", "X", "J", "V", "S", "D").getOrElse(day - 1) { "L" }

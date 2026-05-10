@@ -37,7 +37,6 @@ Estado sin rutina:
 - duracion si hay una rutina activa disponible; no mostrar `Casa`
 - CTA principal para crear rutina, elegir una rutina activa o empezar segun contexto
 - resumen semanal ligero basado en rutinas activas de la semana
-- proximo paso como vista previa parcial
 - tarjetas compactas de progreso al final
 
 Estado con rutina:
@@ -50,7 +49,6 @@ Estado con rutina:
 - CTA para empezar entrenamiento
 - ilustracion integrada de entrenamiento si existe asset real
 - resumen semanal ligero basado en rutinas activas de la semana
-- proximo paso parcial, sin convertir `Inicio` en pantalla de sesion
 - tarjetas compactas de progreso al final
 
 Reglas especificas:
@@ -64,6 +62,7 @@ Reglas especificas:
 - El bloque principal no debe usar luces de borde ni efectos decorativos alrededor; el foco debe estar en la rutina, la duracion y el CTA.
 - La entrada animada de modulos debe sentirse premium y ligera; no repetir la animacion completa cada vez que el usuario vuelve a `Inicio` dentro de la misma sesion.
 - La semana muestra 7 barras, sin circulos inferiores ni chip de estado. Las barras representan completado, planificado pendiente, perdido o recuperacion/no plan.
+- `Próximo paso` no se muestra en `Inicio`; ese detalle pertenece al flujo de sesion/entrenamiento.
 
 ### Rutinas
 
@@ -136,6 +135,7 @@ Perfil local y ajustes:
 - notificaciones
 - unidades
 - tema
+- Material You como opcion separada dentro de `Tema`, independiente de claro/oscuro/sistema
 - accesos: editar perfil, recordatorios, ayuda
 - no mostrar secciones redundantes si los accesos ya estan representados arriba; mantener la pantalla clara y sin bloques repetidos
 
@@ -206,6 +206,7 @@ La direccion actual:
 
 - modo oscuro como referencia principal del producto
 - modo claro soportado con el mismo lenguaje visual, traducido a fondos calidos y superficies claras suaves
+- Material You opcional para adaptar colores del sistema cuando Android lo soporte; si se desactiva o no esta disponible, se usa la paleta Ethos
 - fondo oscuro principal `#000000`
 - tarjetas carbon solidas: `#15161A`, `#18191D`, `#202126`
 - tarjetas grandes, fisicas, sin bordes duros, con esquinas de 28 a 34 dp
@@ -275,7 +276,7 @@ Reutilizar patrones en `ui/components` cuando aparezcan mas de una vez:
 
 - La app abre directo en `Inicio`.
 - No hay login.
-- La navegacion principal funciona entre las tres tabs y permite swipe horizontal entre `Inicio`, `Entrenar` y `Perfil`.
+- La navegacion principal funciona entre las tres tabs y permite swipe horizontal real entre `Inicio`, `Entrenar` y `Perfil`, mostrando la pantalla vecina mientras se arrastra.
 - La UI soporta modo claro y oscuro. El claro sigue la direccion warm/sage; el oscuro debe sentirse igual de calmado, natural y legible.
 - Los textos visibles estan en espanol.
 - Empty states se sienten intencionales, no abandonados.

@@ -1,13 +1,17 @@
 package com.example.app_de_ejercicios.ui.theme
 
 import android.app.Activity
+import android.os.Build
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.darkColorScheme
+import androidx.compose.material3.dynamicDarkColorScheme
+import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
 import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.core.view.WindowCompat
 import com.example.app_de_ejercicios.data.ThemePreference
@@ -77,13 +81,23 @@ private val EthosDarkScheme = darkColorScheme(
 )
 
 @Composable
-fun EthosTheme(themePreference: ThemePreference = ThemePreference.LIGHT, content: @Composable () -> Unit) {
+fun EthosTheme(
+    themePreference: ThemePreference = ThemePreference.LIGHT,
+    dynamicColor: Boolean = false,
+    content: @Composable () -> Unit,
+) {
     val useDarkTheme = when (themePreference) {
         ThemePreference.LIGHT -> false
         ThemePreference.DARK -> true
         ThemePreference.SYSTEM -> isSystemInDarkTheme()
     }
-    val scheme = if (useDarkTheme) EthosDarkScheme else EthosLightScheme
+    val context = LocalContext.current
+    val scheme = when {
+        dynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && useDarkTheme -> dynamicDarkColorScheme(context)
+        dynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S -> dynamicLightColorScheme(context)
+        useDarkTheme -> EthosDarkScheme
+        else -> EthosLightScheme
+    }
     val view = LocalView.current
     if (!view.isInEditMode) {
         SideEffect {

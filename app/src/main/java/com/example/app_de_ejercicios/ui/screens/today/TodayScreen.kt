@@ -26,7 +26,6 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowForward
 import androidx.compose.material.icons.rounded.AccessTime
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.CalendarToday
@@ -57,21 +56,16 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.app_de_ejercicios.R
-import com.example.app_de_ejercicios.data.BaseExercises
 import com.example.app_de_ejercicios.data.EthosAppState
 import com.example.app_de_ejercicios.data.EthosRepository
-import com.example.app_de_ejercicios.data.SavedExercise
 import com.example.app_de_ejercicios.data.SavedRoutine
 import com.example.app_de_ejercicios.data.toIsoDateOrNull
-import com.example.app_de_ejercicios.ui.components.ethosIllustrationRes
 import com.example.app_de_ejercicios.ui.components.noRippleClickable
 import com.example.app_de_ejercicios.ui.theme.BottomNavClearance
 import com.example.app_de_ejercicios.ui.theme.EthosAccentBlue
 import com.example.app_de_ejercicios.ui.theme.EthosAccentGreen
 import com.example.app_de_ejercicios.ui.theme.EthosAccentMint
 import com.example.app_de_ejercicios.ui.theme.EthosAccentOrange
-import com.example.app_de_ejercicios.ui.theme.EthosAccentViolet
-import com.example.app_de_ejercicios.ui.theme.ethosBlueSurface
 import com.example.app_de_ejercicios.ui.theme.ethosSoftSurface
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
@@ -83,7 +77,6 @@ private var hasPlayedTodayEntrance = false
 fun TodayScreen(
     state: EthosAppState,
     onCreateRoutine: () -> Unit,
-    onOpenLibrary: () -> Unit,
     onAddMeasure: () -> Unit,
     onStartWorkout: () -> Unit,
 ) {
@@ -97,19 +90,15 @@ fun TodayScreen(
     }
 
     val routine = state.activeRoutine
-    val exercises = remember(state.customExercises) { BaseExercises.all + state.customExercises }
     val completedToday = routine != null && state.sessions.any { session ->
         session.routineId == routine.id && session.date == EthosRepository.todayIso()
     }
     val weekStatus = remember(state.routines, state.sessions) { activeWeekStatus(state) }
-    val nextExercise = routine?.exercises
-        ?.firstOrNull()
-        ?.let { item -> exercises.firstOrNull { it.id == item.exerciseId } }
 
     LazyColumn(
         modifier = Modifier
             .fillMaxSize()
-            .background(ethosBlueSurface()),
+            .background(MaterialTheme.colorScheme.background),
         contentPadding = PaddingValues(start = 20.dp, top = 20.dp, end = 20.dp, bottom = BottomNavClearance),
         verticalArrangement = Arrangement.spacedBy(18.dp),
     ) {
@@ -140,14 +129,6 @@ fun TodayScreen(
         }
         item {
             EntranceItem(visible = contentVisible, delayMillis = if (shouldAnimateEntrance) 210 else 0, animate = shouldAnimateEntrance) {
-                NextStepCard(
-                    exercise = nextExercise,
-                    onClick = if (routine == null) onOpenLibrary else onStartWorkout,
-                )
-            }
-        }
-        item {
-            EntranceItem(visible = contentVisible, delayMillis = if (shouldAnimateEntrance) 280 else 0, animate = shouldAnimateEntrance) {
                 TodayProgressCards(
                     state = state,
                     onAddMeasure = onAddMeasure,
@@ -377,61 +358,6 @@ private fun activeWeekStatus(state: EthosAppState): List<WeekDayStatus> {
             completed = completed,
             missed = plannedRoutineIds.isNotEmpty() && date.isBefore(today) && !completed,
         )
-    }
-}
-
-@Composable
-private fun NextStepCard(exercise: SavedExercise?, onClick: () -> Unit) {
-    Surface(
-        modifier = Modifier
-            .fillMaxWidth()
-            .noRippleClickable(onClick = onClick),
-        shape = MaterialTheme.shapes.extraLarge,
-        color = ethosSoftSurface(),
-        shadowElevation = 0.dp,
-    ) {
-        Row(
-            modifier = Modifier.padding(18.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(16.dp),
-        ) {
-            Box(
-                modifier = Modifier
-                    .size(74.dp)
-                    .clip(MaterialTheme.shapes.large)
-                    .background(MaterialTheme.colorScheme.surfaceContainerHighest),
-                contentAlignment = Alignment.Center,
-            ) {
-                Image(
-                    painter = painterResource(exercise?.illustration?.let(::ethosIllustrationRes) ?: R.drawable.ethos_dumbbell_single),
-                    contentDescription = null,
-                    modifier = Modifier.size(68.dp),
-                    contentScale = ContentScale.Fit,
-                )
-            }
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    "Próximo paso",
-                    style = MaterialTheme.typography.titleSmall,
-                    color = EthosAccentViolet,
-                    fontWeight = FontWeight.SemiBold,
-                )
-                Spacer(Modifier.height(6.dp))
-                Text(
-                    exercise?.name ?: "Elegir rutina",
-                    style = MaterialTheme.typography.titleLarge,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    fontWeight = FontWeight.Bold,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
-            Surface(shape = CircleShape, color = MaterialTheme.colorScheme.surfaceContainerHighest) {
-                Box(Modifier.size(58.dp), contentAlignment = Alignment.Center) {
-                    Icon(Icons.AutoMirrored.Rounded.ArrowForward, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(30.dp))
-                }
-            }
-        }
     }
 }
 

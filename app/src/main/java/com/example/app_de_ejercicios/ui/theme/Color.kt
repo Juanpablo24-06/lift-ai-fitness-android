@@ -137,5 +137,5 @@ fun ethosBlueSurface(): Color {
 
 @Composable
 fun ethosSoftSurface(): Color {
-    return if (ethosIsDark()) MaterialTheme.colorScheme.surfaceContainerLow else MaterialTheme.colorScheme.surface
+    return if (ethosIsDark()) ethosBlueSurface() else MaterialTheme.colorScheme.surface
 }

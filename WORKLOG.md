@@ -60,11 +60,13 @@ tmp/device_screens/
 - Para mantener claro/oscuro coherentes, no usar constantes oscuras como color directo de tarjetas principales; preferir helpers theme-aware como `ethosTintedSurface`, `ethosBlueSurface` y `ethosSoftSurface`.
 - En `Inicio`, el bloque principal muestra solo duracion como metadata visible; no volver a agregar `Casa` en esa pantalla.
 - En `Inicio`, no volver a agregar luces alrededor del bloque principal: terminan compitiendo con el CTA y se perciben decorativas.
+- En `Inicio`, no reintroducir `Próximo paso`; el detalle del ejercicio pertenece a `Entrenar`/sesion activa.
 - Las rutinas pausadas/desactivadas siguen existiendo, pero `activeRoutine` debe ignorarlas para `Inicio` y `Entrenar`.
 - Las rutinas con fecha futura o ya vencida tambien deben quedar fuera de `activeRoutine`; siguen visibles y editables en `Rutinas`.
 - En la semana de rutina, `Recuperación` reemplaza a `Descanso/Libre`: es descanso planificado y no cuenta como fallo.
 - La tarjeta `Semana` de `Inicio` debe calcular plan y sesiones de todas las rutinas activas/vigentes de la semana actual; usar 7 barras, no circulos inferiores.
-- La navegacion principal actual tiene 3 tabs (`Inicio`, `Entrenar`, `Perfil`); `Rutinas` es ruta interna desde `Entrenar` y `Progreso` se integra como tarjetas al final de `Inicio`.
+- La navegacion principal actual tiene 3 tabs (`Inicio`, `Entrenar`, `Perfil`) y usa `HorizontalPager` para swipe real con previsualizacion durante el arrastre; `Rutinas` es ruta interna desde `Entrenar` y `Progreso` se integra como tarjetas al final de `Inicio`.
+- Material You vive como flag independiente de `ThemePreference`; al agregar campos nuevos a `EthosProfile`, anexarlos al final de la linea `profile` en `EthosStateCodec` para preservar estados antiguos.
 - Si al tocar una tarjeta aparece un rectangulo transparente grande que cubre la superficie, revisar usos de `clickable`/`Surface(onClick)` y cambiar superficies custom a `noRippleClickable`.
 - La bottom navigation debe respetar gestos Android y no pisar contenido; mantener clearance suficiente abajo y evitar que tarjetas queden seleccionables visualmente detras del nav.
 - No usar `Modifier.animateItemPlacement()` en `LazyColumn` hasta alinear Compose compile/runtime: en telefono produjo `NoSuchMethodError` al abrir `Rutinas`. Preferir listas sin esa API o migrar toda la pila Compose antes de reactivar animacion de reorden.

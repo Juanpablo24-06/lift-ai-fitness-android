@@ -43,7 +43,7 @@ app/src/main/java/com/example/app_de_ejercicios/
 : Datos base y catalogos. La biblioteca grande de ejercicios esta partida en varios `ExerciseLibraryDataPartXX.kt`.
 
 `ui/theme/`
-: Colores, tipografia, shapes y `EthosTheme`. La app respeta `ThemePreference.LIGHT`, `DARK` y `SYSTEM`.
+: Colores, tipografia, shapes y `EthosTheme`. La app respeta `ThemePreference.LIGHT`, `DARK` y `SYSTEM`, mas el flag independiente `EthosProfile.dynamicColorEnabled` para Material You/dynamic color con fallback a la paleta Ethos.
 
 `ui/components/`
 : Componentes reutilizables, mapeo de assets, tarjetas, botones, rows y patrones visuales comunes. Tambien contiene utilidades de interaccion como `noRippleClickable` para superficies custom donde el ripple Material rectangular rompe el diseno.
@@ -57,10 +57,10 @@ app/src/main/java/com/example/app_de_ejercicios/
 ## Flujo Principal
 
 1. `MainActivity` crea `EthosRepository`.
-2. `EthosTheme` recibe la preferencia de tema y elige esquema claro, oscuro o sistema.
+2. `EthosTheme` recibe la preferencia de tema y el flag Material You; elige esquema claro, oscuro, sistema o dynamic color cuando Android lo soporte.
 3. `EthosApp` configura `NavHost` con inicio en `AppTab.HOY.route`, etiquetado como `Inicio`.
 4. Las pantallas reciben `state` y callbacks del repositorio.
-5. El bottom navigation aparece solo en las tres rutas principales y permite swipe horizontal entre ellas.
+5. El bottom navigation aparece solo en las tres rutas principales; esas tabs se renderizan en `HorizontalPager` para permitir swipe horizontal con previsualizacion durante el arrastre.
 
 ## Rutas
 
@@ -98,7 +98,7 @@ Operaciones principales:
 
 `EthosRepository.activeRoutine` solo debe devolver rutinas activadas y vigentes para la fecha actual. Las rutinas pausadas, futuras o vencidas siguen guardadas y editables, pero no alimentan `Inicio` ni `Entrenar`.
 
-El formato serializado vive en `EthosStateCodec`. Si se cambian modelos persistidos, revisar compatibilidad de decode/encode y agregar tests para campos nuevos. `isEnabled`, `startDate` y `endDate` deben mantener compatibilidad con estados antiguos.
+El formato serializado vive en `EthosStateCodec`. Si se cambian modelos persistidos, revisar compatibilidad de decode/encode y agregar tests para campos nuevos. `isEnabled`, `startDate`, `endDate` y `dynamicColorEnabled` deben mantener compatibilidad con estados antiguos.
 
 ## Assets
 

@@ -70,6 +70,18 @@ Decision: la bottom navigation principal queda reducida a `Inicio`, `Entrenar` y
 
 Motivo: `Inicio` debe concentrar el resumen diario y progreso ligero, mientras `Entrenar` concentra accion y gestion de rutinas. `Rutinas` sigue existiendo como gestor interno dentro de `Entrenar`; `Progreso` se integra como tarjetas al final de `Inicio`. El usuario puede moverse entre tabs principales con swipe horizontal.
 
+## 2026-05-10 - Swipe Real Entre Tabs Principales
+
+Decision: `Inicio`, `Entrenar` y `Perfil` se renderizan dentro de un `HorizontalPager` cuando el usuario esta en una tab principal.
+
+Motivo: el gesto horizontal debe mostrar la pantalla vecina mientras el dedo arrastra, no solo cambiar de pantalla al soltar. Las rutas internas como `Rutinas`, crear rutina, detalle, medidas o sesion activa siguen usando `NavHost` normal para no interferir con sus flujos.
+
+## 2026-05-10 - Material You Opcional
+
+Decision: Material You/dynamic color es un switch independiente dentro de `Tema`; no reemplaza las opciones `Claro`, `Oscuro` y `Sistema`.
+
+Motivo: el usuario puede elegir el comportamiento de brillo/tema por separado de si desea que la paleta venga del telefono. Si dynamic color esta apagado o no esta disponible, Ethos usa su paleta propia para conservar la direccion visual.
+
 ## Interacciones Custom Sin Ripple Rectangular
 
 Decision: las tarjetas, capsulas y superficies visuales custom deben evitar el ripple rectangular grande cuando cubre toda la tarjeta y rompe el lenguaje tactil de Ethos.

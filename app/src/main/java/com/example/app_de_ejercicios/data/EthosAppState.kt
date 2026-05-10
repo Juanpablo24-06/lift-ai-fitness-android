@@ -14,6 +14,7 @@ data class EthosProfile(
     val equipment: Set<String> = emptySet(),
     val units: UnitPreference = UnitPreference.KG,
     val theme: ThemePreference = ThemePreference.DARK,
+    val dynamicColorEnabled: Boolean = false,
     val notificationsEnabled: Boolean = true,
     val reminderTime: String = "08:00",
     val reminderDays: Set<Int> = emptySet(),

@@ -6,29 +6,36 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
-import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.input.pointer.pointerInput
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavOptionsBuilder
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import com.example.app_de_ejercicios.data.EthosAppState
+import com.example.app_de_ejercicios.data.EthosProfile
 import com.example.app_de_ejercicios.data.EthosRepository
 import com.example.app_de_ejercicios.ui.navigation.AppRoute
 import com.example.app_de_ejercicios.ui.navigation.AppTab
@@ -47,7 +54,6 @@ import com.example.app_de_ejercicios.ui.screens.today.TodayScreen
 import com.example.app_de_ejercicios.ui.screens.train.ActiveSessionScreen
 import com.example.app_de_ejercicios.ui.screens.train.TrainScreen
 import com.example.app_de_ejercicios.ui.theme.EthosTheme
-import kotlin.math.abs
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -56,7 +62,7 @@ class MainActivity : ComponentActivity() {
         setContent {
             val repo = remember { EthosRepository(applicationContext) }
             val appState by repo.state
-            EthosTheme(appState.profile.theme) {
+            EthosTheme(appState.profile.theme, dynamicColor = appState.profile.dynamicColorEnabled) {
                 EthosApp(repo)
             }
         }
@@ -86,12 +92,6 @@ fun EthosApp(repo: EthosRepository) {
         navController.navigate(route) { clearToRoot() }
     }
 
-    fun navigateAdjacentTab(direction: Int) {
-        val index = mainTabRoutes.indexOf(currentRoute)
-        val nextRoute = mainTabRoutes.getOrNull(index + direction) ?: return
-        navigateMain(nextRoute)
-    }
-
     fun finishFlowToTab(route: String) {
         navController.navigate(route) { clearToRoot() }
     }
@@ -112,38 +112,46 @@ fun EthosApp(repo: EthosRepository) {
             startDestination = AppTab.HOY.route,
             modifier = Modifier
                 .fillMaxSize()
-                .then(
-                    if (currentRoute in mainRoutes) {
-                        Modifier.pointerInput(currentRoute) {
-                            var dragTotal = 0f
-                            detectHorizontalDragGestures(
-                                onDragStart = { dragTotal = 0f },
-                                onHorizontalDrag = { _, dragAmount -> dragTotal += dragAmount },
-                                onDragEnd = {
-                                    if (abs(dragTotal) > 140f) {
-                                        navigateAdjacentTab(if (dragTotal < 0f) 1 else -1)
-                                    }
-                                },
-                                onDragCancel = { dragTotal = 0f },
-                            )
-                        }
-                    } else {
-                        Modifier
-                    },
-                )
                 .statusBarsPadding(),
-            enterTransition = { fadeIn(tween(120)) + scaleIn(tween(120), initialScale = 0.985f) },
-            exitTransition = { fadeOut(tween(90)) + scaleOut(tween(90), targetScale = 1.015f) },
-            popEnterTransition = { fadeIn(tween(120)) + scaleIn(tween(120), initialScale = 0.985f) },
-            popExitTransition = { fadeOut(tween(90)) + scaleOut(tween(90), targetScale = 1.015f) },
+            enterTransition = {
+                if (initialState.destination.route in mainRoutes && targetState.destination.route in mainRoutes) {
+                    EnterTransition.None
+                } else {
+                    fadeIn(tween(120)) + scaleIn(tween(120), initialScale = 0.985f)
+                }
+            },
+            exitTransition = {
+                if (initialState.destination.route in mainRoutes && targetState.destination.route in mainRoutes) {
+                    ExitTransition.None
+                } else {
+                    fadeOut(tween(90)) + scaleOut(tween(90), targetScale = 1.015f)
+                }
+            },
+            popEnterTransition = {
+                if (initialState.destination.route in mainRoutes && targetState.destination.route in mainRoutes) {
+                    EnterTransition.None
+                } else {
+                    fadeIn(tween(120)) + scaleIn(tween(120), initialScale = 0.985f)
+                }
+            },
+            popExitTransition = {
+                if (initialState.destination.route in mainRoutes && targetState.destination.route in mainRoutes) {
+                    ExitTransition.None
+                } else {
+                    fadeOut(tween(90)) + scaleOut(tween(90), targetScale = 1.015f)
+                }
+            },
         ) {
             composable(AppTab.HOY.route) {
-                TodayScreen(
+                MainTabsPager(
                     state = appState,
+                    currentRoute = currentRoute,
+                    onPageSettled = { route -> navigateMain(route) },
                     onCreateRoutine = { navController.navigate(AppRoute.CREAR_RUTINA_1) },
-                    onOpenLibrary = { navController.navigate(AppRoute.BIBLIOTECA_EJERCICIOS) },
+                    onOpenRoutines = { navController.navigate(AppRoute.RUTINAS) },
                     onAddMeasure = { navController.navigate(AppRoute.ADD_MEASURE) },
                     onStartWorkout = { navController.navigate(AppRoute.ACTIVE_SESSION) },
+                    onSaveProfile = repo::saveProfile,
                 )
             }
             composable(AppRoute.RUTINAS) {
@@ -159,11 +167,15 @@ fun EthosApp(repo: EthosRepository) {
                 )
             }
             composable(AppTab.ENTRENAR.route) {
-                TrainScreen(
+                MainTabsPager(
                     state = appState,
-                    onChooseRoutine = { navController.navigate(AppRoute.RUTINAS) },
+                    currentRoute = currentRoute,
+                    onPageSettled = { route -> navigateMain(route) },
                     onCreateRoutine = { navController.navigate(AppRoute.CREAR_RUTINA_1) },
+                    onOpenRoutines = { navController.navigate(AppRoute.RUTINAS) },
+                    onAddMeasure = { navController.navigate(AppRoute.ADD_MEASURE) },
                     onStartWorkout = { navController.navigate(AppRoute.ACTIVE_SESSION) },
+                    onSaveProfile = repo::saveProfile,
                 )
             }
             composable(AppRoute.PROGRESO) {
@@ -174,8 +186,14 @@ fun EthosApp(repo: EthosRepository) {
                 )
             }
             composable(AppTab.PERFIL.route) {
-                ProfileScreen(
+                MainTabsPager(
                     state = appState,
+                    currentRoute = currentRoute,
+                    onPageSettled = { route -> navigateMain(route) },
+                    onCreateRoutine = { navController.navigate(AppRoute.CREAR_RUTINA_1) },
+                    onOpenRoutines = { navController.navigate(AppRoute.RUTINAS) },
+                    onAddMeasure = { navController.navigate(AppRoute.ADD_MEASURE) },
+                    onStartWorkout = { navController.navigate(AppRoute.ACTIVE_SESSION) },
                     onSaveProfile = repo::saveProfile,
                 )
             }
@@ -257,6 +275,61 @@ fun EthosApp(repo: EthosRepository) {
                 currentRoute = currentRoute,
                 onNavigate = { route -> navigateMain(route) },
                 modifier = Modifier.align(Alignment.BottomCenter),
+            )
+        }
+    }
+}
+
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun MainTabsPager(
+    state: EthosAppState,
+    currentRoute: String,
+    onPageSettled: (String) -> Unit,
+    onCreateRoutine: () -> Unit,
+    onOpenRoutines: () -> Unit,
+    onAddMeasure: () -> Unit,
+    onStartWorkout: () -> Unit,
+    onSaveProfile: (EthosProfile) -> Unit,
+) {
+    val tabs = AppTab.entries
+    val currentIndex = tabs.indexOfFirst { it.route == currentRoute }.takeIf { it >= 0 } ?: 0
+    val pagerState = rememberPagerState(initialPage = currentIndex, pageCount = { tabs.size })
+
+    LaunchedEffect(currentIndex) {
+        if (!pagerState.isScrollInProgress && pagerState.currentPage != currentIndex) {
+            pagerState.scrollToPage(currentIndex)
+        }
+    }
+    LaunchedEffect(pagerState) {
+        snapshotFlow { pagerState.isScrollInProgress }.collect { isDragging ->
+            if (!isDragging) {
+                val route = tabs[pagerState.currentPage].route
+                if (route != currentRoute) onPageSettled(route)
+            }
+        }
+    }
+
+    HorizontalPager(
+        state = pagerState,
+        modifier = Modifier.fillMaxSize(),
+    ) { page ->
+        when (tabs[page]) {
+            AppTab.HOY -> TodayScreen(
+                state = state,
+                onCreateRoutine = onCreateRoutine,
+                onAddMeasure = onAddMeasure,
+                onStartWorkout = onStartWorkout,
+            )
+            AppTab.ENTRENAR -> TrainScreen(
+                state = state,
+                onChooseRoutine = onOpenRoutines,
+                onCreateRoutine = onCreateRoutine,
+                onStartWorkout = onStartWorkout,
+            )
+            AppTab.PERFIL -> ProfileScreen(
+                state = state,
+                onSaveProfile = onSaveProfile,
             )
         }
     }

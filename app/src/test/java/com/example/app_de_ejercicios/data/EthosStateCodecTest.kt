@@ -16,6 +16,7 @@ class EthosStateCodecTest {
                 equipment = setOf("Mancuernas", "Bandas"),
                 units = UnitPreference.KG,
                 theme = ThemePreference.DARK,
+                dynamicColorEnabled = true,
                 notificationsEnabled = false,
                 reminderTime = "08:15",
                 reminderDays = setOf(1, 3, 5),
