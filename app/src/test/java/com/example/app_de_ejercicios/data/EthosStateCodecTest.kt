@@ -142,6 +142,39 @@ class EthosStateCodecTest {
     }
 
     @Test
+    fun decoderRestoresBlankAndDuplicateIds() {
+        val routine = SavedRoutine(
+            id = "",
+            name = "Base",
+            objective = "Salud",
+            level = "Principiante",
+            daysPerWeek = 2,
+            durationMinutes = 35,
+            trainingDays = setOf(1, 4),
+            suggestedTime = "07:30",
+            exercises = listOf(RoutineExercise("base_wall_slides")),
+            restSeconds = 45,
+        )
+        val state = EthosAppState(
+            routines = listOf(routine, routine.copy(id = "same"), routine.copy(id = "same", name = "Otra")),
+        )
+
+        val decoded = EthosStateCodec.decode(EthosStateCodec.encode(state))
+
+        assertEquals(3, decoded.routines.size)
+        assertTrue(decoded.routines.all { it.id.isNotBlank() })
+        assertEquals(3, decoded.routines.map { it.id }.toSet().size)
+    }
+
+    @Test
+    fun decoderIgnoresCorruptedStoredLines() {
+        val decoded = EthosStateCodec.decode("ethos_state_v1\nnot-base64\n")
+
+        assertTrue(decoded.routines.isEmpty())
+        assertTrue(decoded.customExercises.isEmpty())
+    }
+
+    @Test
     fun routineValidationRejectsInvalidSchedule() {
         val valid = SavedRoutine(
             id = "r1",

@@ -1,7 +1,6 @@
 package com.example.app_de_ejercicios.ui.screens.routines
 
 import androidx.annotation.DrawableRes
-import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -17,7 +16,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowForward
@@ -63,8 +62,6 @@ import com.example.app_de_ejercicios.ui.theme.ethosTintedSurface
 import java.time.LocalDate
 
 @Composable
-@OptIn(ExperimentalFoundationApi::class)
-@Suppress("DEPRECATION")
 fun RoutinesScreen(
     state: EthosAppState,
     onCreateRoutine: () -> Unit,
@@ -96,12 +93,11 @@ fun RoutinesScreen(
                     onCreateRoutine = onCreateRoutine,
                 )
             }
-            items(orderedRoutines, key = { it.id }) { routine ->
+            itemsIndexed(orderedRoutines, key = { index, routine -> routine.lazyKey(index) }) { _, routine ->
                 RoutinePlanningCard(
                     routine = routine,
                     onOpenRoutine = onOpenRoutine,
                     onToggleRoutine = onToggleRoutine,
-                    modifier = Modifier.animateItemPlacement(),
                 )
             }
         }
@@ -502,6 +498,8 @@ private fun routineSortRank(routine: SavedRoutine, today: LocalDate): Int = when
     routine.isEnabled -> 1
     else -> 2
 }
+
+private fun SavedRoutine.lazyKey(index: Int): String = "${id.ifBlank { "routine" }}_$index"
 
 private fun routineScheduleLabel(routine: SavedRoutine): String = when {
     routine.startDate.isBlank() && routine.endDate.isBlank() -> ""

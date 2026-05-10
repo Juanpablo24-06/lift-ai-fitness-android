@@ -40,7 +40,7 @@ object EthosStateCodec {
         val sessions = mutableListOf<WorkoutSession>()
 
         lines.drop(1).forEach { line ->
-            val parts = line.split('|').map(::unpack)
+            val parts = line.split('|').map { safeUnpack(it).orEmpty() }
             when (parts.firstOrNull()) {
                 "onboarding" -> onboarding = true
                 "active" -> active = parts.getOrNull(1)?.takeIf { it.isNotBlank() }
@@ -56,7 +56,7 @@ object EthosStateCodec {
                     reminderDays = parts.getOrElse(9) { "" }.splitCsvInts(),
                 )
                 "routine" -> routines += SavedRoutine(
-                    id = parts.getOrElse(1) { newId("routine") },
+                    id = parts.idOrNew(1, "routine"),
                     name = parts.getOrElse(2) { "" },
                     objective = parts.getOrElse(3) { "" },
                     level = parts.getOrElse(4) { "" },
@@ -71,7 +71,7 @@ object EthosStateCodec {
                     endDate = parts.getOrElse(13) { "" },
                 )
                 "exercise" -> exercises += SavedExercise(
-                    id = parts.getOrElse(1) { newId("exercise") },
+                    id = parts.idOrNew(1, "exercise"),
                     name = parts.getOrElse(2) { "" },
                     type = parts.getOrElse(3) { "" },
                     mainMuscle = parts.getOrElse(4) { "" },
@@ -88,7 +88,7 @@ object EthosStateCodec {
                     description = parts.getOrElse(15) { "" },
                 )
                 "measure" -> measures += BodyMeasure(
-                    id = parts.getOrElse(1) { newId("measure") },
+                    id = parts.idOrNew(1, "measure"),
                     date = parts.getOrElse(2) { "" },
                     weight = parts.getOrElse(3) { "" },
                     waist = parts.getOrElse(4) { "" },
@@ -99,7 +99,7 @@ object EthosStateCodec {
                     note = parts.getOrElse(9) { "" },
                 )
                 "session" -> sessions += WorkoutSession(
-                    id = parts.getOrElse(1) { newId("session") },
+                    id = parts.idOrNew(1, "session"),
                     routineId = parts.getOrElse(2) { "" },
                     date = parts.getOrElse(3) { "" },
                     minutes = parts.getOrElse(4) { "0" }.toIntOrNull() ?: 0,
@@ -107,7 +107,16 @@ object EthosStateCodec {
                 )
             }
         }
-        return EthosAppState(onboarding, profile, routines, exercises, measures, sessions, active)
+        val normalizedRoutines = routines.withUniqueRoutineIds("routine")
+        return EthosAppState(
+            onboarding,
+            profile,
+            normalizedRoutines,
+            exercises.withUniqueExerciseIds("exercise"),
+            measures.withUniqueMeasureIds("measure"),
+            sessions.withUniqueSessionIds("session"),
+            active.takeIf { id -> normalizedRoutines.any { it.id == id } },
+        )
     }
 
     fun newId(prefix: String): String = "${prefix}_${System.currentTimeMillis()}"
@@ -118,6 +127,45 @@ object EthosStateCodec {
 
     private fun pack(value: String): String = Base64.getUrlEncoder().withoutPadding().encodeToString(value.toByteArray(StandardCharsets.UTF_8))
     private fun unpack(value: String): String = String(Base64.getUrlDecoder().decode(value), StandardCharsets.UTF_8)
+    private fun safeUnpack(value: String): String? = runCatching { unpack(value) }.getOrNull()
+    private fun List<String>.idOrNew(index: Int, prefix: String): String = getOrNull(index)?.takeIf { it.isNotBlank() } ?: newId(prefix)
+
+    private fun List<SavedRoutine>.withUniqueRoutineIds(prefix: String): List<SavedRoutine> {
+        val seen = mutableSetOf<String>()
+        return mapIndexed { index, item ->
+            val id = item.id.uniqueId(prefix, index, seen)
+            if (id == item.id) item else item.copy(id = id)
+        }
+    }
+
+    private fun List<SavedExercise>.withUniqueExerciseIds(prefix: String): List<SavedExercise> {
+        val seen = mutableSetOf<String>()
+        return mapIndexed { index, item ->
+            val id = item.id.uniqueId(prefix, index, seen)
+            if (id == item.id) item else item.copy(id = id)
+        }
+    }
+
+    private fun List<BodyMeasure>.withUniqueMeasureIds(prefix: String): List<BodyMeasure> {
+        val seen = mutableSetOf<String>()
+        return mapIndexed { index, item ->
+            val id = item.id.uniqueId(prefix, index, seen)
+            if (id == item.id) item else item.copy(id = id)
+        }
+    }
+
+    private fun List<WorkoutSession>.withUniqueSessionIds(prefix: String): List<WorkoutSession> {
+        val seen = mutableSetOf<String>()
+        return mapIndexed { index, item ->
+            val id = item.id.uniqueId(prefix, index, seen)
+            if (id == item.id) item else item.copy(id = id)
+        }
+    }
+
+    private fun String.uniqueId(prefix: String, index: Int, seen: MutableSet<String>): String {
+        val base = takeIf { it.isNotBlank() } ?: "${prefix}_restored_$index"
+        return if (seen.add(base)) base else "${base}_$index"
+    }
 
     private inline fun <reified T : Enum<T>> enumValue(value: String?, fallback: T): T =
         enumValues<T>().firstOrNull { it.name == value } ?: fallback

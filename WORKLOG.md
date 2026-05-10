@@ -66,6 +66,8 @@ tmp/device_screens/
 - La tarjeta `Semana activa` de `Hoy` debe calcular sesiones de la rutina activa dentro de la semana actual, no contar sesiones globales ni asumir progreso por posicion.
 - Si al tocar una tarjeta aparece un rectangulo transparente grande que cubre la superficie, revisar usos de `clickable`/`Surface(onClick)` y cambiar superficies custom a `noRippleClickable`.
 - La bottom navigation debe respetar gestos Android y no pisar contenido; mantener clearance suficiente abajo y evitar que tarjetas queden seleccionables visualmente detras del nav.
+- No usar `Modifier.animateItemPlacement()` en `LazyColumn` hasta alinear Compose compile/runtime: en telefono produjo `NoSuchMethodError` al abrir `Rutinas`. Preferir listas sin esa API o migrar toda la pila Compose antes de reactivar animacion de reorden.
+- El codec de estado debe tolerar lineas viejas/corruptas e IDs vacios o duplicados; un dato persistido antiguo no debe cerrar una pantalla Compose por keys inestables.
 - Evitar respuestas genericas para instalacion en Xiaomi/HyperOS. Si aparece `INSTALL_FAILED_USER_RESTRICTED` o `reason (-15)`, suele apuntar al flujo de seguridad del instalador de Xiaomi, no necesariamente a un APK roto.
 - No mostrar fondos checkerboard en la app. Si un asset parece transparente, verificar que la transparencia sea real.
 - El proyecto tiene hardware objetivo modesto; priorizar UI ligera, menos animacion y composables claros.
