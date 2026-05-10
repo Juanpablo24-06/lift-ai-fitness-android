@@ -27,11 +27,11 @@ class EthosV1ContractsTest {
     @Test
     fun bottom_navigation_routes_keep_the_expected_order() {
         assertEquals(
-            listOf("today", "routines", "train", "progress", "profile"),
+            listOf("today", "train", "profile"),
             AppTab.entries.map { it.route },
         )
         assertEquals(
-            listOf("Hoy", "Rutinas", "Entrenar", "Progreso", "Perfil"),
+            listOf("Inicio", "Entrenar", "Perfil"),
             AppTab.entries.map { it.label },
         )
     }

@@ -58,22 +58,22 @@ app/src/main/java/com/example/app_de_ejercicios/
 
 1. `MainActivity` crea `EthosRepository`.
 2. `EthosTheme` recibe la preferencia de tema y elige esquema claro, oscuro o sistema.
-3. `EthosApp` configura `NavHost` con inicio en `AppTab.HOY.route`.
+3. `EthosApp` configura `NavHost` con inicio en `AppTab.HOY.route`, etiquetado como `Inicio`.
 4. Las pantallas reciben `state` y callbacks del repositorio.
-5. El bottom navigation aparece solo en rutas principales.
+5. El bottom navigation aparece solo en las tres rutas principales y permite swipe horizontal entre ellas.
 
 ## Rutas
 
 Tabs principales:
 
 - `today`
-- `routines`
 - `train`
-- `progress`
 - `profile`
 
 Subflujos:
 
+- `routines`
+- `progress`
 - `create_routine_step_1`
 - `create_routine_step_2`
 - `create_routine_step_3`
@@ -96,7 +96,7 @@ Operaciones principales:
 - guardar/eliminar medida corporal
 - guardar sesion finalizada
 
-`EthosRepository.activeRoutine` solo debe devolver rutinas activadas y vigentes para la fecha actual. Las rutinas pausadas, futuras o vencidas siguen guardadas y editables, pero no alimentan `Hoy` ni `Entrenar`.
+`EthosRepository.activeRoutine` solo debe devolver rutinas activadas y vigentes para la fecha actual. Las rutinas pausadas, futuras o vencidas siguen guardadas y editables, pero no alimentan `Inicio` ni `Entrenar`.
 
 El formato serializado vive en `EthosStateCodec`. Si se cambian modelos persistidos, revisar compatibilidad de decode/encode y agregar tests para campos nuevos. `isEnabled`, `startDate` y `endDate` deben mantener compatibilidad con estados antiguos.
 

@@ -10,6 +10,7 @@ import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -21,6 +22,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavOptionsBuilder
 import androidx.navigation.compose.NavHost
@@ -45,6 +47,7 @@ import com.example.app_de_ejercicios.ui.screens.today.TodayScreen
 import com.example.app_de_ejercicios.ui.screens.train.ActiveSessionScreen
 import com.example.app_de_ejercicios.ui.screens.train.TrainScreen
 import com.example.app_de_ejercicios.ui.theme.EthosTheme
+import kotlin.math.abs
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -66,7 +69,8 @@ fun EthosApp(repo: EthosRepository) {
     val navController = rememberNavController()
     val currentRoute = navController.currentBackStackEntryAsState().value?.destination?.route
         ?: AppTab.HOY.route
-    val mainRoutes = AppTab.entries.map { it.route }.toSet()
+    val mainTabRoutes = AppTab.entries.map { it.route }
+    val mainRoutes = mainTabRoutes.toSet()
     var selectedRoutineId by remember { mutableStateOf<String?>(null) }
 
     fun NavOptionsBuilder.clearToRoot() {
@@ -82,8 +86,20 @@ fun EthosApp(repo: EthosRepository) {
         navController.navigate(route) { clearToRoot() }
     }
 
+    fun navigateAdjacentTab(direction: Int) {
+        val index = mainTabRoutes.indexOf(currentRoute)
+        val nextRoute = mainTabRoutes.getOrNull(index + direction) ?: return
+        navigateMain(nextRoute)
+    }
+
     fun finishFlowToTab(route: String) {
         navController.navigate(route) { clearToRoot() }
+    }
+
+    fun backToTrain() {
+        if (!navController.popBackStack()) {
+            navigateMain(AppTab.ENTRENAR.route)
+        }
     }
 
     Box(
@@ -96,6 +112,25 @@ fun EthosApp(repo: EthosRepository) {
             startDestination = AppTab.HOY.route,
             modifier = Modifier
                 .fillMaxSize()
+                .then(
+                    if (currentRoute in mainRoutes) {
+                        Modifier.pointerInput(currentRoute) {
+                            var dragTotal = 0f
+                            detectHorizontalDragGestures(
+                                onDragStart = { dragTotal = 0f },
+                                onHorizontalDrag = { _, dragAmount -> dragTotal += dragAmount },
+                                onDragEnd = {
+                                    if (abs(dragTotal) > 140f) {
+                                        navigateAdjacentTab(if (dragTotal < 0f) 1 else -1)
+                                    }
+                                },
+                                onDragCancel = { dragTotal = 0f },
+                            )
+                        }
+                    } else {
+                        Modifier
+                    },
+                )
                 .statusBarsPadding(),
             enterTransition = { fadeIn(tween(120)) + scaleIn(tween(120), initialScale = 0.985f) },
             exitTransition = { fadeOut(tween(90)) + scaleOut(tween(90), targetScale = 1.015f) },
@@ -107,17 +142,14 @@ fun EthosApp(repo: EthosRepository) {
                     state = appState,
                     onCreateRoutine = { navController.navigate(AppRoute.CREAR_RUTINA_1) },
                     onOpenLibrary = { navController.navigate(AppRoute.BIBLIOTECA_EJERCICIOS) },
-                    onProgress = { navigateMain(AppTab.PROGRESO.route) },
+                    onAddMeasure = { navController.navigate(AppRoute.ADD_MEASURE) },
                     onStartWorkout = { navController.navigate(AppRoute.ACTIVE_SESSION) },
-                    onOpenRoutine = {
-                        selectedRoutineId = it
-                        navController.navigate(AppRoute.ROUTINE_DETAIL)
-                    },
                 )
             }
-            composable(AppTab.RUTINAS.route) {
+            composable(AppRoute.RUTINAS) {
                 RoutinesScreen(
                     state = appState,
+                    onBack = { backToTrain() },
                     onCreateRoutine = { navController.navigate(AppRoute.CREAR_RUTINA_1) },
                     onOpenRoutine = {
                         selectedRoutineId = it
@@ -129,12 +161,12 @@ fun EthosApp(repo: EthosRepository) {
             composable(AppTab.ENTRENAR.route) {
                 TrainScreen(
                     state = appState,
-                    onChooseRoutine = { navigateMain(AppTab.RUTINAS.route) },
+                    onChooseRoutine = { navController.navigate(AppRoute.RUTINAS) },
                     onCreateRoutine = { navController.navigate(AppRoute.CREAR_RUTINA_1) },
                     onStartWorkout = { navController.navigate(AppRoute.ACTIVE_SESSION) },
                 )
             }
-            composable(AppTab.PROGRESO.route) {
+            composable(AppRoute.PROGRESO) {
                 ProgressScreen(
                     state = appState,
                     onAddMeasure = { navController.navigate(AppRoute.ADD_MEASURE) },
@@ -166,7 +198,7 @@ fun EthosApp(repo: EthosRepository) {
                     onCreateExercise = { navController.navigate(AppRoute.CREAR_EJERCICIO) },
                     onSave = {
                         repo.saveRoutine(it)
-                        finishFlowToTab(AppTab.RUTINAS.route)
+                        finishFlowToTab(AppTab.ENTRENAR.route)
                     },
                 )
             }
@@ -215,7 +247,7 @@ fun EthosApp(repo: EthosRepository) {
                     onBack = { navController.popBackStack() },
                     onFinish = {
                         repo.saveSession(it)
-                        finishFlowToTab(AppTab.PROGRESO.route)
+                        finishFlowToTab(AppTab.HOY.route)
                     },
                 )
             }

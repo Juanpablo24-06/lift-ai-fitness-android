@@ -58,12 +58,13 @@ tmp/device_screens/
 - `stitch/ethos_breath/DESIGN.md` describe una direccion calmada, editorial y respirable; usarla como apoyo, no como clon literal.
 - En modo edge-to-edge, las pantallas principales deben respetar status bar desde el contenedor de navegacion y dejar `BottomNavClearance` suficiente; si no, la bottom nav pisa tarjetas y los headers quedan debajo de los iconos del sistema.
 - Para mantener claro/oscuro coherentes, no usar constantes oscuras como color directo de tarjetas principales; preferir helpers theme-aware como `ethosTintedSurface`, `ethosBlueSurface` y `ethosSoftSurface`.
-- En `Hoy`, la tarjeta principal muestra solo duracion como metadata visible; no volver a agregar `Casa` en esa pantalla.
-- En `Hoy`, no volver a agregar luces alrededor de la tarjeta principal: terminan compitiendo con el CTA y se perciben decorativas.
-- Las rutinas pausadas/desactivadas siguen existiendo, pero `activeRoutine` debe ignorarlas para `Hoy` y `Entrenar`.
+- En `Inicio`, el bloque principal muestra solo duracion como metadata visible; no volver a agregar `Casa` en esa pantalla.
+- En `Inicio`, no volver a agregar luces alrededor del bloque principal: terminan compitiendo con el CTA y se perciben decorativas.
+- Las rutinas pausadas/desactivadas siguen existiendo, pero `activeRoutine` debe ignorarlas para `Inicio` y `Entrenar`.
 - Las rutinas con fecha futura o ya vencida tambien deben quedar fuera de `activeRoutine`; siguen visibles y editables en `Rutinas`.
 - En la semana de rutina, `Recuperación` reemplaza a `Descanso/Libre`: es descanso planificado y no cuenta como fallo.
-- La tarjeta `Semana activa` de `Hoy` debe calcular sesiones de la rutina activa dentro de la semana actual, no contar sesiones globales ni asumir progreso por posicion.
+- La tarjeta `Semana` de `Inicio` debe calcular plan y sesiones de todas las rutinas activas/vigentes de la semana actual; usar 7 barras, no circulos inferiores.
+- La navegacion principal actual tiene 3 tabs (`Inicio`, `Entrenar`, `Perfil`); `Rutinas` es ruta interna desde `Entrenar` y `Progreso` se integra como tarjetas al final de `Inicio`.
 - Si al tocar una tarjeta aparece un rectangulo transparente grande que cubre la superficie, revisar usos de `clickable`/`Surface(onClick)` y cambiar superficies custom a `noRippleClickable`.
 - La bottom navigation debe respetar gestos Android y no pisar contenido; mantener clearance suficiente abajo y evitar que tarjetas queden seleccionables visualmente detras del nav.
 - No usar `Modifier.animateItemPlacement()` en `LazyColumn` hasta alinear Compose compile/runtime: en telefono produjo `NoSuchMethodError` al abrir `Rutinas`. Preferir listas sin esa API o migrar toda la pila Compose antes de reactivar animacion de reorden.

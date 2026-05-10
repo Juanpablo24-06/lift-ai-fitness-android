@@ -19,6 +19,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.ArrowForward
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.CalendarMonth
@@ -64,6 +65,7 @@ import java.time.LocalDate
 @Composable
 fun RoutinesScreen(
     state: EthosAppState,
+    onBack: () -> Unit,
     onCreateRoutine: () -> Unit,
     onOpenRoutine: (String) -> Unit,
     onToggleRoutine: (String, Boolean) -> Unit,
@@ -80,7 +82,7 @@ fun RoutinesScreen(
         contentPadding = PaddingValues(start = 20.dp, top = 18.dp, end = 20.dp, bottom = BottomNavClearance),
         verticalArrangement = Arrangement.spacedBy(18.dp),
     ) {
-        item { RoutinesHeader() }
+        item { RoutinesHeader(onBack = onBack) }
         if (state.routines.isEmpty()) {
             item { WeeklyOrbit(onCreateRoutine = onCreateRoutine) }
             item { WeekConfigSummary() }
@@ -105,10 +107,22 @@ fun RoutinesScreen(
 }
 
 @Composable
-private fun RoutinesHeader() {
-    Column(modifier = Modifier.fillMaxWidth()) {
-        Text("Rutinas", style = MaterialTheme.typography.displayMedium, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold)
-        Text("Gestiona tus planes de entrenamiento.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+private fun RoutinesHeader(onBack: () -> Unit) {
+    Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Surface(
+            modifier = Modifier.size(46.dp).noRippleClickable(onClick = onBack),
+            shape = CircleShape,
+            color = MaterialTheme.colorScheme.surfaceContainerHighest,
+            shadowElevation = 0.dp,
+        ) {
+            Box(contentAlignment = Alignment.Center) {
+                Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Volver", tint = MaterialTheme.colorScheme.onSurface, modifier = Modifier.size(24.dp))
+            }
+        }
+        Column(modifier = Modifier.padding(start = 14.dp)) {
+            Text("Rutinas", style = MaterialTheme.typography.displayMedium, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold)
+            Text("Gestiona tus planes de entrenamiento.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
     }
 }
 

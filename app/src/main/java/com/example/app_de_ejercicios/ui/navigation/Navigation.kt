@@ -19,16 +19,12 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.CalendarMonth
 import androidx.compose.material.icons.outlined.FitnessCenter
 import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material.icons.outlined.Person
-import androidx.compose.material.icons.automirrored.outlined.TrendingUp
-import androidx.compose.material.icons.rounded.CalendarMonth
 import androidx.compose.material.icons.rounded.FitnessCenter
 import androidx.compose.material.icons.rounded.Home
 import androidx.compose.material.icons.rounded.Person
-import androidx.compose.material.icons.automirrored.rounded.TrendingUp
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -44,6 +40,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.app_de_ejercicios.ui.theme.BottomNavShape
 
 // ── Destinations ─────────────────────────────────────────────────────────
 
@@ -53,15 +50,15 @@ enum class AppTab(
     val outlinedIcon: ImageVector,
     val filledIcon: ImageVector,
 ) {
-    HOY("today", "Hoy", Icons.Outlined.Home, Icons.Rounded.Home),
-    RUTINAS("routines", "Rutinas", Icons.Outlined.CalendarMonth, Icons.Rounded.CalendarMonth),
+    HOY("today", "Inicio", Icons.Outlined.Home, Icons.Rounded.Home),
     ENTRENAR("train", "Entrenar", Icons.Outlined.FitnessCenter, Icons.Rounded.FitnessCenter),
-    PROGRESO("progress", "Progreso", Icons.AutoMirrored.Outlined.TrendingUp, Icons.AutoMirrored.Rounded.TrendingUp),
     PERFIL("profile", "Perfil", Icons.Outlined.Person, Icons.Rounded.Person),
 }
 
 object AppRoute {
     const val ONBOARDING = "onboarding"
+    const val RUTINAS = "routines"
+    const val PROGRESO = "progress"
     const val CREAR_RUTINA_1 = "create_routine_step_1"
     const val CREAR_RUTINA_2 = "create_routine_step_2"
     const val CREAR_RUTINA_3 = "create_routine_step_3"
@@ -86,6 +83,7 @@ fun BottomNavBar(
     Box(
         modifier = modifier
             .fillMaxWidth()
+            .clip(BottomNavShape)
             .background(MaterialTheme.colorScheme.background),
     ) {
         Box(

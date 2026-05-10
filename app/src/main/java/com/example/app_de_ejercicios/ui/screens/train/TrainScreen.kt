@@ -73,8 +73,10 @@ import com.example.app_de_ejercicios.ui.theme.EthosAccentGreen
 import com.example.app_de_ejercicios.ui.theme.EthosAccentOrange
 import com.example.app_de_ejercicios.ui.theme.EthosAccentViolet
 import com.example.app_de_ejercicios.ui.theme.ethosBlueSurface
+import com.example.app_de_ejercicios.ui.theme.ethosSoftSurface
 import com.example.app_de_ejercicios.ui.theme.ethosTintedSurface
 import kotlinx.coroutines.delay
+import java.time.LocalDate
 
 @Composable
 fun TrainScreen(state: EthosAppState, onChooseRoutine: () -> Unit, onCreateRoutine: () -> Unit, onStartWorkout: () -> Unit) {
@@ -97,7 +99,7 @@ fun TrainScreen(state: EthosAppState, onChooseRoutine: () -> Unit, onCreateRouti
                 UtilityTiles()
             }
             item {
-                ChooseRoutineCard(onChooseRoutine = onChooseRoutine, onCreateRoutine = onCreateRoutine)
+                RoutinesManagerCard(state = state, onChooseRoutine = onChooseRoutine, onCreateRoutine = onCreateRoutine)
             }
         } else {
             item {
@@ -113,6 +115,9 @@ fun TrainScreen(state: EthosAppState, onChooseRoutine: () -> Unit, onCreateRouti
                     EthosPrimaryButton("Comenzar entrenamiento", onClick = onStartWorkout)
                     EthosSecondaryButton("Elegir otra rutina", onClick = onChooseRoutine)
                 }
+            }
+            item {
+                RoutinesManagerCard(state = state, onChooseRoutine = onChooseRoutine, onCreateRoutine = onCreateRoutine)
             }
         }
         item {
@@ -185,15 +190,22 @@ private fun UtilityTile(icon: androidx.compose.ui.graphics.vector.ImageVector, t
 }
 
 @Composable
-private fun ChooseRoutineCard(onChooseRoutine: () -> Unit, onCreateRoutine: () -> Unit) {
-    Surface(modifier = Modifier.fillMaxWidth().noRippleClickable(onClick = onChooseRoutine), shape = MaterialTheme.shapes.extraLarge, color = MaterialTheme.colorScheme.surfaceContainerLow, shadowElevation = 0.dp) {
+private fun RoutinesManagerCard(state: EthosAppState, onChooseRoutine: () -> Unit, onCreateRoutine: () -> Unit) {
+    val today = LocalDate.now()
+    val activeCount = state.routines.count { it.isActiveOn(today) }
+    val totalCount = state.routines.size
+    Surface(modifier = Modifier.fillMaxWidth().noRippleClickable(onClick = onChooseRoutine), shape = MaterialTheme.shapes.extraLarge, color = ethosSoftSurface(), shadowElevation = 0.dp) {
         Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.size(54.dp).clip(CircleShape).background(ethosTintedSurface(EthosAccentGreen, darkAlpha = 0.12f)), contentAlignment = Alignment.Center) {
                 Icon(Icons.Rounded.CalendarMonth, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
             }
             Column(Modifier.weight(1f).padding(start = 14.dp)) {
-                Text("Elegir rutina", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold)
-                Text("Crea una rutina para verla aquí.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text("Rutinas", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold)
+                Text(
+                    if (totalCount == 0) "Crea tu primer plan de entrenamiento." else "$activeCount activas · $totalCount guardadas",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
             }
             Icon(Icons.Rounded.Add, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.noRippleClickable(onClick = onCreateRoutine))
         }

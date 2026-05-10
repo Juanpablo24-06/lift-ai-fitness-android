@@ -23,11 +23,12 @@ Ethos es una app Android local-first para crear rutinas, organizar entrenamiento
 
 ## Reglas De Producto
 
-- La app abre directo en `Hoy`.
+- La app abre directo en `Inicio`.
 - No agregar login, backend, networking ni cuentas salvo pedido explicito.
-- La navegacion principal tiene cinco tabs: `Hoy`, `Rutinas`, `Entrenar`, `Progreso`, `Perfil`.
-- Las rutinas pueden activarse o pausarse sin borrarse; `Hoy` y `Entrenar` solo deben usar rutinas activadas.
-- `Hoy` y `Entrenar` solo deben usar rutinas activadas y vigentes para la fecha actual; las rutinas futuras o vencidas quedan gestionables en `Rutinas`.
+- La navegacion principal tiene tres tabs: `Inicio`, `Entrenar`, `Perfil`.
+- `Rutinas` vive como gestor interno dentro de `Entrenar`; `Progreso` vive como resumen al final de `Inicio`.
+- Las rutinas pueden activarse o pausarse sin borrarse; `Inicio` y `Entrenar` solo deben usar rutinas activadas.
+- `Inicio` y `Entrenar` solo deben usar rutinas activadas y vigentes para la fecha actual; las rutinas futuras o vencidas quedan gestionables en `Rutinas`.
 - La semana de rutina usa `Entreno` y `Recuperación`; no reintroducir `Libre`.
 - El texto visible de UI debe estar en espanol.
 - Priorizar experiencia real en telefono fisico y hardware modesto.

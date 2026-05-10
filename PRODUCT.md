@@ -8,7 +8,7 @@ No es una red social, no es una plataforma con login, no es un dashboard de rend
 
 ## Direccion Actual
 
-- La app abre en `Hoy`.
+- La app abre en `Inicio`.
 - No hay login.
 - Prioridad actual: fidelidad visual, estructura de pantallas, componentes reutilizables y arquitectura mantenible.
 - La persistencia local ya cubre perfil, rutinas, ejercicios personalizados, medidas y sesiones.
@@ -19,50 +19,51 @@ No es una red social, no es una plataforma con login, no es un dashboard de rend
 
 La bottom navigation contiene exactamente:
 
-1. `Hoy`
-2. `Rutinas`
-3. `Entrenar`
-4. `Progreso`
-5. `Perfil`
+1. `Inicio`
+2. `Entrenar`
+3. `Perfil`
 
-`Entrenar` debe sentirse como accion central o destacada cuando el diseno lo permita.
+`Rutinas` vive dentro de `Entrenar` como gestor completo de planes. `Progreso` vive al final de `Inicio` como tarjetas de resumen.
 
 ## Pantallas Principales
 
-### Hoy
+### Inicio
 
 Estado sin rutina:
 
 - saludo
 - fecha discreta
-- tarjeta principal de decision rapida
+- bloque principal de decision rapida, libre sobre el fondo de la pantalla
 - duracion si hay una rutina activa disponible; no mostrar `Casa`
 - CTA principal para crear rutina, elegir una rutina activa o empezar segun contexto
-- resumen semanal ligero
+- resumen semanal ligero basado en rutinas activas de la semana
 - proximo paso como vista previa parcial
+- tarjetas compactas de progreso al final
 
 Estado con rutina:
 
 - saludo
 - fecha discreta
-- tarjeta de sesion de hoy
+- bloque de sesion de hoy
 - titulo de rutina
 - duracion en capsula; no mostrar ubicacion/casa
 - CTA para empezar entrenamiento
 - ilustracion integrada de entrenamiento si existe asset real
-- resumen semanal ligero
-- proximo paso parcial, sin convertir `Hoy` en pantalla de sesion
+- resumen semanal ligero basado en rutinas activas de la semana
+- proximo paso parcial, sin convertir `Inicio` en pantalla de sesion
+- tarjetas compactas de progreso al final
 
 Reglas especificas:
 
-- `Hoy` responde "que hago ahora".
+- `Inicio` responde "que hago ahora".
 - Solo usa rutinas activadas. Las rutinas pausadas no deben aparecer como recomendacion del dia.
-- No mostrar avatar/perfil en el header de `Hoy`.
+- No mostrar avatar/perfil en el header de `Inicio`.
 - No mostrar campanas, notificaciones remotas ni elementos sociales falsos.
 - No listar toda la rutina, historiales ni metricas densas.
-- Si el usuario toca la tarjeta principal y hay rutina activa, se abre el detalle de esa rutina; el CTA `Empezar` sigue iniciando la sesion.
-- La tarjeta principal no debe usar luces de borde ni efectos decorativos alrededor; el foco debe estar en la rutina, la duracion y el CTA.
-- La entrada animada de modulos debe sentirse premium y ligera; no repetir la animacion completa cada vez que el usuario vuelve a `Hoy` dentro de la misma sesion.
+- Tocar el bloque principal no abre detalle por ahora; el CTA `Empezar` inicia la sesion.
+- El bloque principal no debe usar luces de borde ni efectos decorativos alrededor; el foco debe estar en la rutina, la duracion y el CTA.
+- La entrada animada de modulos debe sentirse premium y ligera; no repetir la animacion completa cada vez que el usuario vuelve a `Inicio` dentro de la misma sesion.
+- La semana muestra 7 barras, sin circulos inferiores ni chip de estado. Las barras representan completado, planificado pendiente, perdido o recuperacion/no plan.
 
 ### Rutinas
 
@@ -98,6 +99,7 @@ Estado sin entrenamiento activo:
 - ilustracion relacionada con empezar entrenamiento
 - CTA para elegir rutina
 - accion secundaria para crear rutina
+- acceso claro al gestor completo de `Rutinas`
 - historial reciente si existe
 
 Sesion activa:
@@ -105,9 +107,9 @@ Sesion activa:
 - rutina activa
 - lista de ejercicios
 - progreso de ejercicios completados
-- finalizar sesion guarda `WorkoutSession` y envia a `Progreso`
+- finalizar sesion guarda `WorkoutSession` y vuelve a `Inicio`, donde el progreso se ve al final
 
-### Progreso
+### Progreso En Inicio
 
 Estado vacio:
 
@@ -198,7 +200,7 @@ Perfil local y ajustes:
 
 ## Direccion Visual
 
-La direccion anterior calida/sage como base principal queda reemplazada por una base oscura, tactil y premium inspirada en la nueva referencia de `Hoy`.
+La direccion anterior calida/sage como base principal queda reemplazada por una base oscura, tactil y premium inspirada en la nueva referencia de `Inicio`.
 
 La direccion actual:
 
@@ -225,9 +227,9 @@ Personalidad:
 - premium simple
 - companero personal de entrenamiento
 
-### Hoy Como Referencia
+### Inicio Como Referencia
 
-`Hoy` debe responder "que hago ahora". No debe absorber responsabilidades de `Rutinas`, `Entrenar` o `Progreso`.
+`Inicio` debe responder "que hago ahora". Puede mostrar resumen real de entrenamiento y progreso, pero no debe convertirse en editor de rutinas ni pantalla de sesion activa.
 
 Debe priorizar:
 
@@ -235,11 +237,12 @@ Debe priorizar:
 - tarjeta principal de sesion con CTA claro
 - resumen semanal ligero
 - proximo paso como vista previa parcial
+- progreso compacto al final
 - bottom navigation integrada al fondo, sin divisor fuerte
 
 ### Rutinas Como Gestor De Planes
 
-`Rutinas` debe sentirse como el lugar para administrar planes, no como otro calendario. La lista usa el mismo lenguaje de `Hoy`, pero con menos hero y mas densidad util.
+`Rutinas` debe sentirse como el lugar para administrar planes, no como otro calendario. La lista usa el mismo lenguaje de `Inicio`, pero con menos hero y mas densidad util. Ya no es tab principal; se abre desde `Entrenar`.
 
 Debe priorizar:
 
@@ -270,15 +273,15 @@ Reutilizar patrones en `ui/components` cuando aparezcan mas de una vez:
 
 ## Criterios De Aceptacion
 
-- La app abre directo en `Hoy`.
+- La app abre directo en `Inicio`.
 - No hay login.
-- La navegacion principal funciona entre las cinco tabs.
+- La navegacion principal funciona entre las tres tabs y permite swipe horizontal entre `Inicio`, `Entrenar` y `Perfil`.
 - La UI soporta modo claro y oscuro. El claro sigue la direccion warm/sage; el oscuro debe sentirse igual de calmado, natural y legible.
 - Los textos visibles estan en espanol.
 - Empty states se sienten intencionales, no abandonados.
 - Crear rutina, crear ejercicio, biblioteca, progreso y sesion activa son flujos reales.
 - `Rutinas` permite activar o pausar rutinas sin borrarlas.
-- `Hoy` y `Entrenar` ignoran rutinas pausadas al elegir la rutina activa.
+- `Inicio` y `Entrenar` ignoran rutinas pausadas al elegir la rutina activa.
 - Las ilustraciones se integran sin fondos checkerboard.
 - No se usan screenshots como UI.
 - Los clics en tarjetas custom no muestran rectangulos/ripples grandes que cubran la superficie visual.

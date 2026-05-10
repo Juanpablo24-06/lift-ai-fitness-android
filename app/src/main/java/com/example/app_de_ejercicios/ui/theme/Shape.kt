@@ -16,5 +16,5 @@ val AppShapes = Shapes(
 val CardShape = RoundedCornerShape(34.dp)
 val ChipShape = RoundedCornerShape(50)
 val ButtonShape = RoundedCornerShape(50)
-val BottomNavShape = RoundedCornerShape(0.dp)
+val BottomNavShape = RoundedCornerShape(topStart = 34.dp, topEnd = 34.dp)
 val BottomNavClearance = 220.dp

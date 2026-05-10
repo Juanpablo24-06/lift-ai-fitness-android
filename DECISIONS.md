@@ -10,7 +10,7 @@ Motivo: `AGENTS.md` estaba cumpliendo demasiadas funciones a la vez. Ahora queda
 
 ## 2026-05-09 - Base Visual Oscura Y Tactil
 
-Decision: la nueva referencia de `Hoy` en modo oscuro pasa a ser la base visual principal de Ethos.
+Decision: la nueva referencia de `Inicio` en modo oscuro pasa a ser la base visual principal de Ethos.
 
 Motivo: el producto debe sentirse como una app Android premium de entrenamiento personal: oscura, fisica, saludable, energetica pero calmada. El modo claro sigue soportado, pero debe traducir el mismo sistema de tarjetas grandes, capsulas, acentos controlados y jerarquia limpia.
 
@@ -18,7 +18,7 @@ Regla practica: usar fondo `#000000`, superficies carbon `#15161A`/`#18191D`/`#2
 
 ## Producto Local-First Sin Login
 
-Decision: Ethos abre directamente en `Hoy` y no tiene login.
+Decision: Ethos abre directamente en `Inicio` y no tiene login.
 
 Motivo: la app busca uso personal y rapido. Agregar autenticacion o backend ahora aumentaria complejidad sin aportar al objetivo actual.
 
@@ -48,7 +48,7 @@ Motivo: suficiente para perfil, rutinas, ejercicios, medidas y sesiones locales.
 
 ## Rutinas Activables Y Pausables
 
-Decision: cada `SavedRoutine` tiene estado `isEnabled`. `Hoy` y `Entrenar` solo deben tomar rutinas activadas como rutina activa/recomendada.
+Decision: cada `SavedRoutine` tiene estado `isEnabled`. `Inicio` y `Entrenar` solo deben tomar rutinas activadas como rutina activa/recomendada.
 
 Motivo: el usuario puede crear muchas rutinas sin que todas compitan por la sesion del dia. Desactivar una rutina debe pausarla sin borrarla; borrar sigue perteneciendo al detalle de rutina.
 
@@ -62,7 +62,13 @@ Motivo: `Libre` no tenia una responsabilidad clara frente a `Descanso`. `Recuper
 
 Decision: una rutina puede tener `startDate` y/o `endDate`, pero ambas fechas son opcionales. Si no hay fechas, la rutina activada queda disponible desde hoy y sin vencimiento.
 
-Motivo: el usuario puede preparar bloques de entrenamiento por ciclos sin que todas las rutinas activadas compitan inmediatamente en `Hoy`. La programacion debe ordenar la recomendacion activa, no bloquear la creacion de rutinas.
+Motivo: el usuario puede preparar bloques de entrenamiento por ciclos sin que todas las rutinas activadas compitan inmediatamente en `Inicio`. La programacion debe ordenar la recomendacion activa, no bloquear la creacion de rutinas.
+
+## 2026-05-10 - Navegacion Principal De Tres Tabs
+
+Decision: la bottom navigation principal queda reducida a `Inicio`, `Entrenar` y `Perfil`.
+
+Motivo: `Inicio` debe concentrar el resumen diario y progreso ligero, mientras `Entrenar` concentra accion y gestion de rutinas. `Rutinas` sigue existiendo como gestor interno dentro de `Entrenar`; `Progreso` se integra como tarjetas al final de `Inicio`. El usuario puede moverse entre tabs principales con swipe horizontal.
 
 ## Interacciones Custom Sin Ripple Rectangular
 
