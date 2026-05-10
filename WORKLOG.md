@@ -10,6 +10,12 @@ Build debug:
 JAVA_HOME=/opt/android-studio/jbr PATH=/opt/android-studio/jbr/bin:$PATH ./gradlew :app:assembleDebug --no-daemon
 ```
 
+Tests unitarios + build debug:
+
+```bash
+JAVA_HOME=/opt/android-studio/jbr ./gradlew :app:testDebugUnitTest :app:assembleDebug --no-daemon
+```
+
 APK generado:
 
 ```text
@@ -52,6 +58,13 @@ tmp/device_screens/
 - `stitch/ethos_breath/DESIGN.md` describe una direccion calmada, editorial y respirable; usarla como apoyo, no como clon literal.
 - En modo edge-to-edge, las pantallas principales deben respetar status bar desde el contenedor de navegacion y dejar `BottomNavClearance` suficiente; si no, la bottom nav pisa tarjetas y los headers quedan debajo de los iconos del sistema.
 - Para mantener claro/oscuro coherentes, no usar constantes oscuras como color directo de tarjetas principales; preferir helpers theme-aware como `ethosTintedSurface`, `ethosBlueSurface` y `ethosSoftSurface`.
+- En `Hoy`, la tarjeta principal muestra solo duracion como metadata visible; no volver a agregar `Casa` en esa pantalla.
+- Las rutinas pausadas/desactivadas siguen existiendo, pero `activeRoutine` debe ignorarlas para `Hoy` y `Entrenar`.
+- Las rutinas con fecha futura o ya vencida tambien deben quedar fuera de `activeRoutine`; siguen visibles y editables en `Rutinas`.
+- En la semana de rutina, `Recuperación` reemplaza a `Descanso/Libre`: es descanso planificado y no cuenta como fallo.
+- La tarjeta `Semana activa` de `Hoy` debe calcular sesiones de la rutina activa dentro de la semana actual, no contar sesiones globales ni asumir progreso por posicion.
+- Si al tocar una tarjeta aparece un rectangulo transparente grande que cubre la superficie, revisar usos de `clickable`/`Surface(onClick)` y cambiar superficies custom a `noRippleClickable`.
+- La bottom navigation debe respetar gestos Android y no pisar contenido; mantener clearance suficiente abajo y evitar que tarjetas queden seleccionables visualmente detras del nav.
 - Evitar respuestas genericas para instalacion en Xiaomi/HyperOS. Si aparece `INSTALL_FAILED_USER_RESTRICTED` o `reason (-15)`, suele apuntar al flujo de seguridad del instalador de Xiaomi, no necesariamente a un APK roto.
 - No mostrar fondos checkerboard en la app. Si un asset parece transparente, verificar que la transparencia sea real.
 - El proyecto tiene hardware objetivo modesto; priorizar UI ligera, menos animacion y composables claros.

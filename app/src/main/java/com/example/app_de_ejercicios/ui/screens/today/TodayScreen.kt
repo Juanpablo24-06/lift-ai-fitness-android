@@ -14,7 +14,6 @@ import androidx.compose.animation.slideInVertically
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -37,7 +36,6 @@ import androidx.compose.material.icons.rounded.AccessTime
 import androidx.compose.material.icons.rounded.CalendarToday
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.FitnessCenter
-import androidx.compose.material.icons.rounded.Home
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -71,6 +69,7 @@ import com.example.app_de_ejercicios.data.EthosRepository
 import com.example.app_de_ejercicios.data.SavedExercise
 import com.example.app_de_ejercicios.data.SavedRoutine
 import com.example.app_de_ejercicios.ui.components.ethosIllustrationRes
+import com.example.app_de_ejercicios.ui.components.noRippleClickable
 import com.example.app_de_ejercicios.ui.theme.BottomNavClearance
 import com.example.app_de_ejercicios.ui.theme.EthosAccentBlue
 import com.example.app_de_ejercicios.ui.theme.EthosAccentGreen
@@ -84,7 +83,6 @@ import java.time.format.DateTimeFormatter
 import java.util.Locale
 import kotlin.math.PI
 import kotlin.math.cos
-import kotlin.math.min
 import kotlin.math.sin
 
 private var hasPlayedTodayEntrance = false
@@ -93,11 +91,10 @@ private var hasPlayedTodayEntrance = false
 fun TodayScreen(
     state: EthosAppState,
     onCreateRoutine: () -> Unit,
-    onCreateExercise: () -> Unit,
     onOpenLibrary: () -> Unit,
     onProgress: () -> Unit,
-    onProfile: () -> Unit,
     onStartWorkout: () -> Unit,
+    onOpenRoutine: (String) -> Unit,
 ) {
     val shouldAnimateEntrance = remember { !hasPlayedTodayEntrance }
     var contentVisible by remember { mutableStateOf(!shouldAnimateEntrance) }
@@ -113,7 +110,7 @@ fun TodayScreen(
     val completedToday = routine != null && state.sessions.any { session ->
         session.routineId == routine.id && session.date == EthosRepository.todayIso()
     }
-    val completedThisWeek = min(state.sessions.map { it.date }.distinct().size, routine?.daysPerWeek ?: 0)
+    val completedWeekDays = completedWeekDays(state, routine)
     val nextExercise = routine?.exercises
         ?.firstOrNull()
         ?.let { item -> exercises.firstOrNull { it.id == item.exerciseId } }
@@ -135,6 +132,7 @@ fun TodayScreen(
                 TodaySessionCard(
                     routine = routine,
                     completedToday = completedToday,
+                    onCardClick = routine?.let { { onOpenRoutine(it.id) } },
                     onPrimaryAction = when {
                         routine == null -> onCreateRoutine
                         completedToday -> onProgress
@@ -146,8 +144,7 @@ fun TodayScreen(
         item {
             EntranceItem(visible = contentVisible, delayMillis = if (shouldAnimateEntrance) 140 else 0, animate = shouldAnimateEntrance) {
                 ActiveWeekCard(
-                    daysPerWeek = routine?.daysPerWeek ?: 5,
-                    completedDays = completedThisWeek,
+                    completedWeekDays = completedWeekDays,
                     trainingDays = routine?.trainingDays ?: setOf(1, 2, 3, 5, 6),
                 )
             }
@@ -226,17 +223,19 @@ private fun TodayHeader(name: String) {
 private fun TodaySessionCard(
     routine: SavedRoutine?,
     completedToday: Boolean,
+    onCardClick: (() -> Unit)?,
     onPrimaryAction: () -> Unit,
 ) {
     val title = routine?.name ?: "Cuerpo completo"
     val label = if (routine == null) "Sesión sugerida" else if (completedToday) "Sesión completada" else "Sesión de hoy"
     val buttonText = if (routine == null) "Crear rutina" else if (completedToday) "Revisar" else "Empezar"
     val duration = routine?.durationMinutes?.let { "$it min" } ?: "38 min"
-    val place = "Casa"
 
     Box(modifier = Modifier.fillMaxWidth()) {
         Surface(
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier
+                .fillMaxWidth()
+                .then(if (onCardClick != null) Modifier.noRippleClickable(onClick = onCardClick) else Modifier),
             shape = MaterialTheme.shapes.extraLarge,
             color = ethosBlueSurface(),
             shadowElevation = 0.dp,
@@ -288,17 +287,15 @@ private fun TodaySessionCard(
                     modifier = Modifier
                         .align(Alignment.BottomStart)
                         .offset(y = (-70).dp),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
                     InfoPill(duration, Icons.Rounded.AccessTime, EthosAccentBlue)
-                    InfoPill(place, Icons.Rounded.Home, EthosAccentGreen)
                 }
                 Surface(
                     modifier = Modifier
                         .align(Alignment.BottomStart)
                         .width(156.dp)
                         .height(52.dp)
-                        .clickable(onClick = onPrimaryAction),
+                        .noRippleClickable(onClick = onPrimaryAction),
                     shape = CircleShape,
                     color = MaterialTheme.colorScheme.primary,
                     shadowElevation = 0.dp,
@@ -326,28 +323,28 @@ private fun AnimatedSessionBorder(modifier: Modifier = Modifier) {
         initialValue = 0f,
         targetValue = 360f,
         animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 11200, easing = LinearEasing),
+            animation = tween(durationMillis = 18000, easing = LinearEasing),
             repeatMode = RepeatMode.Restart,
         ),
         label = "sessionBorderDegrees",
     )
     Canvas(modifier = modifier) {
-        val stroke = 2.2.dp.toPx()
-        val inset = stroke * 0.75f
+        val stroke = 2.dp.toPx()
+        val inset = stroke * 0.8f
         val radius = 34.dp.toPx() - inset
         val progress = degrees / 360f
-        val trail = 26
-        val step = 0.0042f
+        val trail = 34
+        val step = 0.0032f
 
         listOf(progress, progress + 0.5f).forEach { lightProgress ->
             repeat(trail) { index ->
                 val start = lightProgress - index * step
-                val end = start - step * 1.45f
+                val end = start - step * 1.35f
                 val p1 = pointOnRoundedRect(start, size.width, size.height, radius, inset)
                 val p2 = pointOnRoundedRect(end, size.width, size.height, radius, inset)
                 val alpha = (1f - index / trail.toFloat()).coerceIn(0f, 1f)
                 drawLine(
-                    color = EthosAccentGreen.copy(alpha = 0.3f * alpha),
+                    color = EthosAccentGreen.copy(alpha = 0.22f * alpha),
                     start = p1,
                     end = p2,
                     strokeWidth = stroke,
@@ -393,25 +390,15 @@ private fun pointOnRoundedRect(progress: Float, width: Float, height: Float, rad
 }
 
 @Composable
-private fun ActiveWeekCard(daysPerWeek: Int, completedDays: Int, trainingDays: Set<Int>) {
-    val target = daysPerWeek.coerceIn(1, 7)
-    val completed = completedDays.coerceIn(0, target)
+private fun ActiveWeekCard(completedWeekDays: Set<Int>, trainingDays: Set<Int>) {
+    val target = trainingDays.size.coerceIn(1, 7)
+    val completed = completedWeekDays.count { it in trainingDays }.coerceAtMost(target)
     val rhythm = when {
         completed >= target -> "Completa"
         completed >= 3 -> "Buen ritmo"
         completed > 0 -> "En marcha"
         else -> "Lista"
     }
-    val segmentColors = listOf(
-        EthosAccentGreen,
-        EthosAccentGreen,
-        EthosAccentGreen,
-        EthosAccentOrange,
-        EthosAccentViolet,
-        MaterialTheme.colorScheme.surfaceContainerHighest,
-        MaterialTheme.colorScheme.surfaceContainerHighest,
-    )
-
     Surface(
         modifier = Modifier.fillMaxWidth(),
         shape = MaterialTheme.shapes.extraLarge,
@@ -438,8 +425,13 @@ private fun ActiveWeekCard(daysPerWeek: Int, completedDays: Int, trainingDays: S
                 }
             }
             Row(horizontalArrangement = Arrangement.spacedBy(5.dp), modifier = Modifier.fillMaxWidth()) {
-                repeat(6) { index ->
-                    val color = if (index < completed || index + 1 in trainingDays) segmentColors[index] else MaterialTheme.colorScheme.surfaceContainerHighest
+                repeat(7) { index ->
+                    val dayNumber = index + 1
+                    val color = when {
+                        dayNumber in completedWeekDays -> EthosAccentGreen
+                        dayNumber in trainingDays -> EthosAccentGreen.copy(alpha = 0.42f)
+                        else -> EthosAccentViolet.copy(alpha = 0.5f)
+                    }
                     Box(
                         modifier = Modifier
                             .weight(1f)
@@ -452,12 +444,18 @@ private fun ActiveWeekCard(daysPerWeek: Int, completedDays: Int, trainingDays: S
             Row(horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
                 listOf("L", "M", "M", "J", "V", "S", "D").forEachIndexed { index, label ->
                     val dayNumber = index + 1
-                    val done = dayNumber <= completed
+                    val done = dayNumber in completedWeekDays
                     val planned = dayNumber in trainingDays
+                    val recovery = !planned
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
                         Text(label, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         Spacer(Modifier.height(10.dp))
-                        DayDot(done = done, planned = planned, accent = segmentColors.getOrElse(index) { EthosAccentGreen })
+                        DayDot(
+                            done = done,
+                            planned = planned,
+                            recovery = recovery,
+                            accent = if (planned) EthosAccentGreen else EthosAccentViolet,
+                        )
                     }
                 }
             }
@@ -465,12 +463,26 @@ private fun ActiveWeekCard(daysPerWeek: Int, completedDays: Int, trainingDays: S
     }
 }
 
+private fun completedWeekDays(state: EthosAppState, routine: SavedRoutine?): Set<Int> {
+    if (routine == null) return emptySet()
+    val today = LocalDate.now()
+    val monday = today.minusDays((today.dayOfWeek.value - 1).toLong())
+    val sunday = monday.plusDays(6)
+    return state.sessions
+        .asSequence()
+        .filter { it.routineId == routine.id }
+        .mapNotNull { runCatching { LocalDate.parse(it.date) }.getOrNull() }
+        .filter { !it.isBefore(monday) && !it.isAfter(sunday) }
+        .map { it.dayOfWeek.value }
+        .toSet()
+}
+
 @Composable
 private fun NextStepCard(exercise: SavedExercise?, onClick: () -> Unit) {
     Surface(
         modifier = Modifier
             .fillMaxWidth()
-            .clickable(onClick = onClick),
+            .noRippleClickable(onClick = onClick),
         shape = MaterialTheme.shapes.extraLarge,
         color = ethosSoftSurface(),
         shadowElevation = 0.dp,
@@ -539,9 +551,10 @@ private fun InfoPill(text: String, icon: ImageVector, accent: Color) {
 }
 
 @Composable
-private fun DayDot(done: Boolean, planned: Boolean, accent: Color) {
+private fun DayDot(done: Boolean, planned: Boolean, recovery: Boolean, accent: Color) {
     val color = when {
         done -> accent
+        recovery -> accent.copy(alpha = 0.55f)
         planned -> Color.Transparent
         else -> MaterialTheme.colorScheme.surfaceContainerHighest
     }

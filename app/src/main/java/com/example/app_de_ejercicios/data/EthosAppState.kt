@@ -54,6 +54,7 @@ data class SavedRoutine(
     val suggestedTime: String,
     val exercises: List<RoutineExercise>,
     val restSeconds: Int,
+    val isEnabled: Boolean = true,
 ) {
     val exerciseIds: List<String> get() = exercises.map { it.exerciseId }
 }
@@ -88,7 +89,9 @@ data class EthosAppState(
     val activeRoutineId: String? = null,
 ) {
     val hasRealProgress: Boolean get() = sessions.isNotEmpty() || measures.isNotEmpty()
-    val activeRoutine: SavedRoutine? get() = routines.firstOrNull { it.id == activeRoutineId } ?: routines.firstOrNull()
+    val activeRoutine: SavedRoutine?
+        get() = routines.firstOrNull { it.id == activeRoutineId && it.isEnabled }
+            ?: routines.firstOrNull { it.isEnabled }
 }
 
 object BaseExercises {

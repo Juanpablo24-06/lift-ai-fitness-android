@@ -1,7 +1,6 @@
 package com.example.app_de_ejercicios.ui.screens.flows
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -47,6 +46,7 @@ import com.example.app_de_ejercicios.ui.components.EthosIllustration
 import com.example.app_de_ejercicios.ui.components.EthosPrimaryButton
 import com.example.app_de_ejercicios.ui.components.EthosSearchBar
 import com.example.app_de_ejercicios.ui.components.ethosIllustrationRes
+import com.example.app_de_ejercicios.ui.components.noRippleClickable
 import com.example.app_de_ejercicios.ui.theme.EthosAccentGreen
 import com.example.app_de_ejercicios.ui.theme.ethosTintedSurface
 
@@ -413,7 +413,7 @@ private fun CustomExerciseRow(
 @Composable
 private fun AddCircleButton(onClick: () -> Unit) {
     Surface(
-        modifier = Modifier.size(42.dp).clickable(onClick = onClick),
+        modifier = Modifier.size(42.dp).noRippleClickable(onClick = onClick),
         shape = CircleShape,
         color = ethosTintedSurface(EthosAccentGreen, darkAlpha = 0.12f),
     ) {
@@ -430,7 +430,7 @@ private fun AddCircleButton(onClick: () -> Unit) {
 @Composable
 private fun DeleteCircleButton(onClick: () -> Unit) {
     Surface(
-        modifier = Modifier.size(42.dp).clickable(onClick = onClick),
+        modifier = Modifier.size(42.dp).noRippleClickable(onClick = onClick),
         shape = CircleShape,
         color = MaterialTheme.colorScheme.surfaceContainerHigh,
     ) {

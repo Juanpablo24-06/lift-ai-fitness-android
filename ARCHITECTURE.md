@@ -37,7 +37,7 @@ app/src/main/java/com/example/app_de_ejercicios/
 : Modelos historicos o generales de dominio. No debe depender de UI.
 
 `data/`
-: Estado persistido actual de la app, modelos guardables, codec y repositorio. `EthosRepository` expone `state` como estado Compose y persiste cada cambio.
+: Estado persistido actual de la app, modelos guardables, codec y repositorio. `EthosRepository` expone `state` como estado Compose y persiste cada cambio. `SavedRoutine.isEnabled` define si una rutina puede participar como rutina activa/recomendada.
 
 `config/`
 : Datos base y catalogos. La biblioteca grande de ejercicios esta partida en varios `ExerciseLibraryDataPartXX.kt`.
@@ -46,7 +46,7 @@ app/src/main/java/com/example/app_de_ejercicios/
 : Colores, tipografia, shapes y `EthosTheme`. La app respeta `ThemePreference.LIGHT`, `DARK` y `SYSTEM`.
 
 `ui/components/`
-: Componentes reutilizables, mapeo de assets, tarjetas, botones, rows y patrones visuales comunes.
+: Componentes reutilizables, mapeo de assets, tarjetas, botones, rows y patrones visuales comunes. Tambien contiene utilidades de interaccion como `noRippleClickable` para superficies custom donde el ripple Material rectangular rompe el diseno.
 
 `ui/navigation/`
 : Rutas, tabs principales y bottom navigation.
@@ -91,12 +91,14 @@ Operaciones principales:
 
 - guardar perfil
 - guardar/eliminar rutina
-- activar rutina
+- activar/pausar rutina con `setRoutineEnabled`
 - guardar/eliminar ejercicio personalizado
 - guardar/eliminar medida corporal
 - guardar sesion finalizada
 
-El formato serializado vive en `EthosStateCodec`. Si se cambian modelos persistidos, revisar compatibilidad de decode/encode.
+`EthosRepository.activeRoutine` solo debe devolver rutinas activadas. Las rutinas pausadas siguen guardadas y editables, pero no alimentan `Hoy` ni `Entrenar`.
+
+El formato serializado vive en `EthosStateCodec`. Si se cambian modelos persistidos, revisar compatibilidad de decode/encode y agregar tests para campos nuevos. `isEnabled` debe mantener compatibilidad con estados antiguos.
 
 ## Assets
 
@@ -121,6 +123,12 @@ Build recomendado:
 
 ```bash
 JAVA_HOME=/opt/android-studio/jbr PATH=/opt/android-studio/jbr/bin:$PATH ./gradlew :app:assembleDebug --no-daemon
+```
+
+Tests unitarios + build debug:
+
+```bash
+JAVA_HOME=/opt/android-studio/jbr ./gradlew :app:testDebugUnitTest :app:assembleDebug --no-daemon
 ```
 
 APK:

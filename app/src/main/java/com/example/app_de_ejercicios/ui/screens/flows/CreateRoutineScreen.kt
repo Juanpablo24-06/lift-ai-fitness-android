@@ -1,7 +1,6 @@
 package com.example.app_de_ejercicios.ui.screens.flows
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -60,6 +59,7 @@ import com.example.app_de_ejercicios.ui.components.EthosPrimaryButton
 import com.example.app_de_ejercicios.ui.components.EthosSearchBar
 import com.example.app_de_ejercicios.ui.components.EthosSecondaryButton
 import com.example.app_de_ejercicios.ui.components.ethosIllustrationRes
+import com.example.app_de_ejercicios.ui.components.noRippleClickable
 import com.example.app_de_ejercicios.ui.theme.EthosAccentBlue
 import com.example.app_de_ejercicios.ui.theme.EthosAccentGreen
 import com.example.app_de_ejercicios.ui.theme.EthosAccentOrange
@@ -149,12 +149,11 @@ fun CreateRoutineStep2Screen(onBack: () -> Unit, onNext: () -> Unit) {
     var time by remember { mutableStateOf(RoutineDraft.suggestedTime) }
     var error by remember { mutableStateOf("") }
 
-    FlowScaffold("Construir semana", "Elige los días de entrenamiento y descanso.", 2, onBack) {
+    FlowScaffold("Construir semana", "Elige entreno y recuperación.", 2, onBack) {
         item {
             Row(horizontalArrangement = Arrangement.spacedBy(14.dp), modifier = Modifier.fillMaxWidth()) {
                 LegendPill("Entreno", MaterialTheme.colorScheme.primary)
-                LegendPill("Libre", EthosAccentOrange)
-                LegendPill("Descanso", EthosAccentViolet)
+                LegendPill("Recuperación", EthosAccentViolet)
             }
         }
         item {
@@ -174,7 +173,7 @@ fun CreateRoutineStep2Screen(onBack: () -> Unit, onNext: () -> Unit) {
         }
         item {
             Surface(modifier = Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.extraLarge, color = ethosTintedSurface(EthosAccentGreen, darkAlpha = 0.08f), shadowElevation = 0.dp) {
-                Text("Si falta entrenamiento por semana es un gran comienzo.", modifier = Modifier.padding(16.dp), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurface)
+                Text("La recuperación es parte del plan: no cuenta como fallo ni como sesión pendiente.", modifier = Modifier.padding(16.dp), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurface)
             }
         }
         item {
@@ -272,7 +271,7 @@ fun CreateRoutineStep3Screen(exercises: List<SavedExercise>, onBack: () -> Unit,
             }
         }
         item {
-            Surface(modifier = Modifier.fillMaxWidth().clickable(onClick = onCreateExercise), shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surfaceContainerLow) {
+            Surface(modifier = Modifier.fillMaxWidth().noRippleClickable(onClick = onCreateExercise), shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surfaceContainerLow) {
                 Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
                     Icon(Icons.Rounded.Add, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
                     Text("Crear ejercicio personalizado", modifier = Modifier.padding(start = 10.dp), style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold)
@@ -325,7 +324,7 @@ private fun VerticalStepTrail(current: Int) {
 
 @Composable
 private fun GoalCard(title: String, subtitle: String, icon: ImageVector, color: Color, selected: Boolean, modifier: Modifier, onClick: () -> Unit) {
-    Surface(modifier = modifier.height(156.dp).clickable(onClick = onClick), shape = MaterialTheme.shapes.extraLarge, color = color, shadowElevation = if (selected) 3.dp else 0.dp) {
+    Surface(modifier = modifier.height(156.dp).noRippleClickable(onClick = onClick), shape = MaterialTheme.shapes.extraLarge, color = color, shadowElevation = if (selected) 3.dp else 0.dp) {
         Box(Modifier.padding(14.dp)) {
             Column(verticalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxSize()) {
                 Surface(shape = CircleShape, color = MaterialTheme.colorScheme.surface.copy(alpha = 0.75f)) {
@@ -354,20 +353,19 @@ private fun LegendPill(label: String, color: Color) {
 }
 
 private val weekDays = listOf("L" to "Lun", "M" to "Mar", "X" to "Mié", "J" to "Jue", "V" to "Vie", "S" to "Sáb", "D" to "Dom")
-private enum class DayColumnState { TRAIN, FREE, REST }
+private enum class DayColumnState { TRAIN, REST }
 private fun defaultDayStates(): List<DayColumnState> = listOf(
     DayColumnState.TRAIN,
-    DayColumnState.FREE,
+    DayColumnState.REST,
     DayColumnState.TRAIN,
-    DayColumnState.FREE,
+    DayColumnState.REST,
     DayColumnState.TRAIN,
     DayColumnState.REST,
     DayColumnState.REST,
 )
 
 private fun DayColumnState.next(): DayColumnState = when (this) {
-    DayColumnState.TRAIN -> DayColumnState.FREE
-    DayColumnState.FREE -> DayColumnState.REST
+    DayColumnState.TRAIN -> DayColumnState.REST
     DayColumnState.REST -> DayColumnState.TRAIN
 }
 
@@ -375,15 +373,13 @@ private fun DayColumnState.next(): DayColumnState = when (this) {
 private fun WeekColumn(label: String, subtitle: String, state: DayColumnState, modifier: Modifier, onClick: () -> Unit) {
     val color = when (state) {
         DayColumnState.TRAIN -> MaterialTheme.colorScheme.primary
-        DayColumnState.FREE -> ethosTintedSurface(EthosAccentOrange, darkAlpha = 0.12f)
         DayColumnState.REST -> ethosTintedSurface(EthosAccentViolet, darkAlpha = 0.12f)
     }
     val text = when (state) {
         DayColumnState.TRAIN -> "Entreno"
-        DayColumnState.FREE -> "Libre"
-        DayColumnState.REST -> "Descanso"
+        DayColumnState.REST -> "Recupera"
     }
-    Surface(modifier = modifier.height(236.dp).clickable(onClick = onClick), shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surface, shadowElevation = 1.dp) {
+    Surface(modifier = modifier.height(236.dp).noRippleClickable(onClick = onClick), shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surface, shadowElevation = 1.dp) {
         Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxSize().padding(vertical = 10.dp)) {
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 Text(label, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold)
@@ -411,7 +407,7 @@ private fun WeekColumn(label: String, subtitle: String, state: DayColumnState, m
 
 @Composable
 private fun DecisionChip(label: String, selected: Boolean, modifier: Modifier, onClick: () -> Unit) {
-    Surface(modifier = modifier.height(40.dp).clickable(onClick = onClick), shape = CircleShape, color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceContainerLow) {
+    Surface(modifier = modifier.height(40.dp).noRippleClickable(onClick = onClick), shape = CircleShape, color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceContainerLow) {
         Box(contentAlignment = Alignment.Center) {
             Text(label, style = MaterialTheme.typography.labelSmall, color = if (selected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
@@ -432,7 +428,7 @@ private fun ExerciseAddRow(exercise: SavedExercise, selected: Boolean, onClick: 
                 Text("${exercise.mainMuscle} · ${exercise.equipment}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 Text("${exercise.registerMethod} · Descanso ${exercise.restSeconds}s", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
-            Surface(modifier = Modifier.size(38.dp).clickable(onClick = onClick), shape = CircleShape, color = if (selected) ethosTintedSurface(EthosAccentGreen, darkAlpha = 0.12f) else MaterialTheme.colorScheme.primary) {
+            Surface(modifier = Modifier.size(38.dp).noRippleClickable(onClick = onClick), shape = CircleShape, color = if (selected) ethosTintedSurface(EthosAccentGreen, darkAlpha = 0.12f) else MaterialTheme.colorScheme.primary) {
                 Box(contentAlignment = Alignment.Center) {
                     Icon(if (selected) Icons.Rounded.Check else Icons.Rounded.Add, contentDescription = null, tint = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onPrimary)
                 }
@@ -450,7 +446,7 @@ private fun RoutineExerciseEditor(exercise: SavedExercise?, item: RoutineExercis
             title = exercise?.name ?: "Ejercicio",
             subtitle = "${exercise?.type ?: "Rutina"} · Descanso ${item.restSeconds}s",
             trailing = "Quitar",
-            modifier = Modifier.clickable(onClick = onRemove),
+            modifier = Modifier.noRippleClickable(onClick = onRemove),
         )
         Spacer(Modifier.height(8.dp))
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {

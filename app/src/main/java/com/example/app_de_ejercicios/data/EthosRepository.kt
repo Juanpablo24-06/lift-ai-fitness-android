@@ -17,16 +17,28 @@ class EthosRepository(context: Context) {
     fun completeOnboarding(profile: EthosProfile) = update { it.copy(onboardingCompleted = true, profile = profile) }
     fun saveProfile(profile: EthosProfile) = update { it.copy(profile = profile) }
     fun saveRoutine(routine: SavedRoutine) = update { current ->
+        val routines = current.routines.filterNot { it.id == routine.id } + routine
         current.copy(
-            routines = current.routines.filterNot { it.id == routine.id } + routine,
-            activeRoutineId = current.activeRoutineId ?: routine.id,
+            routines = routines,
+            activeRoutineId = nextActiveRoutineId(routines, current.activeRoutineId ?: routine.id),
         )
     }
     fun deleteRoutine(id: String) = update { current ->
         val routines = current.routines.filterNot { it.id == id }
-        current.copy(routines = routines, activeRoutineId = current.activeRoutineId?.takeIf { it != id } ?: routines.firstOrNull()?.id)
+        current.copy(routines = routines, activeRoutineId = nextActiveRoutineId(routines, current.activeRoutineId?.takeIf { it != id }))
     }
-    fun setActiveRoutine(id: String) = update { current -> current.copy(activeRoutineId = id) }
+    fun setActiveRoutine(id: String) = update { current ->
+        val routines = current.routines.map { routine ->
+            if (routine.id == id) routine.copy(isEnabled = true) else routine
+        }
+        current.copy(routines = routines, activeRoutineId = id)
+    }
+    fun setRoutineEnabled(id: String, enabled: Boolean) = update { current ->
+        val routines = current.routines.map { routine ->
+            if (routine.id == id) routine.copy(isEnabled = enabled) else routine
+        }
+        current.copy(routines = routines, activeRoutineId = nextActiveRoutineId(routines, current.activeRoutineId))
+    }
     fun saveExercise(exercise: SavedExercise) = update { current ->
         current.copy(customExercises = current.customExercises.filterNot { it.id == exercise.id } + exercise)
     }
@@ -41,4 +53,10 @@ class EthosRepository(context: Context) {
         private const val KEY_STATE = "state"
         fun todayIso(): String = LocalDate.now().toString()
     }
+}
+
+private fun nextActiveRoutineId(routines: List<SavedRoutine>, preferredId: String?): String? {
+    return preferredId
+        ?.takeIf { id -> routines.any { it.id == id && it.isEnabled } }
+        ?: routines.firstOrNull { it.isEnabled }?.id
 }

@@ -10,6 +10,9 @@ La experiencia buscada es calmada, clara y ligera: un companero personal de entr
 - Interfaz principal con modo oscuro como referencia visual: fondo negro, tarjetas carbon grandes, acentos controlados y navegacion integrada. El modo claro sigue soportado con fondos calidos y el mismo lenguaje tactil.
 - Navegacion principal: `Hoy`, `Rutinas`, `Entrenar`, `Progreso`, `Perfil`.
 - Rutinas, ejercicios personalizados, medidas y sesiones se guardan localmente.
+- Las rutinas se pueden activar o pausar sin borrarlas; `Hoy` y `Entrenar` solo usan rutinas activadas.
+- Las rutinas pueden programarse opcionalmente con fecha de inicio y/o fin. Si no tienen fechas, quedan disponibles desde hoy y sin vencimiento.
+- La semana de una rutina distingue solo `Entreno` y `Recuperación`; no existe un tercer estado `Libre`.
 - Persistencia actual: `SharedPreferences` mediante `EthosRepository`.
 - Launcher icon propio basado en hoja + pulso.
 - Skill local visual instalada: `.agents/skills/imagegen-frontend-web`.
@@ -36,12 +39,18 @@ Fuente complementaria:
 stitch/
 ```
 
-La nueva referencia principal es la pantalla `Hoy` oscura/tactil definida en `PRODUCT.md` y registrada en `DECISIONS.md`. `stitch/ethos_breath/DESIGN.md` queda como apoyo historico para una app fitness calmada y respirable, no como clon literal.
+La referencia principal es la base oscura/tactil definida en `Hoy` y extendida a `Rutinas`: tarjetas carbon, mucho aire, acentos controlados y acciones claras. `stitch/ethos_breath/DESIGN.md` queda como apoyo historico para una app fitness calmada y respirable, no como clon literal.
 
 ## Build
 
 ```bash
 JAVA_HOME=/opt/android-studio/jbr PATH=/opt/android-studio/jbr/bin:$PATH ./gradlew :app:assembleDebug --no-daemon
+```
+
+Tests unitarios + build debug:
+
+```bash
+JAVA_HOME=/opt/android-studio/jbr ./gradlew :app:testDebugUnitTest :app:assembleDebug --no-daemon
 ```
 
 APK generado:

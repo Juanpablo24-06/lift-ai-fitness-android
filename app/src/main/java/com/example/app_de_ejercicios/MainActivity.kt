@@ -106,11 +106,13 @@ fun EthosApp(repo: EthosRepository) {
                 TodayScreen(
                     state = appState,
                     onCreateRoutine = { navController.navigate(AppRoute.CREAR_RUTINA_1) },
-                    onCreateExercise = { navController.navigate(AppRoute.CREAR_EJERCICIO) },
                     onOpenLibrary = { navController.navigate(AppRoute.BIBLIOTECA_EJERCICIOS) },
                     onProgress = { navigateMain(AppTab.PROGRESO.route) },
-                    onProfile = { navigateMain(AppTab.PERFIL.route) },
                     onStartWorkout = { navController.navigate(AppRoute.ACTIVE_SESSION) },
+                    onOpenRoutine = {
+                        selectedRoutineId = it
+                        navController.navigate(AppRoute.ROUTINE_DETAIL)
+                    },
                 )
             }
             composable(AppTab.RUTINAS.route) {
@@ -121,6 +123,7 @@ fun EthosApp(repo: EthosRepository) {
                         selectedRoutineId = it
                         navController.navigate(AppRoute.ROUTINE_DETAIL)
                     },
+                    onToggleRoutine = repo::setRoutineEnabled,
                 )
             }
             composable(AppTab.ENTRENAR.route) {

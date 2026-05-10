@@ -4,6 +4,7 @@ import androidx.annotation.DrawableRes
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -33,8 +34,10 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.composed
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -48,6 +51,18 @@ import androidx.compose.ui.unit.dp
 import com.example.app_de_ejercicios.ui.theme.ButtonShape
 import com.example.app_de_ejercicios.ui.theme.CardShape
 import com.example.app_de_ejercicios.ui.theme.ChipShape
+
+fun Modifier.noRippleClickable(
+    enabled: Boolean = true,
+    onClick: () -> Unit,
+): Modifier = composed {
+    clickable(
+        interactionSource = remember { MutableInteractionSource() },
+        indication = null,
+        enabled = enabled,
+        onClick = onClick,
+    )
+}
 
 @Composable
 fun EthosCard(
@@ -202,7 +217,7 @@ fun EthosSearchBar(value: String, onValueChange: (String) -> Unit, placeholder: 
 @Composable
 fun EthosFilterChip(label: String, selected: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit = {}) {
     Surface(
-        modifier = modifier.clickable(onClick = onClick),
+        modifier = modifier.noRippleClickable(onClick = onClick),
         shape = ChipShape,
         color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceContainerHigh,
         shadowElevation = 0.dp,
@@ -339,7 +354,7 @@ fun EthosSettingsRow(icon: ImageVector, title: String, value: String? = null, mo
 
 @Composable
 fun EthosSettingsRow(icon: ImageVector, title: String, value: String? = null, modifier: Modifier = Modifier, onClick: (() -> Unit)? = null) {
-    val clickModifier = if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier
+    val clickModifier = if (onClick != null) Modifier.noRippleClickable(onClick = onClick) else Modifier
     Row(modifier = modifier.fillMaxWidth().height(56.dp).then(clickModifier).padding(horizontal = 14.dp), verticalAlignment = Alignment.CenterVertically) {
         Box(Modifier.size(34.dp).clip(CircleShape).background(MaterialTheme.colorScheme.primary.copy(alpha = 0.14f)), contentAlignment = Alignment.Center) {
             Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(18.dp))

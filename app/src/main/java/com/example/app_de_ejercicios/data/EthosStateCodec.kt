@@ -14,7 +14,7 @@ object EthosStateCodec {
             line("profile", name, avatar.name, objective, equipment.joinToString(","), units.name, theme.name, notificationsEnabled.toString(), reminderTime, reminderDays.joinToString(","))
         }
         state.routines.forEach {
-            line("routine", it.id, it.name, it.objective, it.level, it.daysPerWeek.toString(), it.durationMinutes.toString(), it.trainingDays.joinToString(","), it.suggestedTime, it.exercises.joinToString(";") { item -> listOf(item.exerciseId, item.restSeconds, item.sets, item.reps, item.durationSeconds).joinToString(",") }, it.restSeconds.toString())
+            line("routine", it.id, it.name, it.objective, it.level, it.daysPerWeek.toString(), it.durationMinutes.toString(), it.trainingDays.joinToString(","), it.suggestedTime, it.exercises.joinToString(";") { item -> listOf(item.exerciseId, item.restSeconds, item.sets, item.reps, item.durationSeconds).joinToString(",") }, it.restSeconds.toString(), it.isEnabled.toString())
         }
         state.customExercises.forEach {
             line("exercise", it.id, it.name, it.type, it.mainMuscle, it.secondaryMuscles, it.equipment, it.registerMethod, it.restSeconds.toString(), it.illustration, it.isCustom.toString(), it.defaultSets.toString(), it.defaultReps, it.durationSeconds.toString(), it.trackingMode.name, it.description)
@@ -66,6 +66,7 @@ object EthosStateCodec {
                     suggestedTime = parts.getOrElse(8) { "" },
                     exercises = decodeRoutineExercises(parts.getOrElse(9) { "" }, parts.getOrElse(10) { "60" }.toIntOrNull() ?: 60),
                     restSeconds = parts.getOrElse(10) { "60" }.toIntOrNull() ?: 60,
+                    isEnabled = parts.getOrElse(11) { "true" }.toBoolean(),
                 )
                 "exercise" -> exercises += SavedExercise(
                     id = parts.getOrElse(1) { newId("exercise") },

@@ -46,6 +46,24 @@ Decision: mantener `SharedPreferences` y `EthosStateCodec` mientras el producto 
 
 Motivo: suficiente para perfil, rutinas, ejercicios, medidas y sesiones locales. No introducir Room/backend hasta que haya una necesidad clara.
 
+## Rutinas Activables Y Pausables
+
+Decision: cada `SavedRoutine` tiene estado `isEnabled`. `Hoy` y `Entrenar` solo deben tomar rutinas activadas como rutina activa/recomendada.
+
+Motivo: el usuario puede crear muchas rutinas sin que todas compitan por la sesion del dia. Desactivar una rutina debe pausarla sin borrarla; borrar sigue perteneciendo al detalle de rutina.
+
+## 2026-05-10 - Semana Con Entreno Y Recuperacion
+
+Decision: la planificacion semanal de rutinas usa solo dos estados visibles: `Entreno` y `Recuperación`. Se elimina `Libre`.
+
+Motivo: `Libre` no tenia una responsabilidad clara frente a `Descanso`. `Recuperación` comunica que ese dia forma parte intencional del plan y no debe contarse como fallo, sesion pendiente ni ausencia de datos.
+
+## Interacciones Custom Sin Ripple Rectangular
+
+Decision: las tarjetas, capsulas y superficies visuales custom deben evitar el ripple rectangular grande cuando cubre toda la tarjeta y rompe el lenguaje tactil de Ethos.
+
+Motivo: el diseno actual usa tarjetas fisicas, oscuras y muy redondeadas. Un rectangulo semitransparente sobre toda la superficie se percibe como bug visual. Para esas superficies usar `noRippleClickable` o feedback mas discreto; los componentes Material nativos como `Switch` pueden conservar su comportamiento si encaja.
+
 ## Skills Visuales Locales
 
 Decision: instalar `imagegen-frontend-web` solo como skill local del proyecto.

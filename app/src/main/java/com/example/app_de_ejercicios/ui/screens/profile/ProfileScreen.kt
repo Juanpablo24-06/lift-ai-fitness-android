@@ -1,7 +1,6 @@
 package com.example.app_de_ejercicios.ui.screens.profile
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -53,6 +52,7 @@ import com.example.app_de_ejercicios.ui.components.EthosIllustration
 import com.example.app_de_ejercicios.ui.components.EthosPrimaryButton
 import com.example.app_de_ejercicios.ui.components.EthosSettingsRow
 import com.example.app_de_ejercicios.ui.components.avatarRes
+import com.example.app_de_ejercicios.ui.components.noRippleClickable
 import com.example.app_de_ejercicios.ui.screens.onboarding.ChipSection
 import com.example.app_de_ejercicios.ui.screens.onboarding.MultiChipSection
 import com.example.app_de_ejercicios.ui.theme.BottomNavClearance
@@ -156,7 +156,7 @@ private fun ProfileHeader(profile: EthosProfile) {
 
 @Composable
 private fun IdentityCard(profile: EthosProfile, onClick: () -> Unit) {
-    Surface(modifier = Modifier.fillMaxWidth().clickable(onClick = onClick), shape = MaterialTheme.shapes.extraLarge, color = ethosTintedSurface(EthosAccentGreen, darkAlpha = 0.06f, lightAlpha = 0.08f), shadowElevation = 0.dp) {
+    Surface(modifier = Modifier.fillMaxWidth().noRippleClickable(onClick = onClick), shape = MaterialTheme.shapes.extraLarge, color = ethosTintedSurface(EthosAccentGreen, darkAlpha = 0.06f, lightAlpha = 0.08f), shadowElevation = 0.dp) {
         Row(Modifier.padding(18.dp), verticalAlignment = Alignment.CenterVertically) {
             Surface(modifier = Modifier.size(86.dp), shape = CircleShape, color = MaterialTheme.colorScheme.surfaceContainerHighest) {
                 Box(contentAlignment = Alignment.Center) {
@@ -175,7 +175,7 @@ private fun IdentityCard(profile: EthosProfile, onClick: () -> Unit) {
 
 @Composable
 private fun PreferenceBlock(icon: ImageVector, title: String, value: String, accent: Color, onClick: () -> Unit) {
-    Surface(modifier = Modifier.fillMaxWidth().height(82.dp).clickable(onClick = onClick), shape = MaterialTheme.shapes.large, color = ethosSoftSurface(), shadowElevation = 0.dp) {
+    Surface(modifier = Modifier.fillMaxWidth().height(82.dp).noRippleClickable(onClick = onClick), shape = MaterialTheme.shapes.large, color = ethosSoftSurface(), shadowElevation = 0.dp) {
         Row(Modifier.padding(horizontal = 14.dp), verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.size(44.dp).clip(CircleShape).background(accent.copy(alpha = 0.14f)), contentAlignment = Alignment.Center) {
                 Icon(icon, contentDescription = null, tint = accent, modifier = Modifier.size(22.dp))

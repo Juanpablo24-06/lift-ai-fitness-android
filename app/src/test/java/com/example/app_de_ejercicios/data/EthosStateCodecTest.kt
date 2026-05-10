@@ -36,6 +36,19 @@ class EthosStateCodecTest {
                     ),
                     restSeconds = 60,
                 ),
+                SavedRoutine(
+                    id = "r2",
+                    name = "Movilidad",
+                    objective = "Recuperación",
+                    level = "Suave",
+                    daysPerWeek = 2,
+                    durationMinutes = 25,
+                    trainingDays = setOf(2, 5),
+                    suggestedTime = "19:00",
+                    exercises = listOf(RoutineExercise("base_wall_slides")),
+                    restSeconds = 45,
+                    isEnabled = false,
+                ),
             ),
             customExercises = listOf(
                 SavedExercise(
@@ -82,6 +95,27 @@ class EthosStateCodecTest {
         val decoded = EthosStateCodec.decode(EthosStateCodec.encode(state))
 
         assertEquals(ThemePreference.DARK, decoded.profile.theme)
+    }
+
+    @Test
+    fun activeRoutineIgnoresDisabledRoutines() {
+        val disabled = SavedRoutine(
+            id = "disabled",
+            name = "Pausada",
+            objective = "Movilidad",
+            level = "Suave",
+            daysPerWeek = 2,
+            durationMinutes = 25,
+            trainingDays = setOf(2, 5),
+            suggestedTime = "19:00",
+            exercises = listOf(RoutineExercise("base_wall_slides")),
+            restSeconds = 45,
+            isEnabled = false,
+        )
+        val enabled = disabled.copy(id = "enabled", name = "Activa", isEnabled = true)
+        val state = EthosAppState(routines = listOf(disabled, enabled), activeRoutineId = disabled.id)
+
+        assertEquals(enabled, state.activeRoutine)
     }
 
     @Test

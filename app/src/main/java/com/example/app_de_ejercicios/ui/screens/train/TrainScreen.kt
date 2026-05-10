@@ -4,7 +4,6 @@ import android.app.Activity
 import android.view.WindowManager
 import androidx.compose.foundation.background
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -68,6 +67,7 @@ import com.example.app_de_ejercicios.ui.components.EthosSecondaryButton
 import com.example.app_de_ejercicios.ui.components.EthosSettingsRow
 import com.example.app_de_ejercicios.ui.components.SectionTitle
 import com.example.app_de_ejercicios.ui.components.ethosIllustrationRes
+import com.example.app_de_ejercicios.ui.components.noRippleClickable
 import com.example.app_de_ejercicios.ui.theme.BottomNavClearance
 import com.example.app_de_ejercicios.ui.theme.EthosAccentGreen
 import com.example.app_de_ejercicios.ui.theme.EthosAccentOrange
@@ -150,7 +150,7 @@ private fun FreeTrainingDial(onStartWorkout: () -> Unit) {
                         )
                     }
                 }
-                Surface(modifier = Modifier.size(138.dp).clickable(onClick = onStartWorkout), shape = CircleShape, color = MaterialTheme.colorScheme.primary, shadowElevation = 8.dp) {
+                Surface(modifier = Modifier.size(138.dp).noRippleClickable(onClick = onStartWorkout), shape = CircleShape, color = MaterialTheme.colorScheme.primary, shadowElevation = 8.dp) {
                     Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
                         Icon(Icons.Rounded.FitnessCenter, contentDescription = null, tint = MaterialTheme.colorScheme.onPrimary, modifier = Modifier.size(28.dp))
                         Text("Registrar\nahora", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onPrimary, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
@@ -186,7 +186,7 @@ private fun UtilityTile(icon: androidx.compose.ui.graphics.vector.ImageVector, t
 
 @Composable
 private fun ChooseRoutineCard(onChooseRoutine: () -> Unit, onCreateRoutine: () -> Unit) {
-    Surface(modifier = Modifier.fillMaxWidth().clickable(onClick = onChooseRoutine), shape = MaterialTheme.shapes.extraLarge, color = MaterialTheme.colorScheme.surfaceContainerLow, shadowElevation = 0.dp) {
+    Surface(modifier = Modifier.fillMaxWidth().noRippleClickable(onClick = onChooseRoutine), shape = MaterialTheme.shapes.extraLarge, color = MaterialTheme.colorScheme.surfaceContainerLow, shadowElevation = 0.dp) {
         Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.size(54.dp).clip(CircleShape).background(ethosTintedSurface(EthosAccentGreen, darkAlpha = 0.12f)), contentAlignment = Alignment.Center) {
                 Icon(Icons.Rounded.CalendarMonth, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
@@ -195,7 +195,7 @@ private fun ChooseRoutineCard(onChooseRoutine: () -> Unit, onCreateRoutine: () -
                 Text("Elegir rutina", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold)
                 Text("Crea una rutina para verla aquí.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
-            Icon(Icons.Rounded.Add, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.clickable(onClick = onCreateRoutine))
+            Icon(Icons.Rounded.Add, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.noRippleClickable(onClick = onCreateRoutine))
         }
     }
 }
