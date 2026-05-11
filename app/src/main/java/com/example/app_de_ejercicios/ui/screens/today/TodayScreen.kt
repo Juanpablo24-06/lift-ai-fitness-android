@@ -1,11 +1,5 @@
 package com.example.app_de_ejercicios.ui.screens.today
 
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.scaleIn
-import androidx.compose.animation.slideInVertically
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -36,11 +30,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -70,23 +60,12 @@ import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
-private var hasPlayedTodayEntrance = false
-
 @Composable
 fun TodayScreen(
     state: EthosAppState,
     onCreateRoutine: () -> Unit,
     onStartWorkout: () -> Unit,
 ) {
-    val shouldAnimateEntrance = remember { !hasPlayedTodayEntrance }
-    var contentVisible by remember { mutableStateOf(!shouldAnimateEntrance) }
-    LaunchedEffect(Unit) {
-        if (shouldAnimateEntrance) {
-            contentVisible = true
-            hasPlayedTodayEntrance = true
-        }
-    }
-
     val routine = state.activeRoutine
     val completedToday = routine != null && state.sessions.any { session ->
         session.routineId == routine.id && session.date == EthosRepository.todayIso()
@@ -101,65 +80,25 @@ fun TodayScreen(
         verticalArrangement = Arrangement.spacedBy(18.dp),
     ) {
         item {
-            EntranceItem(visible = contentVisible, delayMillis = if (shouldAnimateEntrance) 0 else 0, animate = shouldAnimateEntrance) {
-                TodayHeader(name = state.profile.name.ifBlank { "Mateo" })
-            }
+            TodayHeader(name = state.profile.name.ifBlank { "Mateo" })
         }
         item {
-            EntranceItem(visible = contentVisible, delayMillis = if (shouldAnimateEntrance) 70 else 0, animate = shouldAnimateEntrance) {
-                TodaySessionCard(
-                    routine = routine,
-                    completedToday = completedToday,
-                    onPrimaryAction = when {
-                        routine == null -> onCreateRoutine
-                        completedToday -> onStartWorkout
-                        else -> onStartWorkout
-                    },
-                )
-            }
+            TodaySessionCard(
+                routine = routine,
+                completedToday = completedToday,
+                onPrimaryAction = when {
+                    routine == null -> onCreateRoutine
+                    completedToday -> onStartWorkout
+                    else -> onStartWorkout
+                },
+            )
         }
         item {
-            EntranceItem(visible = contentVisible, delayMillis = if (shouldAnimateEntrance) 140 else 0, animate = shouldAnimateEntrance) {
-                ActiveWeekCard(
-                    weekStatus = weekStatus,
-                )
-            }
+            ActiveWeekCard(weekStatus = weekStatus)
         }
         item {
-            EntranceItem(visible = contentVisible, delayMillis = if (shouldAnimateEntrance) 210 else 0, animate = shouldAnimateEntrance) {
-                TodayProgressCards(
-                    state = state,
-                )
-            }
+            TodayProgressCards(state = state)
         }
-    }
-
-}
-
-@Composable
-private fun EntranceItem(
-    visible: Boolean,
-    delayMillis: Int,
-    animate: Boolean,
-    content: @Composable () -> Unit,
-) {
-    if (!animate) {
-        content()
-        return
-    }
-    AnimatedVisibility(
-        visible = visible,
-        enter = fadeIn(animationSpec = tween(durationMillis = 320, delayMillis = delayMillis)) +
-            scaleIn(
-                initialScale = 0.965f,
-                animationSpec = tween(durationMillis = 360, delayMillis = delayMillis, easing = FastOutSlowInEasing),
-            ) +
-            slideInVertically(
-                initialOffsetY = { it / 5 },
-                animationSpec = tween(durationMillis = 360, delayMillis = delayMillis, easing = FastOutSlowInEasing),
-            ),
-    ) {
-        content()
     }
 }
 
@@ -340,15 +279,17 @@ private fun activeWeekStatus(state: EthosAppState): List<WeekDayStatus> {
     val today = LocalDate.now()
     val monday = today.minusDays((today.dayOfWeek.value - 1).toLong())
     val labels = listOf("L", "M", "M", "J", "V", "S", "D")
+    val enabledRoutines = state.routines.filter { it.isEnabled }
+    val completedByDate = state.sessions
+        .mapNotNull { session -> session.date.toIsoDateOrNull()?.let { date -> date to session.routineId } }
+        .groupBy({ it.first }, { it.second })
     return labels.mapIndexed { index, label ->
         val date = monday.plusDays(index.toLong())
-        val plannedRoutineIds = state.routines
+        val plannedRoutineIds = enabledRoutines
             .filter { routine -> routine.isActiveOn(date) && date.dayOfWeek.value in routine.trainingDays }
             .map { it.id }
             .toSet()
-        val completed = state.sessions.any { session ->
-            session.routineId in plannedRoutineIds && session.date.toIsoDateOrNull() == date
-        }
+        val completed = completedByDate[date].orEmpty().any { it in plannedRoutineIds }
         WeekDayStatus(
             label = label,
             planned = plannedRoutineIds.isNotEmpty(),

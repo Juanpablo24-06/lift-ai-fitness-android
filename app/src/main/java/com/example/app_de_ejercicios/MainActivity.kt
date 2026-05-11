@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -64,13 +63,8 @@ fun EthosApp(repo: EthosRepository) {
     val navController = rememberNavController()
     val currentRoute = navController.currentBackStackEntryAsState().value?.destination?.route
         ?: AppTab.HOY.route
-    val mainTabRoutes = AppTab.entries.map { it.route }
-    val mainRoutes = mainTabRoutes.toSet()
+    val mainRoutes = remember { AppTab.entries.map { it.route }.toSet() }
     var visibleTabRoute by remember { mutableStateOf(currentRoute.takeIf { it in mainRoutes } ?: AppTab.HOY.route) }
-
-    LaunchedEffect(currentRoute) {
-        if (currentRoute in mainRoutes) visibleTabRoute = currentRoute
-    }
 
     fun NavOptionsBuilder.clearToRoot() {
         popUpTo(navController.graph.findStartDestination().id) {
@@ -81,12 +75,11 @@ fun EthosApp(repo: EthosRepository) {
     }
 
     fun navigateToMainRoute(route: String) {
-        if (route == currentRoute) {
-            visibleTabRoute = route
-            return
+        if (route !in mainRoutes) return
+        visibleTabRoute = route
+        if (currentRoute !in mainRoutes) {
+            navController.navigate(route) { clearToRoot() }
         }
-        if (route in mainRoutes) visibleTabRoute = route
-        navController.navigate(route) { clearToRoot() }
     }
 
     fun selectMainTab(route: String) {

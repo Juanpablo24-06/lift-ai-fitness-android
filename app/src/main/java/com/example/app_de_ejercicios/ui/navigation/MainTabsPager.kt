@@ -6,6 +6,7 @@ import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import com.example.app_de_ejercicios.data.EthosAppState
@@ -27,7 +28,7 @@ fun MainTabsPager(
     onToggleRoutine: (String, Boolean) -> Unit,
     onSaveProfile: (EthosProfile) -> Unit,
 ) {
-    val tabs = AppTab.entries
+    val tabs = remember { AppTab.entries }
     val selectedIndex = tabs.indexOfFirst { it.route == selectedRoute }.takeIf { it >= 0 } ?: 0
     val pagerState = rememberPagerState(initialPage = selectedIndex, pageCount = { tabs.size })
 
@@ -44,14 +45,21 @@ fun MainTabsPager(
     }
 
     LaunchedEffect(pagerState) {
+        var wasScrolling = false
         snapshotFlow { pagerState.isScrollInProgress }.collect { isDragging ->
-            if (!isDragging) onPageSettled(tabs[pagerState.currentPage].route)
+            if (isDragging) {
+                wasScrolling = true
+            } else if (wasScrolling) {
+                wasScrolling = false
+                onPageSettled(tabs[pagerState.currentPage].route)
+            }
         }
     }
 
     HorizontalPager(
         state = pagerState,
         modifier = Modifier.fillMaxSize(),
+        beyondViewportPageCount = 0,
     ) { page ->
         when (tabs[page]) {
             AppTab.HOY -> TodayScreen(
