@@ -78,6 +78,8 @@ Motivo: el gesto horizontal debe mostrar la pantalla vecina mientras el dedo arr
 
 Regla practica: cambiar entre tabs principales no debe navegar de nuevo el `NavHost` si ya se esta en una tab principal. El pager controla la pagina visible y la bottom nav solo refleja esa pagina, evitando saltos, parpadeos y recomposiciones pesadas.
 
+Implementacion: separar seleccion visual y confirmacion de ruta. El tap en bottom nav solo cambia la pagina seleccionada; cuando el `HorizontalPager` termina de moverse, se sincroniza la ruta real del `NavHost`. Asi los subflujos abiertos desde una tab vuelven a esa tab al hacer back.
+
 ## 2026-05-10 - Material You Opcional
 
 Decision: Material You/dynamic color es un switch independiente dentro de `Tema`; no reemplaza las opciones `Claro`, `Oscuro` y `Sistema`.
@@ -93,6 +95,8 @@ Decision: `Entrenar` muestra una seccion `Rutinas` inline con tarjetas, toggles 
 Motivo: el usuario no quiere que gestionar rutinas sea una seccion escondida detras de otro tap. `Entrenar` debe servir como centro de accion y gestion ligera sin obligar a abrir `Rutinas` para ver los planes guardados.
 
 Regla practica: no duplicar una version reducida de rutinas dentro de `Entrenar`. Reutilizar el mismo componente de lista/gestor para que crear, activar, pausar y abrir detalle funcionen igual que en la ruta interna `routines`.
+
+Implementacion: exponer la lista como `LazyListScope.routinesSectionItems`, no como una columna gigante dentro de un unico item. Esto mantiene el scroll fluido cuando haya mas rutinas y evita mantener dos variantes visuales.
 
 ## Interacciones Custom Sin Ripple Rectangular
 

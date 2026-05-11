@@ -1,6 +1,7 @@
 package com.example.app_de_ejercicios.data
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -98,6 +99,23 @@ class EthosStateCodecTest {
         val decoded = EthosStateCodec.decode(EthosStateCodec.encode(state))
 
         assertEquals(ThemePreference.DARK, decoded.profile.theme)
+    }
+
+    @Test
+    fun decoderPreservesOnboardingFlagValue() {
+        val decoded = EthosStateCodec.decode(
+            EthosStateCodec.encode(EthosAppState(onboardingCompleted = false)),
+        )
+
+        assertFalse(decoded.onboardingCompleted)
+    }
+
+    @Test
+    fun generatedIdsAreUniqueForFastCreations() {
+        val ids = List(100) { EthosStateCodec.newId("routine") }
+
+        assertEquals(100, ids.toSet().size)
+        assertTrue(ids.all { it.startsWith("routine_") })
     }
 
     @Test

@@ -67,7 +67,7 @@ import com.example.app_de_ejercicios.ui.components.EthosSettingsRow
 import com.example.app_de_ejercicios.ui.components.SectionTitle
 import com.example.app_de_ejercicios.ui.components.ethosIllustrationRes
 import com.example.app_de_ejercicios.ui.components.noRippleClickable
-import com.example.app_de_ejercicios.ui.screens.routines.RoutinesInlineSection
+import com.example.app_de_ejercicios.ui.screens.routines.routinesSectionItems
 import com.example.app_de_ejercicios.ui.theme.BottomNavClearance
 import com.example.app_de_ejercicios.ui.theme.EthosAccentGreen
 import com.example.app_de_ejercicios.ui.theme.EthosAccentOrange
@@ -102,15 +102,13 @@ fun TrainScreen(
             item {
                 UtilityTiles()
             }
-            item {
-                RoutinesInlineSection(
-                    state = state,
-                    onCreateRoutine = onCreateRoutine,
-                    onOpenRoutine = onOpenRoutine,
-                    onToggleRoutine = onToggleRoutine,
-                    showSectionTitle = true,
-                )
-            }
+            routinesSectionItems(
+                state = state,
+                onCreateRoutine = onCreateRoutine,
+                onOpenRoutine = onOpenRoutine,
+                onToggleRoutine = onToggleRoutine,
+                showSectionTitle = true,
+            )
         } else {
             item {
                 EthosCard(color = MaterialTheme.colorScheme.surfaceContainerLow) {
@@ -125,15 +123,13 @@ fun TrainScreen(
                     EthosPrimaryButton("Comenzar entrenamiento", onClick = onStartWorkout)
                 }
             }
-            item {
-                RoutinesInlineSection(
-                    state = state,
-                    onCreateRoutine = onCreateRoutine,
-                    onOpenRoutine = onOpenRoutine,
-                    onToggleRoutine = onToggleRoutine,
-                    showSectionTitle = true,
-                )
-            }
+            routinesSectionItems(
+                state = state,
+                onCreateRoutine = onCreateRoutine,
+                onOpenRoutine = onOpenRoutine,
+                onToggleRoutine = onToggleRoutine,
+                showSectionTitle = true,
+            )
         }
         item {
             LastSessionsCard(state = state)

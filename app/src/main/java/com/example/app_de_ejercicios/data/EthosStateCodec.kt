@@ -2,6 +2,7 @@ package com.example.app_de_ejercicios.data
 
 import java.nio.charset.StandardCharsets
 import java.util.Base64
+import java.util.UUID
 
 object EthosStateCodec {
     private const val VERSION = "ethos_state_v1"
@@ -42,7 +43,7 @@ object EthosStateCodec {
         lines.drop(1).forEach { line ->
             val parts = line.split('|').map { safeUnpack(it).orEmpty() }
             when (parts.firstOrNull()) {
-                "onboarding" -> onboarding = true
+                "onboarding" -> onboarding = parts.getOrElse(1) { "false" }.toBoolean()
                 "active" -> active = parts.getOrNull(1)?.takeIf { it.isNotBlank() }
                 "profile" -> profile = EthosProfile(
                     name = parts.getOrElse(1) { "" },
@@ -120,7 +121,7 @@ object EthosStateCodec {
         )
     }
 
-    fun newId(prefix: String): String = "${prefix}_${System.currentTimeMillis()}"
+    fun newId(prefix: String): String = "${prefix}_${UUID.randomUUID()}"
 
     private fun StringBuilder.line(vararg values: String) {
         append(values.joinToString("|") { pack(it) }).append('\n')

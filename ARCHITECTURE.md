@@ -49,10 +49,10 @@ app/src/main/java/com/example/app_de_ejercicios/
 : Componentes reutilizables, mapeo de assets, tarjetas, botones, rows y patrones visuales comunes. Tambien contiene utilidades de interaccion como `noRippleClickable` para superficies custom donde el ripple Material rectangular rompe el diseno.
 
 `ui/navigation/`
-: Rutas, tabs principales y bottom navigation.
+: Rutas, tabs principales, bottom navigation y `MainTabsPager`. El pager mueve visualmente entre `Inicio`, `Entrenar` y `Perfil`; al asentarse sincroniza la ruta real del `NavHost` para que los subflujos vuelvan al tab correcto.
 
 `ui/screens/`
-: Pantallas concretas: `today`, `routines`, `train`, `progress`, `profile`, `exercises` y flujos de creacion.
+: Pantallas concretas: `today`, `routines`, `train`, `progress`, `profile`, `exercises` y flujos de creacion. `routines` expone `routinesSectionItems` para que `Entrenar` reutilice el gestor de rutinas como items lazy, sin mantener una segunda lista paralela.
 
 ## Flujo Principal
 

@@ -7,19 +7,15 @@ import androidx.activity.enableEdgeToEdge
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
 import androidx.compose.foundation.background
-import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.pager.HorizontalPager
-import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -31,25 +27,21 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
-import com.example.app_de_ejercicios.data.EthosAppState
-import com.example.app_de_ejercicios.data.EthosProfile
 import com.example.app_de_ejercicios.data.EthosRepository
 import com.example.app_de_ejercicios.ui.navigation.AppRoute
 import com.example.app_de_ejercicios.ui.navigation.AppTab
 import com.example.app_de_ejercicios.ui.navigation.BottomNavBar
+import com.example.app_de_ejercicios.ui.navigation.MainTabsPager
 import com.example.app_de_ejercicios.ui.screens.flows.AddMeasureScreen
 import com.example.app_de_ejercicios.ui.screens.flows.CreateExerciseScreen
 import com.example.app_de_ejercicios.ui.screens.flows.CreateRoutineStep1Screen
 import com.example.app_de_ejercicios.ui.screens.flows.CreateRoutineStep2Screen
 import com.example.app_de_ejercicios.ui.screens.flows.CreateRoutineStep3Screen
 import com.example.app_de_ejercicios.ui.screens.flows.ExerciseLibraryScreen
-import com.example.app_de_ejercicios.ui.screens.profile.ProfileScreen
 import com.example.app_de_ejercicios.ui.screens.progress.ProgressScreen
 import com.example.app_de_ejercicios.ui.screens.routines.RoutinesScreen
 import com.example.app_de_ejercicios.ui.screens.routines.RoutineDetailScreen
-import com.example.app_de_ejercicios.ui.screens.today.TodayScreen
 import com.example.app_de_ejercicios.ui.screens.train.ActiveSessionScreen
-import com.example.app_de_ejercicios.ui.screens.train.TrainScreen
 import com.example.app_de_ejercicios.ui.theme.EthosTheme
 
 class MainActivity : ComponentActivity() {
@@ -88,24 +80,51 @@ fun EthosApp(repo: EthosRepository) {
         restoreState = false
     }
 
-    fun navigateMain(route: String) {
-        if (route in mainRoutes && currentRoute in mainRoutes) {
+    fun navigateToMainRoute(route: String) {
+        if (route == currentRoute) {
             visibleTabRoute = route
             return
         }
-        if (route == currentRoute) return
         if (route in mainRoutes) visibleTabRoute = route
         navController.navigate(route) { clearToRoot() }
     }
 
+    fun selectMainTab(route: String) {
+        if (route !in mainRoutes || route == visibleTabRoute) return
+        visibleTabRoute = route
+        if (currentRoute !in mainRoutes) navigateToMainRoute(route)
+    }
+
+    fun commitMainTab(route: String) {
+        if (route !in mainRoutes) return
+        navigateToMainRoute(route)
+    }
+
     fun finishFlowToTab(route: String) {
-        navController.navigate(route) { clearToRoot() }
+        navigateToMainRoute(route)
     }
 
     fun backToTrain() {
         if (!navController.popBackStack()) {
-            navigateMain(AppTab.ENTRENAR.route)
+            navigateToMainRoute(AppTab.ENTRENAR.route)
         }
+    }
+
+    @Composable
+    fun MainTabsContent() {
+        MainTabsPager(
+            state = appState,
+            selectedRoute = visibleTabRoute,
+            onPageSettled = { route -> commitMainTab(route) },
+            onVisiblePageChanged = { route -> visibleTabRoute = route },
+            onCreateRoutine = { navController.navigate(AppRoute.CREAR_RUTINA_1) },
+            onStartWorkout = { navController.navigate(AppRoute.ACTIVE_SESSION) },
+            onOpenRoutine = { routineId ->
+                navController.navigate(AppRoute.routineDetail(routineId))
+            },
+            onToggleRoutine = repo::setRoutineEnabled,
+            onSaveProfile = repo::saveProfile,
+        )
     }
 
     Box(
@@ -125,19 +144,7 @@ fun EthosApp(repo: EthosRepository) {
             popExitTransition = { ExitTransition.None },
         ) {
             composable(AppTab.HOY.route) {
-                MainTabsPager(
-                    state = appState,
-                    selectedRoute = visibleTabRoute,
-                    onPageSettled = { route -> navigateMain(route) },
-                    onVisiblePageChanged = { route -> visibleTabRoute = route },
-                    onCreateRoutine = { navController.navigate(AppRoute.CREAR_RUTINA_1) },
-                    onStartWorkout = { navController.navigate(AppRoute.ACTIVE_SESSION) },
-                    onOpenRoutine = {
-                        navController.navigate(AppRoute.routineDetail(it))
-                    },
-                    onToggleRoutine = repo::setRoutineEnabled,
-                    onSaveProfile = repo::saveProfile,
-                )
+                MainTabsContent()
             }
             composable(AppRoute.RUTINAS) {
                 RoutinesScreen(
@@ -151,19 +158,7 @@ fun EthosApp(repo: EthosRepository) {
                 )
             }
             composable(AppTab.ENTRENAR.route) {
-                MainTabsPager(
-                    state = appState,
-                    selectedRoute = visibleTabRoute,
-                    onPageSettled = { route -> navigateMain(route) },
-                    onVisiblePageChanged = { route -> visibleTabRoute = route },
-                    onCreateRoutine = { navController.navigate(AppRoute.CREAR_RUTINA_1) },
-                    onStartWorkout = { navController.navigate(AppRoute.ACTIVE_SESSION) },
-                    onOpenRoutine = {
-                        navController.navigate(AppRoute.routineDetail(it))
-                    },
-                    onToggleRoutine = repo::setRoutineEnabled,
-                    onSaveProfile = repo::saveProfile,
-                )
+                MainTabsContent()
             }
             composable(AppRoute.PROGRESO) {
                 ProgressScreen(
@@ -173,19 +168,7 @@ fun EthosApp(repo: EthosRepository) {
                 )
             }
             composable(AppTab.PERFIL.route) {
-                MainTabsPager(
-                    state = appState,
-                    selectedRoute = visibleTabRoute,
-                    onPageSettled = { route -> navigateMain(route) },
-                    onVisiblePageChanged = { route -> visibleTabRoute = route },
-                    onCreateRoutine = { navController.navigate(AppRoute.CREAR_RUTINA_1) },
-                    onStartWorkout = { navController.navigate(AppRoute.ACTIVE_SESSION) },
-                    onOpenRoutine = {
-                        navController.navigate(AppRoute.routineDetail(it))
-                    },
-                    onToggleRoutine = repo::setRoutineEnabled,
-                    onSaveProfile = repo::saveProfile,
-                )
+                MainTabsContent()
             }
             composable(AppRoute.CREAR_RUTINA_1) {
                 CreateRoutineStep1Screen(
@@ -267,69 +250,8 @@ fun EthosApp(repo: EthosRepository) {
         if (currentRoute in mainRoutes && appState.onboardingCompleted) {
             BottomNavBar(
                 currentRoute = visibleTabRoute,
-                onNavigate = { route -> navigateMain(route) },
+                onNavigate = { route -> selectMainTab(route) },
                 modifier = Modifier.align(Alignment.BottomCenter),
-            )
-        }
-    }
-}
-
-@OptIn(ExperimentalFoundationApi::class)
-@Composable
-private fun MainTabsPager(
-    state: EthosAppState,
-    selectedRoute: String,
-    onPageSettled: (String) -> Unit,
-    onVisiblePageChanged: (String) -> Unit,
-    onCreateRoutine: () -> Unit,
-    onStartWorkout: () -> Unit,
-    onOpenRoutine: (String) -> Unit,
-    onToggleRoutine: (String, Boolean) -> Unit,
-    onSaveProfile: (EthosProfile) -> Unit,
-) {
-    val tabs = AppTab.entries
-    val selectedIndex = tabs.indexOfFirst { it.route == selectedRoute }.takeIf { it >= 0 } ?: 0
-    val pagerState = rememberPagerState(initialPage = selectedIndex, pageCount = { tabs.size })
-
-    LaunchedEffect(selectedIndex) {
-        if (!pagerState.isScrollInProgress && pagerState.currentPage != selectedIndex) {
-            pagerState.animateScrollToPage(selectedIndex)
-        }
-    }
-    LaunchedEffect(pagerState) {
-        snapshotFlow { pagerState.currentPage }.collect { page ->
-            onVisiblePageChanged(tabs[page].route)
-        }
-    }
-    LaunchedEffect(pagerState, selectedRoute) {
-        snapshotFlow { pagerState.isScrollInProgress }.collect { isDragging ->
-            if (!isDragging) {
-                val route = tabs[pagerState.currentPage].route
-                if (route != selectedRoute) onPageSettled(route)
-            }
-        }
-    }
-
-    HorizontalPager(
-        state = pagerState,
-        modifier = Modifier.fillMaxSize(),
-    ) { page ->
-        when (tabs[page]) {
-            AppTab.HOY -> TodayScreen(
-                state = state,
-                onCreateRoutine = onCreateRoutine,
-                onStartWorkout = onStartWorkout,
-            )
-            AppTab.ENTRENAR -> TrainScreen(
-                state = state,
-                onCreateRoutine = onCreateRoutine,
-                onStartWorkout = onStartWorkout,
-                onOpenRoutine = onOpenRoutine,
-                onToggleRoutine = onToggleRoutine,
-            )
-            AppTab.PERFIL -> ProfileScreen(
-                state = state,
-                onSaveProfile = onSaveProfile,
             )
         }
     }

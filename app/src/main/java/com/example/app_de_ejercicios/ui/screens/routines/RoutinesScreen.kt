@@ -16,6 +16,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
@@ -30,7 +32,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -75,10 +76,45 @@ fun RoutinesScreen(
         verticalArrangement = Arrangement.spacedBy(18.dp),
     ) {
         item { RoutinesHeader(onBack = onBack) }
+        routinesSectionItems(
+            state = state,
+            onCreateRoutine = onCreateRoutine,
+            onOpenRoutine = onOpenRoutine,
+            onToggleRoutine = onToggleRoutine,
+        )
+    }
+}
+
+fun LazyListScope.routinesSectionItems(
+    state: EthosAppState,
+    onCreateRoutine: () -> Unit,
+    onOpenRoutine: (String) -> Unit,
+    onToggleRoutine: (String, Boolean) -> Unit,
+    showSectionTitle: Boolean = false,
+) {
+    val today = LocalDate.now()
+    val orderedRoutines = state.routines.sortedWith(
+        compareBy<SavedRoutine> { routineSortRank(it, today) }
+            .thenBy { it.name.lowercase() },
+    )
+
+    if (showSectionTitle) item { RoutinesSectionHeader() }
+
+    if (state.routines.isEmpty()) {
+        item { WeeklyOrbit(onCreateRoutine = onCreateRoutine) }
+        item { WeekConfigSummary() }
+        item { SimpleStartCard(onCreateRoutine) }
+        item { TemplateRow(onCreateRoutine) }
+    } else {
         item {
-            RoutinesInlineSection(
-                state = state,
+            RoutineReadySummary(
+                count = state.routines.count { it.isActiveOn(today) },
                 onCreateRoutine = onCreateRoutine,
+            )
+        }
+        items(orderedRoutines) { routine ->
+            RoutinePlanningCard(
+                routine = routine,
                 onOpenRoutine = onOpenRoutine,
                 onToggleRoutine = onToggleRoutine,
             )
@@ -87,55 +123,19 @@ fun RoutinesScreen(
 }
 
 @Composable
-fun RoutinesInlineSection(
-    state: EthosAppState,
-    onCreateRoutine: () -> Unit,
-    onOpenRoutine: (String) -> Unit,
-    onToggleRoutine: (String, Boolean) -> Unit,
-    modifier: Modifier = Modifier,
-    showSectionTitle: Boolean = false,
-) {
-    val today = LocalDate.now()
-    val orderedRoutines = remember(state.routines, today) {
-        state.routines.sortedWith(
-            compareBy<SavedRoutine> { routineSortRank(it, today) }
-                .thenBy { it.name.lowercase() },
+private fun RoutinesSectionHeader() {
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Text(
+            "Rutinas",
+            style = MaterialTheme.typography.headlineSmall,
+            color = MaterialTheme.colorScheme.onSurface,
+            fontWeight = FontWeight.Bold,
         )
-    }
-    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(18.dp)) {
-        if (showSectionTitle) {
-            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text(
-                    "Rutinas",
-                    style = MaterialTheme.typography.headlineSmall,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    fontWeight = FontWeight.Bold,
-                )
-                Text(
-                    "Gestiona tus planes sin salir de Entrenar.",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-        }
-        if (state.routines.isEmpty()) {
-            WeeklyOrbit(onCreateRoutine = onCreateRoutine)
-            WeekConfigSummary()
-            SimpleStartCard(onCreateRoutine)
-            TemplateRow(onCreateRoutine)
-        } else {
-            RoutineReadySummary(
-                count = state.routines.count { it.isActiveOn(today) },
-                onCreateRoutine = onCreateRoutine,
-            )
-            orderedRoutines.forEach { routine ->
-                RoutinePlanningCard(
-                    routine = routine,
-                    onOpenRoutine = onOpenRoutine,
-                    onToggleRoutine = onToggleRoutine,
-                )
-            }
-        }
+        Text(
+            "Gestiona tus planes sin salir de Entrenar.",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
     }
 }
 
