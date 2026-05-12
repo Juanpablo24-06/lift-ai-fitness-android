@@ -55,8 +55,8 @@ import com.example.app_de_ejercicios.ui.components.EthosIllustration
 import com.example.app_de_ejercicios.ui.components.EthosPrimaryButton
 import com.example.app_de_ejercicios.ui.components.noRippleClickable
 import com.example.app_de_ejercicios.ui.theme.BottomNavClearance
-import com.example.app_de_ejercicios.ui.theme.EthosAccentBlue
 import com.example.app_de_ejercicios.ui.theme.EthosAccentGreen
+import com.example.app_de_ejercicios.ui.theme.EthosAccentMint
 import com.example.app_de_ejercicios.ui.theme.EthosAccentOrange
 import com.example.app_de_ejercicios.ui.theme.EthosAccentViolet
 import com.example.app_de_ejercicios.ui.theme.ethosBlueSurface
@@ -333,7 +333,7 @@ private fun RoutineReadySummary(count: Int, onCreateRoutine: () -> Unit) {
     Surface(
         modifier = Modifier.fillMaxWidth(),
         shape = MaterialTheme.shapes.extraLarge,
-        color = ethosTintedSurface(EthosAccentBlue, darkAlpha = 0.1f),
+        color = ethosTintedSurface(EthosAccentMint, darkAlpha = 0.09f),
         shadowElevation = 0.dp,
     ) {
         Row(
@@ -364,7 +364,7 @@ private fun RoutinePlanningCard(
     modifier: Modifier = Modifier,
 ) {
     val enabled = routine.isEnabled
-    val accent = if (enabled) EthosAccentBlue else EthosAccentViolet
+    val accent = if (enabled) EthosAccentMint else EthosAccentViolet
     val contentAlpha = if (enabled) 1f else 0.78f
     val schedule = routineScheduleLabel(routine)
     Surface(
@@ -446,7 +446,7 @@ private fun RoutinePlanningCard(
 
                 Column(verticalArrangement = Arrangement.spacedBy(18.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        InlineMetric(Icons.Rounded.Schedule, "${routine.durationMinutes} min", EthosAccentBlue, enabled)
+                        InlineMetric(Icons.Rounded.Schedule, "${routine.durationMinutes} min", EthosAccentOrange, enabled)
                     }
                     WeekDots(trainingDays = routine.trainingDays, accent = accent, enabled = enabled)
                     Surface(

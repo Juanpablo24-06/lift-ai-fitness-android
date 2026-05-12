@@ -5,6 +5,7 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -20,6 +21,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowForward
 import androidx.compose.material.icons.rounded.ChevronRight
@@ -34,11 +37,13 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.composed
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
@@ -51,17 +56,28 @@ import androidx.compose.ui.unit.dp
 import com.example.app_de_ejercicios.ui.theme.ButtonShape
 import com.example.app_de_ejercicios.ui.theme.CardShape
 import com.example.app_de_ejercicios.ui.theme.ChipShape
+import com.example.app_de_ejercicios.ui.theme.EthosAccentMint
+import com.example.app_de_ejercicios.ui.theme.EthosAccentOrange
+import com.example.app_de_ejercicios.ui.theme.EthosAccentViolet
+import com.example.app_de_ejercicios.ui.theme.ethosTintedSurface
 
 fun Modifier.noRippleClickable(
     enabled: Boolean = true,
     onClick: () -> Unit,
 ): Modifier = composed {
+    val interactionSource = remember { MutableInteractionSource() }
+    val isPressed by interactionSource.collectIsPressedAsState()
+    val scale by animateFloatAsState(
+        targetValue = if (isPressed && enabled) 0.975f else 1f,
+        animationSpec = tween(durationMillis = 110),
+        label = "ethosPressScale",
+    )
     clickable(
-        interactionSource = remember { MutableInteractionSource() },
+        interactionSource = interactionSource,
         indication = null,
         enabled = enabled,
         onClick = onClick,
-    )
+    ).scale(scale)
 }
 
 @Composable
@@ -94,8 +110,8 @@ fun EthosPrimaryButton(
         modifier = modifier.fillMaxWidth().height(58.dp),
         shape = ButtonShape,
         colors = ButtonDefaults.buttonColors(
-            containerColor = MaterialTheme.colorScheme.primary,
-            contentColor = MaterialTheme.colorScheme.onPrimary,
+            containerColor = EthosAccentOrange,
+            contentColor = Color.White,
         ),
         elevation = ButtonDefaults.buttonElevation(defaultElevation = 0.dp),
     ) {
@@ -219,14 +235,14 @@ fun EthosFilterChip(label: String, selected: Boolean, modifier: Modifier = Modif
     Surface(
         modifier = modifier.noRippleClickable(onClick = onClick),
         shape = ChipShape,
-        color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceContainerHigh,
+        color = if (selected) ethosTintedSurface(MaterialTheme.colorScheme.primary, darkAlpha = 0.18f, lightAlpha = 0.12f) else MaterialTheme.colorScheme.surfaceContainerHigh,
         shadowElevation = 0.dp,
     ) {
         Text(
             label,
             modifier = Modifier.padding(horizontal = 15.dp, vertical = 8.dp),
             style = MaterialTheme.typography.labelSmall,
-            color = if (selected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
+            color = if (selected) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
             fontWeight = FontWeight.SemiBold,
             textAlign = TextAlign.Center,
         )
@@ -284,7 +300,7 @@ fun EthosExerciseRow(
 ) {
     Row(modifier = modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Box(
-            modifier = Modifier.size(48.dp).clip(MaterialTheme.shapes.medium).background(MaterialTheme.colorScheme.primary.copy(alpha = 0.14f)),
+            modifier = Modifier.size(48.dp).clip(MaterialTheme.shapes.medium).background(ethosTintedSurface(EthosAccentViolet, darkAlpha = 0.12f, lightAlpha = 0.08f)),
             contentAlignment = Alignment.Center,
         ) {
             EthosIllustration(illustration, size = 46.dp)
@@ -330,8 +346,8 @@ fun EthosQuickActionCard(icon: ImageVector, title: String, modifier: Modifier = 
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center,
         ) {
-            Box(Modifier.size(30.dp).clip(CircleShape).background(MaterialTheme.colorScheme.primary.copy(alpha = 0.14f)), contentAlignment = Alignment.Center) {
-                Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(16.dp))
+            Box(Modifier.size(30.dp).clip(CircleShape).background(ethosTintedSurface(EthosAccentOrange, darkAlpha = 0.1f, lightAlpha = 0.08f)), contentAlignment = Alignment.Center) {
+                Icon(icon, contentDescription = null, tint = EthosAccentOrange, modifier = Modifier.size(16.dp))
             }
             Spacer(Modifier.height(7.dp))
             Text(
@@ -356,7 +372,7 @@ fun EthosSettingsRow(icon: ImageVector, title: String, value: String? = null, mo
 fun EthosSettingsRow(icon: ImageVector, title: String, value: String? = null, modifier: Modifier = Modifier, onClick: (() -> Unit)? = null) {
     val clickModifier = if (onClick != null) Modifier.noRippleClickable(onClick = onClick) else Modifier
     Row(modifier = modifier.fillMaxWidth().height(56.dp).then(clickModifier).padding(horizontal = 14.dp), verticalAlignment = Alignment.CenterVertically) {
-        Box(Modifier.size(34.dp).clip(CircleShape).background(MaterialTheme.colorScheme.primary.copy(alpha = 0.14f)), contentAlignment = Alignment.Center) {
+        Box(Modifier.size(34.dp).clip(CircleShape).background(ethosTintedSurface(MaterialTheme.colorScheme.primary, darkAlpha = 0.11f, lightAlpha = 0.08f)), contentAlignment = Alignment.Center) {
             Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(18.dp))
         }
         Spacer(Modifier.width(12.dp))
@@ -378,7 +394,7 @@ fun SectionTitle(text: String, modifier: Modifier = Modifier) {
 @Composable
 fun SoftIcon(icon: ImageVector, modifier: Modifier = Modifier) {
     Box(modifier.size(34.dp).clip(CircleShape).background(MaterialTheme.colorScheme.surfaceContainerHigh), contentAlignment = Alignment.Center) {
-        Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(18.dp))
+        Icon(icon, contentDescription = null, tint = EthosAccentMint, modifier = Modifier.size(18.dp))
     }
 }
 

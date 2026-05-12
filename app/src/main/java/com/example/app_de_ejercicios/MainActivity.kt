@@ -37,7 +37,13 @@ import com.example.app_de_ejercicios.ui.screens.flows.CreateRoutineStep1Screen
 import com.example.app_de_ejercicios.ui.screens.flows.CreateRoutineStep2Screen
 import com.example.app_de_ejercicios.ui.screens.flows.CreateRoutineStep3Screen
 import com.example.app_de_ejercicios.ui.screens.flows.ExerciseLibraryScreen
+import com.example.app_de_ejercicios.ui.screens.progress.ProgressMeasuresScreen
 import com.example.app_de_ejercicios.ui.screens.progress.ProgressScreen
+import com.example.app_de_ejercicios.ui.screens.progress.ProgressSessionsScreen
+import com.example.app_de_ejercicios.ui.screens.progress.ProgressStreakScreen
+import com.example.app_de_ejercicios.ui.screens.progress.ProgressTimeScreen
+import com.example.app_de_ejercicios.ui.screens.progress.ProgressVolumeScreen
+import com.example.app_de_ejercicios.ui.screens.progress.ProgressWeekScreen
 import com.example.app_de_ejercicios.ui.screens.routines.RoutinesScreen
 import com.example.app_de_ejercicios.ui.screens.routines.RoutineDetailScreen
 import com.example.app_de_ejercicios.ui.screens.today.WeekDetailScreen
@@ -65,7 +71,9 @@ fun EthosApp(repo: EthosRepository) {
     val currentRoute = navController.currentBackStackEntryAsState().value?.destination?.route
         ?: AppTab.HOY.route
     val mainRoutes = remember { AppTab.entries.map { it.route }.toSet() }
-    var visibleTabRoute by remember { mutableStateOf(currentRoute.takeIf { it in mainRoutes } ?: AppTab.HOY.route) }
+    val initialMainRoute = currentRoute.takeIf { it in mainRoutes } ?: AppTab.HOY.route
+    var pagerTargetRoute by remember { mutableStateOf(initialMainRoute) }
+    var visibleTabRoute by remember { mutableStateOf(initialMainRoute) }
 
     fun NavOptionsBuilder.clearToRoot() {
         popUpTo(navController.graph.findStartDestination().id) {
@@ -78,20 +86,21 @@ fun EthosApp(repo: EthosRepository) {
     fun navigateToMainRoute(route: String) {
         if (route !in mainRoutes) return
         visibleTabRoute = route
+        pagerTargetRoute = route
         if (currentRoute !in mainRoutes) {
-            navController.navigate(route) { clearToRoot() }
+            navController.navigate(AppTab.HOY.route) { clearToRoot() }
         }
     }
 
     fun selectMainTab(route: String) {
-        if (route !in mainRoutes || route == visibleTabRoute) return
-        visibleTabRoute = route
-        if (currentRoute !in mainRoutes) navigateToMainRoute(route)
+        if (route !in mainRoutes) return
+        navigateToMainRoute(route)
     }
 
     fun commitMainTab(route: String) {
         if (route !in mainRoutes) return
-        navigateToMainRoute(route)
+        pagerTargetRoute = route
+        visibleTabRoute = route
     }
 
     fun finishFlowToTab(route: String) {
@@ -108,17 +117,24 @@ fun EthosApp(repo: EthosRepository) {
     fun MainTabsContent() {
         MainTabsPager(
             state = appState,
-            selectedRoute = visibleTabRoute,
-            onPageSettled = { route -> commitMainTab(route) },
+            selectedRoute = pagerTargetRoute,
             onVisiblePageChanged = { route -> visibleTabRoute = route },
+            onPageSettled = { route -> commitMainTab(route) },
             onCreateRoutine = { navController.navigate(AppRoute.CREAR_RUTINA_1) },
             onStartWorkout = { navController.navigate(AppRoute.ACTIVE_SESSION) },
             onStartRoutine = { routineId ->
                 repo.startRoutineNow(routineId)
                 navController.navigate(AppRoute.ACTIVE_SESSION)
             },
+            onOpenTrain = { navigateToMainRoute(AppTab.ENTRENAR.route) },
             onOpenExerciseLibrary = { navController.navigate(AppRoute.BIBLIOTECA_EJERCICIOS) },
             onOpenProgress = { navController.navigate(AppRoute.PROGRESO) },
+            onOpenProgressSessions = { navController.navigate(AppRoute.PROGRESS_SESSIONS) },
+            onOpenProgressWeek = { navController.navigate(AppRoute.PROGRESS_WEEK) },
+            onOpenProgressTime = { navController.navigate(AppRoute.PROGRESS_TIME) },
+            onOpenProgressStreak = { navController.navigate(AppRoute.PROGRESS_STREAK) },
+            onOpenProgressVolume = { navController.navigate(AppRoute.PROGRESS_VOLUME) },
+            onOpenProgressMeasures = { navController.navigate(AppRoute.PROGRESS_MEASURES) },
             onOpenWeek = { navController.navigate(AppRoute.WEEK_DETAIL) },
             onOpenRoutine = { routineId ->
                 navController.navigate(AppRoute.routineDetail(routineId))
@@ -167,6 +183,50 @@ fun EthosApp(repo: EthosRepository) {
             }
             composable(AppRoute.PROGRESO) {
                 ProgressScreen(
+                    state = appState,
+                    onBack = { navController.popBackStack() },
+                    onAddMeasure = { navController.navigate(AppRoute.ADD_MEASURE) },
+                    onDeleteMeasure = repo::deleteMeasure,
+                    onOpenSessions = { navController.navigate(AppRoute.PROGRESS_SESSIONS) },
+                    onOpenWeek = { navController.navigate(AppRoute.PROGRESS_WEEK) },
+                    onOpenTime = { navController.navigate(AppRoute.PROGRESS_TIME) },
+                    onOpenStreak = { navController.navigate(AppRoute.PROGRESS_STREAK) },
+                    onOpenVolume = { navController.navigate(AppRoute.PROGRESS_VOLUME) },
+                    onOpenMeasures = { navController.navigate(AppRoute.PROGRESS_MEASURES) },
+                )
+            }
+            composable(AppRoute.PROGRESS_SESSIONS) {
+                ProgressSessionsScreen(
+                    state = appState,
+                    onBack = { navController.popBackStack() },
+                )
+            }
+            composable(AppRoute.PROGRESS_WEEK) {
+                ProgressWeekScreen(
+                    state = appState,
+                    onBack = { navController.popBackStack() },
+                )
+            }
+            composable(AppRoute.PROGRESS_TIME) {
+                ProgressTimeScreen(
+                    state = appState,
+                    onBack = { navController.popBackStack() },
+                )
+            }
+            composable(AppRoute.PROGRESS_STREAK) {
+                ProgressStreakScreen(
+                    state = appState,
+                    onBack = { navController.popBackStack() },
+                )
+            }
+            composable(AppRoute.PROGRESS_VOLUME) {
+                ProgressVolumeScreen(
+                    state = appState,
+                    onBack = { navController.popBackStack() },
+                )
+            }
+            composable(AppRoute.PROGRESS_MEASURES) {
+                ProgressMeasuresScreen(
                     state = appState,
                     onBack = { navController.popBackStack() },
                     onAddMeasure = { navController.navigate(AppRoute.ADD_MEASURE) },

@@ -26,6 +26,7 @@ import androidx.compose.material.icons.rounded.CalendarToday
 import androidx.compose.material.icons.rounded.FitnessCenter
 import androidx.compose.material.icons.rounded.LocalFireDepartment
 import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material.icons.rounded.Scale
 import androidx.compose.material.icons.rounded.Timer
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.ShowChart
@@ -58,11 +59,12 @@ import com.example.app_de_ejercicios.data.progressSummary
 import com.example.app_de_ejercicios.data.weeklyTrainingStatus
 import com.example.app_de_ejercicios.ui.components.noRippleClickable
 import com.example.app_de_ejercicios.ui.theme.BottomNavClearance
-import com.example.app_de_ejercicios.ui.theme.EthosAccentBlue
 import com.example.app_de_ejercicios.ui.theme.EthosAccentGreen
 import com.example.app_de_ejercicios.ui.theme.EthosAccentMint
 import com.example.app_de_ejercicios.ui.theme.EthosAccentOrange
+import com.example.app_de_ejercicios.ui.theme.EthosAccentViolet
 import com.example.app_de_ejercicios.ui.theme.ethosSoftSurface
+import com.example.app_de_ejercicios.ui.theme.ethosTintedSurface
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.util.Locale
@@ -70,9 +72,15 @@ import java.util.Locale
 @Composable
 fun TodayScreen(
     state: EthosAppState,
-    onCreateRoutine: () -> Unit,
+    onOpenTrain: () -> Unit,
     onStartWorkout: () -> Unit,
     onOpenProgress: () -> Unit,
+    onOpenProgressSessions: () -> Unit,
+    onOpenProgressWeek: () -> Unit,
+    onOpenProgressTime: () -> Unit,
+    onOpenProgressStreak: () -> Unit,
+    onOpenProgressVolume: () -> Unit,
+    onOpenProgressMeasures: () -> Unit,
     onOpenWeek: () -> Unit,
 ) {
     val routine = state.activeRoutine
@@ -96,7 +104,7 @@ fun TodayScreen(
                 routine = routine,
                 completedToday = completedToday,
                 onPrimaryAction = when {
-                    routine == null -> onCreateRoutine
+                    routine == null -> onOpenTrain
                     completedToday -> onStartWorkout
                     else -> onStartWorkout
                 },
@@ -106,7 +114,16 @@ fun TodayScreen(
             ActiveWeekCard(weekStatus = weekStatus, onClick = onOpenWeek)
         }
         item {
-            TodayProgressCards(state = state, onClick = onOpenProgress)
+            TodayProgressCards(
+                state = state,
+                onOpenProgress = onOpenProgress,
+                onOpenSessions = onOpenProgressSessions,
+                onOpenWeek = onOpenProgressWeek,
+                onOpenTime = onOpenProgressTime,
+                onOpenStreak = onOpenProgressStreak,
+                onOpenVolume = onOpenProgressVolume,
+                onOpenMeasures = onOpenProgressMeasures,
+            )
         }
     }
 }
@@ -136,7 +153,7 @@ private fun TodayHeader(name: String) {
             InfoPill(
                 text = todayLabel(),
                 icon = Icons.Rounded.CalendarToday,
-                accent = EthosAccentGreen,
+                accent = EthosAccentOrange,
             )
         }
     }
@@ -148,10 +165,12 @@ private fun TodaySessionCard(
     completedToday: Boolean,
     onPrimaryAction: () -> Unit,
 ) {
-    val title = routine?.name ?: "Sin rutina para hoy"
-    val label = if (routine == null) "Sesión sugerida" else if (completedToday) "Sesión completada" else "Sesión de hoy"
-    val buttonText = if (routine == null) "Crear rutina" else if (completedToday) "Repetir" else "Empezar"
+    val title = routine?.name ?: "Organiza tu próxima sesión"
+    val label = if (routine == null) "Sin rutina activa" else if (completedToday) "Sesión completada" else "Sesión de hoy"
+    val buttonText = if (routine == null) "Ir a Entrenar" else if (completedToday) "Repetir" else "Empezar"
     val duration = routine?.durationMinutes?.let { "$it min" } ?: "Sin plan"
+    val actionColor = if (routine == null) EthosAccentViolet else MaterialTheme.colorScheme.primary
+    val actionIcon = if (routine == null) Icons.Rounded.FitnessCenter else Icons.Rounded.PlayArrow
 
     Box(
         modifier = Modifier
@@ -176,14 +195,14 @@ private fun TodaySessionCard(
                 Icon(
                     Icons.Rounded.FitnessCenter,
                     contentDescription = null,
-                    tint = MaterialTheme.colorScheme.primary,
+                    tint = if (routine == null) EthosAccentViolet else MaterialTheme.colorScheme.primary,
                     modifier = Modifier.size(22.dp),
                 )
                 Spacer(Modifier.width(10.dp))
                 Text(
                     text = label,
                     style = MaterialTheme.typography.titleSmall,
-                    color = MaterialTheme.colorScheme.primary,
+                    color = if (routine == null) EthosAccentViolet else MaterialTheme.colorScheme.primary,
                     fontWeight = FontWeight.SemiBold,
                 )
             }
@@ -202,7 +221,7 @@ private fun TodaySessionCard(
                 .align(Alignment.BottomStart)
                 .offset(y = (-70).dp),
         ) {
-            InfoPill(duration, Icons.Rounded.AccessTime, EthosAccentBlue)
+            InfoPill(duration, Icons.Rounded.AccessTime, EthosAccentMint)
         }
         Surface(
             modifier = Modifier
@@ -211,7 +230,7 @@ private fun TodaySessionCard(
                 .height(52.dp)
                 .noRippleClickable(onClick = onPrimaryAction),
             shape = CircleShape,
-            color = MaterialTheme.colorScheme.primary,
+            color = actionColor,
             shadowElevation = 0.dp,
         ) {
             Row(
@@ -219,7 +238,7 @@ private fun TodaySessionCard(
                 horizontalArrangement = Arrangement.Center,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Icon(Icons.Rounded.PlayArrow, contentDescription = null, tint = MaterialTheme.colorScheme.onPrimary, modifier = Modifier.size(28.dp))
+                Icon(actionIcon, contentDescription = null, tint = MaterialTheme.colorScheme.onPrimary, modifier = Modifier.size(26.dp))
                 Spacer(Modifier.width(6.dp))
                 Text(buttonText, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onPrimary, fontWeight = FontWeight.Bold)
             }
@@ -243,10 +262,10 @@ private fun ActiveWeekCard(weekStatus: List<WeekDayStatus>, onClick: () -> Unit)
                 Text("Semana", style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold)
                 Spacer(Modifier.height(6.dp))
                 if (target == 0) {
-                    Text("Sin plan", style = MaterialTheme.typography.headlineLarge, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
+                    Text("Sin plan", style = MaterialTheme.typography.headlineLarge, color = EthosAccentViolet, fontWeight = FontWeight.Bold)
                 } else {
                     Row(verticalAlignment = Alignment.Bottom) {
-                        Text(completed.toString(), style = MaterialTheme.typography.headlineLarge, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
+                        Text(completed.toString(), style = MaterialTheme.typography.headlineLarge, color = EthosAccentViolet, fontWeight = FontWeight.Bold)
                         Spacer(Modifier.width(6.dp))
                         Text("de $target días", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
@@ -279,31 +298,54 @@ private fun ActiveWeekCard(weekStatus: List<WeekDayStatus>, onClick: () -> Unit)
 }
 
 @Composable
-private fun TodayProgressCards(state: EthosAppState, onClick: () -> Unit) {
+private fun TodayProgressCards(
+    state: EthosAppState,
+    onOpenProgress: () -> Unit,
+    onOpenSessions: () -> Unit,
+    onOpenWeek: () -> Unit,
+    onOpenTime: () -> Unit,
+    onOpenStreak: () -> Unit,
+    onOpenVolume: () -> Unit,
+    onOpenMeasures: () -> Unit,
+) {
     val summary = remember(state.sessions) { progressSummary(state) }
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text(
-            "Progreso",
-            style = MaterialTheme.typography.titleLarge,
-            color = MaterialTheme.colorScheme.onSurface,
-            fontWeight = FontWeight.Bold,
-        )
-        Column(modifier = Modifier.noRippleClickable(onClick = onClick), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                "Progreso",
+                modifier = Modifier.weight(1f),
+                style = MaterialTheme.typography.titleLarge,
+                color = MaterialTheme.colorScheme.onSurface,
+                fontWeight = FontWeight.Bold,
+            )
+            Text(
+                "Ver todo",
+                modifier = Modifier.noRippleClickable(onClick = onOpenProgress),
+                style = MaterialTheme.typography.labelMedium,
+                color = EthosAccentViolet,
+                fontWeight = FontWeight.Bold,
+            )
+        }
+        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
-                ProgressMiniCard("Sesiones", summary.totalSessions.toString(), Icons.Rounded.CalendarToday, EthosAccentBlue, Modifier.weight(1f))
-                ProgressMiniCard("Semana", summary.sessionsThisWeek.toString(), Icons.AutoMirrored.Rounded.ShowChart, EthosAccentMint, Modifier.weight(1f))
+                ProgressMiniCard("Sesiones", summary.totalSessions.toString(), Icons.Rounded.CalendarToday, EthosAccentViolet, Modifier.weight(1f), onOpenSessions)
+                ProgressMiniCard("Semana", summary.sessionsThisWeek.toString(), Icons.AutoMirrored.Rounded.ShowChart, EthosAccentMint, Modifier.weight(1f), onOpenWeek)
             }
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
-                ProgressMiniCard("Minutos", summary.totalMinutes.toString(), Icons.Rounded.Timer, EthosAccentOrange, Modifier.weight(1f))
-                ProgressMiniCard("Racha", summary.currentStreak.toString(), Icons.Rounded.LocalFireDepartment, EthosAccentOrange, Modifier.weight(1f))
+                ProgressMiniCard("Minutos", summary.totalMinutes.toString(), Icons.Rounded.Timer, EthosAccentOrange, Modifier.weight(1f), onOpenTime)
+                ProgressMiniCard("Racha", summary.currentStreak.toString(), Icons.Rounded.LocalFireDepartment, EthosAccentOrange, Modifier.weight(1f), onOpenStreak)
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
+                ProgressMiniCard("Series", summary.completedSets.toString(), Icons.Rounded.FitnessCenter, EthosAccentViolet, Modifier.weight(1f), onOpenVolume)
+                ProgressMiniCard("Medidas", state.measures.size.toString(), Icons.Rounded.Scale, EthosAccentMint, Modifier.weight(1f), onOpenMeasures)
             }
         }
     }
 }
 
 @Composable
-private fun ProgressMiniCard(title: String, value: String, icon: ImageVector, accent: Color, modifier: Modifier = Modifier) {
-    Surface(modifier = modifier.height(104.dp), shape = MaterialTheme.shapes.large, color = ethosSoftSurface(), shadowElevation = 0.dp) {
+private fun ProgressMiniCard(title: String, value: String, icon: ImageVector, accent: Color, modifier: Modifier = Modifier, onClick: () -> Unit) {
+    Surface(modifier = modifier.height(104.dp).noRippleClickable(onClick = onClick), shape = MaterialTheme.shapes.large, color = ethosSoftSurface(), shadowElevation = 0.dp) {
         Column(Modifier.padding(10.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
             Icon(icon, contentDescription = null, tint = accent, modifier = Modifier.size(22.dp))
             Spacer(Modifier.height(8.dp))
@@ -383,6 +425,9 @@ private fun todayLabel(): String {
 fun WeekDetailScreen(state: EthosAppState, onBack: () -> Unit) {
     val week = remember(state.routines, state.sessions) { weeklyTrainingStatus(state) }
     val today = LocalDate.now()
+    val planned = week.count { it.planned }
+    val completed = week.count { it.completed }
+    val missed = week.count { it.missed(today) }
     LazyColumn(
         modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background),
         contentPadding = PaddingValues(20.dp),
@@ -399,15 +444,47 @@ fun WeekDetailScreen(state: EthosAppState, onBack: () -> Unit) {
                 }
             }
         }
+        item {
+            Surface(modifier = Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.extraLarge, color = MaterialTheme.colorScheme.surfaceContainerLow, shadowElevation = 0.dp) {
+                Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                        WeekStat("Plan", planned.toString(), EthosAccentViolet, Modifier.weight(1f))
+                        WeekStat("Hecho", completed.toString(), EthosAccentGreen, Modifier.weight(1f))
+                        WeekStat("Pendiente", missed.toString(), EthosAccentOrange, Modifier.weight(1f))
+                    }
+                    Row(horizontalArrangement = Arrangement.spacedBy(7.dp), modifier = Modifier.fillMaxWidth()) {
+                        week.forEach { day ->
+                            val accent = weekAccent(day, today)
+                            Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
+                                Box(
+                                    Modifier
+                                        .fillMaxWidth()
+                                        .height(if (day.date == today) 48.dp else 40.dp)
+                                        .clip(CircleShape)
+                                        .background(ethosTintedSurface(accent, darkAlpha = if (day.date == today) 0.28f else 0.14f, lightAlpha = 0.12f)),
+                                    contentAlignment = Alignment.Center,
+                                ) {
+                                    Text(day.label, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold)
+                                }
+                                Spacer(Modifier.height(6.dp))
+                                Box(Modifier.size(if (day.completed) 8.dp else 6.dp).clip(CircleShape).background(accent))
+                            }
+                        }
+                    }
+                }
+            }
+        }
         items(week.size) { index ->
             val day = week[index]
-            Surface(modifier = Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.extraLarge, color = MaterialTheme.colorScheme.surfaceContainerLow, shadowElevation = 0.dp) {
+            val accent = weekAccent(day, today)
+            val routines = state.routines.filter { it.id in day.plannedRoutineIds }
+            Surface(modifier = Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.extraLarge, color = ethosTintedSurface(accent, darkAlpha = 0.08f, lightAlpha = 0.07f), shadowElevation = 0.dp) {
                 Row(Modifier.padding(18.dp), verticalAlignment = Alignment.CenterVertically) {
                     Surface(shape = CircleShape, color = when {
                         day.completed -> EthosAccentGreen.copy(alpha = 0.18f)
                         day.missed(today) -> EthosAccentOrange.copy(alpha = 0.16f)
-                        day.planned -> EthosAccentBlue.copy(alpha = 0.14f)
-                        else -> MaterialTheme.colorScheme.surfaceContainerHighest
+                        day.planned -> EthosAccentMint.copy(alpha = 0.14f)
+                        else -> EthosAccentViolet.copy(alpha = 0.14f)
                     }) {
                         Text(day.label, modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp), style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold)
                     }
@@ -423,10 +500,39 @@ fun WeekDetailScreen(state: EthosAppState, onBack: () -> Unit) {
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
+                        if (routines.isNotEmpty()) {
+                            Spacer(Modifier.height(6.dp))
+                            Text(
+                                routines.joinToString(" · ") { it.name },
+                                style = MaterialTheme.typography.labelMedium,
+                                color = accent,
+                                fontWeight = FontWeight.Bold,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
                     }
-                    Text("${day.completedRoutineIds.size}/${day.plannedRoutineIds.size}", style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, fontWeight = FontWeight.Bold)
+                    Text("${day.completedRoutineIds.size}/${day.plannedRoutineIds.size}", style = MaterialTheme.typography.titleSmall, color = accent, fontWeight = FontWeight.Bold)
                 }
             }
         }
     }
+}
+
+@Composable
+private fun WeekStat(label: String, value: String, accent: Color, modifier: Modifier) {
+    Surface(modifier = modifier.height(72.dp), shape = MaterialTheme.shapes.large, color = ethosTintedSurface(accent, darkAlpha = 0.1f, lightAlpha = 0.08f), shadowElevation = 0.dp) {
+        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+            Text(value, style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold)
+            Text(label, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+    }
+}
+
+private fun weekAccent(day: WeekDayStatus, today: LocalDate): Color = when {
+    day.completed -> EthosAccentGreen
+    day.missed(today) -> EthosAccentOrange
+    day.date == today -> EthosAccentOrange
+    day.planned -> EthosAccentMint
+    else -> EthosAccentViolet
 }

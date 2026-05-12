@@ -14,7 +14,7 @@ Decision: la nueva referencia de `Inicio` en modo oscuro pasa a ser la base visu
 
 Motivo: el producto debe sentirse como una app Android premium de entrenamiento personal: oscura, fisica, saludable, energetica pero calmada. El modo claro sigue soportado, pero debe traducir el mismo sistema de tarjetas grandes, capsulas, acentos controlados y jerarquia limpia.
 
-Regla practica: usar fondo `#000000`, superficies carbon `#15161A`/`#18191D`/`#202126`, verde `#22C767` como CTA/acento principal y naranja/violeta/azul/menta solo como detalles. Evitar divisores fuertes, bordes blancos, glassmorphism, neon, sombras dramaticas y degradados pesados.
+Regla practica: usar fondo `#000000`, superficies carbon `#15161A`/`#18191D`/`#202126` y acentos controlados. El verde `#22C767` existe como senal saludable/completado, pero no debe dominar toda la app; naranja, violeta, azul y menta reparten acciones y estados. Evitar divisores fuertes, bordes blancos, glassmorphism, neon, sombras dramaticas y degradados pesados.
 
 ## Producto Local-First Sin Login
 
@@ -76,9 +76,9 @@ Decision: `Inicio`, `Entrenar` y `Perfil` se renderizan dentro de un `Horizontal
 
 Motivo: el gesto horizontal debe mostrar la pantalla vecina mientras el dedo arrastra, no solo cambiar de pantalla al soltar. Las rutas internas como `Rutinas`, crear rutina, detalle, medidas o sesion activa siguen usando `NavHost` normal para no interferir con sus flujos.
 
-Regla practica: cambiar entre tabs principales no debe navegar de nuevo el `NavHost` si ya se esta en una tab principal. El pager controla la pagina visible y la bottom nav solo refleja esa pagina, evitando saltos, parpadeos y recomposiciones pesadas.
+Regla practica: cambiar entre tabs principales no debe navegar de nuevo el `NavHost` si ya se esta en una tab principal. El pager controla la pagina visible; la bottom nav marca inmediatamente el destino tocado o arrastrado y confirma la pagina al asentarse, evitando saltos, parpadeos y recomposiciones pesadas.
 
-Implementacion: separar seleccion visual y confirmacion de ruta. El tap en bottom nav solo cambia la pagina seleccionada; cuando el `HorizontalPager` termina de moverse, se sincroniza la ruta real del `NavHost`. Asi los subflujos abiertos desde una tab vuelven a esa tab al hacer back.
+Implementacion: separar tabs principales de rutas internas. El tap en bottom nav solo cambia la pagina seleccionada del `HorizontalPager`; el `NavHost` no navega entre `Inicio`, `Entrenar` y `Perfil` mientras ya se esta dentro de la shell principal. Mantener separado el estado visible de la bottom nav (`visibleTabRoute`) del destino programatico del pager (`pagerTargetRoute`), porque actualizar ambos desde el swipe manual puede disparar animaciones encima del gesto. Asi se evitan recargas visuales y trabas.
 
 ## 2026-05-10 - Material You Opcional
 
@@ -86,7 +86,7 @@ Decision: Material You/dynamic color es un switch independiente dentro de `Tema`
 
 Motivo: el usuario puede elegir el comportamiento de brillo/tema por separado de si desea que la paleta venga del telefono. Si dynamic color esta apagado o no esta disponible, Ethos usa su paleta propia para conservar la direccion visual.
 
-Regla practica: Material You puede adaptar fondo, acentos, primarios y colores de accion, pero las superficies se recalculan con contraste suficiente sobre ese fondo. Si el esquema dinamico hace que tarjetas y fondo se parezcan demasiado, se pierde la materialidad del producto.
+Regla practica: Material You adapta acentos, seleccion y controles menores. No debe adaptar fondo ni superficies principales; esas se mantienen desde la paleta Ethos para evitar que el telefono vuelva toda la app azul, verde o sin contraste. Los CTAs principales reutilizables pueden usar un acento Ethos estable aunque Material You este activo.
 
 ## 2026-05-10 - Rutinas Visibles Dentro De Entrenar
 
@@ -133,3 +133,23 @@ Motivo: el valor principal de esta etapa es que la app sea funcional y confiable
 Decision: usar la biblioteca offline grande del repo para alimentar el buscador de ejercicios y la creacion de rutinas, manteniendo los IDs antiguos de `BaseExercises` para no romper rutinas guardadas.
 
 Motivo: `Entrenar` necesita servir para buscar ejercicios sin crear rutina, y crear rutinas necesita una base amplia. El costo es que compilar Kotlin tarda mas al incluir el catalogo generado; se acepta mientras la app siga compilando en esta maquina sin emulador.
+
+## 2026-05-12 - Tabs Principales Sin Recargar NavHost
+
+Decision: la bottom nav y el swipe mueven el `HorizontalPager` directamente; el `NavHost` queda reservado para flujos internos.
+
+Motivo: navegar el `NavHost` entre tabs principales en cada tap producia recomposiciones pesadas en telefono y hacia que la barra pareciera trabarse, especialmente al volver a `Inicio`.
+
+Regla practica: durante swipe manual, la bottom nav debe inferir el destino desde `currentPage + currentPageOffsetFraction` con un umbral pequeno y usar `targetPage` solo como apoyo. Si solo espera `currentPage`/`settledPage`, se siente tarde; si el swipe cambia tambien el destino programatico, el pager puede pelear con el dedo.
+
+## 2026-05-12 - Ejercicios Con Detalle E Imagen Opcional
+
+Decision: los ejercicios muestran imagen solo cuando hay una ilustracion especifica; si no, usan una ficha textual con icono sobrio. Al tocar un ejercicio se abre una pantalla interna de detalle, no una expansion inline de la tarjeta, para conservar el scroll exacto al volver. Los ejercicios personalizados guardan descripcion, dificultad, valores base e instrucciones.
+
+Motivo: una imagen placeholder repetida empeora la confianza del catalogo. Para esta etapa es mejor una ficha honesta y util, preparada para sumar imagenes reales progresivamente.
+
+## 2026-05-12 - Progreso Con Destinos Separados
+
+Decision: las tarjetas compactas de `Inicio` y las metricas de `Progreso` deben abrir rutas internas distintas: sesiones, semana, tiempo, racha, volumen y medidas.
+
+Motivo: tocar dos tarjetas y llegar al mismo lugar hace que el progreso se sienta falso aunque los datos sean reales. `progress_week` queda separada de `week_detail`: la primera explica cumplimiento semanal como metrica de progreso; la segunda detalla la semana activa desde `Inicio`.

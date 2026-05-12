@@ -13,13 +13,10 @@ import androidx.compose.runtime.SideEffect
 import androidx.compose.material3.ColorScheme
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.compositeOver
-import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.core.view.WindowCompat
 import com.example.app_de_ejercicios.data.ThemePreference
-import kotlin.math.abs
 
 private val EthosLightScheme = lightColorScheme(
     primary = Primary,
@@ -99,8 +96,8 @@ fun EthosTheme(
     val context = LocalContext.current
     val ethosScheme = if (useDarkTheme) EthosDarkScheme else EthosLightScheme
     val scheme = when {
-        dynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && useDarkTheme -> dynamicDarkColorScheme(context).withReadableSurfaces(useDarkTheme)
-        dynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S -> dynamicLightColorScheme(context).withReadableSurfaces(useDarkTheme)
+        dynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && useDarkTheme -> dynamicDarkColorScheme(context).withEthosMaterial(useDarkTheme, ethosScheme)
+        dynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S -> dynamicLightColorScheme(context).withEthosMaterial(useDarkTheme, ethosScheme)
         else -> ethosScheme
     }
     val view = LocalView.current
@@ -129,32 +126,25 @@ fun EthosTheme(
     )
 }
 
-private fun ColorScheme.withReadableSurfaces(useDarkTheme: Boolean): ColorScheme {
-    fun elevated(lightenAlpha: Float, darkenAlpha: Float): Color {
-        if (useDarkTheme) return Color.White.copy(alpha = lightenAlpha).compositeOver(background)
-        val lightSurface = Color.White.copy(alpha = lightenAlpha).compositeOver(background)
-        return if (abs(lightSurface.luminance() - background.luminance()) < 0.055f) {
-            Color.Black.copy(alpha = darkenAlpha).compositeOver(background)
-        } else {
-            lightSurface
-        }
-    }
-
-    val lowest = if (useDarkTheme) background else elevated(0.42f, 0.035f)
-    val low = elevated(if (useDarkTheme) 0.08f else 0.72f, 0.055f)
-    val medium = elevated(if (useDarkTheme) 0.11f else 0.84f, 0.075f)
-    val high = elevated(if (useDarkTheme) 0.15f else 0.94f, 0.095f)
-    val highest = elevated(if (useDarkTheme) 0.2f else 1f, 0.12f)
-
-    return copy(
-        surface = medium,
-        surfaceVariant = medium,
-        surfaceContainerLowest = lowest,
-        surfaceContainerLow = low,
-        surfaceContainer = medium,
-        surfaceContainerHigh = high,
-        surfaceContainerHighest = highest,
-        outline = if (useDarkTheme) Color.White.copy(alpha = 0.12f).compositeOver(background) else Color.Black.copy(alpha = 0.12f).compositeOver(background),
-        outlineVariant = if (useDarkTheme) Color.White.copy(alpha = 0.08f).compositeOver(background) else Color.Black.copy(alpha = 0.08f).compositeOver(background),
+private fun ColorScheme.withEthosMaterial(useDarkTheme: Boolean, base: ColorScheme): ColorScheme {
+    return base.copy(
+        primary = primary,
+        onPrimary = onPrimary,
+        primaryContainer = primaryContainer,
+        onPrimaryContainer = onPrimaryContainer,
+        secondary = secondary,
+        onSecondary = onSecondary,
+        secondaryContainer = secondaryContainer,
+        onSecondaryContainer = onSecondaryContainer,
+        tertiary = tertiary,
+        onTertiary = onTertiary,
+        tertiaryContainer = tertiaryContainer,
+        onTertiaryContainer = onTertiaryContainer,
+        error = error,
+        onError = onError,
+        errorContainer = errorContainer,
+        onErrorContainer = onErrorContainer,
+        outline = if (useDarkTheme) base.outline else outline.copy(alpha = 0.38f),
+        outlineVariant = base.outlineVariant,
     )
 }

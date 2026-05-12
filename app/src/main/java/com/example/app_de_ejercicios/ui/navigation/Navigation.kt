@@ -7,6 +7,7 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -60,6 +61,12 @@ object AppRoute {
     const val ONBOARDING = "onboarding"
     const val RUTINAS = "routines"
     const val PROGRESO = "progress"
+    const val PROGRESS_SESSIONS = "progress_sessions"
+    const val PROGRESS_WEEK = "progress_week"
+    const val PROGRESS_TIME = "progress_time"
+    const val PROGRESS_STREAK = "progress_streak"
+    const val PROGRESS_VOLUME = "progress_volume"
+    const val PROGRESS_MEASURES = "progress_measures"
     const val WEEK_DETAIL = "week_detail"
     const val CREAR_RUTINA_1 = "create_routine_step_1"
     const val CREAR_RUTINA_2 = "create_routine_step_2"
@@ -115,8 +122,14 @@ private fun NavItem(
     modifier: Modifier = Modifier,
     onClick: () -> Unit,
 ) {
+    val interactionSource = remember { MutableInteractionSource() }
+    val isPressed by interactionSource.collectIsPressedAsState()
     val scale by animateFloatAsState(
-        targetValue = if (isSelected) 1.02f else 1f,
+        targetValue = when {
+            isPressed -> 0.94f
+            isSelected -> 1.02f
+            else -> 1f
+        },
         animationSpec = tween(durationMillis = 140),
         label = "navScale",
     )
@@ -134,7 +147,7 @@ private fun NavItem(
             .height(70.dp)
             .scale(scale)
             .clickable(
-                interactionSource = remember { MutableInteractionSource() },
+                interactionSource = interactionSource,
                 indication = null,
                 onClick = onClick,
             )

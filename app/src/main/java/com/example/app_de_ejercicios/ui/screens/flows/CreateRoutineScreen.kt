@@ -60,8 +60,8 @@ import com.example.app_de_ejercicios.ui.components.EthosPrimaryButton
 import com.example.app_de_ejercicios.ui.components.EthosSearchBar
 import com.example.app_de_ejercicios.ui.components.EthosSecondaryButton
 import com.example.app_de_ejercicios.ui.components.ethosIllustrationRes
+import com.example.app_de_ejercicios.ui.components.hasEthosIllustration
 import com.example.app_de_ejercicios.ui.components.noRippleClickable
-import com.example.app_de_ejercicios.ui.theme.EthosAccentBlue
 import com.example.app_de_ejercicios.ui.theme.EthosAccentGreen
 import com.example.app_de_ejercicios.ui.theme.EthosAccentOrange
 import com.example.app_de_ejercicios.ui.theme.EthosAccentViolet
@@ -510,7 +510,11 @@ private fun ExerciseAddRow(exercise: SavedExercise, selected: Boolean, targetSec
         Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
             Surface(modifier = Modifier.size(64.dp), shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surfaceContainerLow) {
                 Box(contentAlignment = Alignment.Center) {
-                    EthosIllustration(ethosIllustrationRes(exercise.illustration), size = 60.dp)
+                    if (hasEthosIllustration(exercise.illustration)) {
+                        EthosIllustration(ethosIllustrationRes(exercise.illustration), size = 60.dp)
+                    } else {
+                        Icon(Icons.Rounded.FitnessCenter, contentDescription = null, tint = EthosAccentViolet, modifier = Modifier.size(26.dp))
+                    }
                 }
             }
             Column(Modifier.weight(1f).padding(start = 12.dp)) {
@@ -531,13 +535,26 @@ private fun ExerciseAddRow(exercise: SavedExercise, selected: Boolean, targetSec
 private fun RoutineExerciseEditor(exercise: SavedExercise?, item: RoutineExercise, onChange: (RoutineExercise) -> Unit, onRemove: () -> Unit) {
     val mode = exercise?.trackingMode ?: TrackingMode.REPS
     Column {
-        EthosExerciseRow(
-            illustration = ethosIllustrationRes(exercise?.illustration ?: "ethos_dumbbell_single"),
-            title = exercise?.name ?: "Ejercicio",
-            subtitle = "${exercise?.type ?: "Rutina"} · Descanso ${item.restSeconds}s",
-            trailing = "Quitar",
-            modifier = Modifier.noRippleClickable(onClick = onRemove),
-        )
+        if (exercise != null && hasEthosIllustration(exercise.illustration)) {
+            EthosExerciseRow(
+                illustration = ethosIllustrationRes(exercise.illustration),
+                title = exercise.name,
+                subtitle = "${exercise.type} · Descanso ${item.restSeconds}s",
+                trailing = "Quitar",
+                modifier = Modifier.noRippleClickable(onClick = onRemove),
+            )
+        } else {
+            Row(Modifier.fillMaxWidth().noRippleClickable(onClick = onRemove), verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.size(48.dp).clip(CircleShape).background(ethosTintedSurface(EthosAccentViolet, darkAlpha = 0.12f)), contentAlignment = Alignment.Center) {
+                    Icon(Icons.Rounded.FitnessCenter, contentDescription = null, tint = EthosAccentViolet, modifier = Modifier.size(22.dp))
+                }
+                Column(Modifier.weight(1f).padding(start = 12.dp)) {
+                    Text(exercise?.name ?: "Ejercicio", style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold)
+                    Text("${exercise?.type ?: "Rutina"} · Descanso ${item.restSeconds}s", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+                Text("Quitar", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, fontWeight = FontWeight.Bold)
+            }
+        }
         Spacer(Modifier.height(8.dp))
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             SmallNumberField("Series", item.sets.toString(), Modifier.weight(1f)) { onChange(item.copy(sets = it.toIntOrNull()?.coerceAtLeast(1) ?: item.sets)) }

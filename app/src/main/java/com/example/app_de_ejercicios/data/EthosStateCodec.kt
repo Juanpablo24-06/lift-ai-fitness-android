@@ -18,7 +18,7 @@ object EthosStateCodec {
             line("routine", it.id, it.name, it.objective, it.level, it.daysPerWeek.toString(), it.durationMinutes.toString(), it.trainingDays.joinToString(","), it.suggestedTime, it.exercises.joinToString(";") { item -> listOf(item.exerciseId, item.restSeconds, item.sets, item.reps, item.durationSeconds, item.section.name).joinToString(",") }, it.restSeconds.toString(), it.isEnabled.toString(), it.startDate, it.endDate)
         }
         state.customExercises.forEach {
-            line("exercise", it.id, it.name, it.type, it.mainMuscle, it.secondaryMuscles, it.equipment, it.registerMethod, it.restSeconds.toString(), it.illustration, it.isCustom.toString(), it.defaultSets.toString(), it.defaultReps, it.durationSeconds.toString(), it.trackingMode.name, it.description)
+            line("exercise", it.id, it.name, it.type, it.mainMuscle, it.secondaryMuscles, it.equipment, it.registerMethod, it.restSeconds.toString(), it.illustration, it.isCustom.toString(), it.defaultSets.toString(), it.defaultReps, it.durationSeconds.toString(), it.trackingMode.name, it.description, it.difficulty, it.instructions.joinToString("\n"))
         }
         state.measures.forEach {
             line("measure", it.id, it.date, it.weight, it.waist, it.chest, it.arm, it.leg, it.hip, it.note)
@@ -88,6 +88,8 @@ object EthosStateCodec {
                     durationSeconds = parts.getOrElse(13) { "45" }.toIntOrNull() ?: 45,
                     trackingMode = enumValue(parts.getOrNull(14), TrackingMode.REPS),
                     description = parts.getOrElse(15) { "" },
+                    difficulty = parts.getOrElse(16) { "" },
+                    instructions = parts.getOrElse(17) { "" }.lineSequence().map { it.trim() }.filter { it.isNotBlank() }.toList(),
                 )
                 "measure" -> measures += BodyMeasure(
                     id = parts.idOrNew(1, "measure"),

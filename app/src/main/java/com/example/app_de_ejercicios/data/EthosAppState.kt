@@ -41,6 +41,8 @@ data class SavedExercise(
     val durationSeconds: Int = 45,
     val trackingMode: TrackingMode = TrackingMode.REPS,
     val description: String = "",
+    val difficulty: String = "",
+    val instructions: List<String> = emptyList(),
 )
 
 data class RoutineExercise(
@@ -171,6 +173,8 @@ object BaseExercises {
             durationSeconds = durationFor(defaultReps),
             trackingMode = mode,
             description = description.takeIf { it.length > 40 } ?: "Movimiento de ${type.displayName.lowercase(Locale.ROOT)} para trabajar ${muscleGroups.joinToString(", ") { it.displayName.lowercase(Locale.ROOT) }} con ${equipment.displayName.lowercase(Locale.ROOT)}.",
+            difficulty = difficulty.displayName,
+            instructions = instructions,
         )
     }
 

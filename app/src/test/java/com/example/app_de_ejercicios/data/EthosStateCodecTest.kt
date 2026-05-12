@@ -69,6 +69,8 @@ class EthosStateCodecTest {
                     durationSeconds = 45,
                     trackingMode = TrackingMode.TIME,
                     description = "Respiración guiada para activar el core sin impacto.",
+                    difficulty = "Principiante",
+                    instructions = listOf("Respira por nariz.", "Mantén costillas suaves."),
                 ),
             ),
             measures = listOf(BodyMeasure(id = "m1", date = "2026-04-26", weight = "72.4", waist = "80", note = "Inicio")),
@@ -242,6 +244,7 @@ class EthosStateCodecTest {
         assertTrue(BaseExercises.all.size >= 100)
         assertEquals(BaseExercises.all.size, BaseExercises.all.map { it.id }.toSet().size)
         assertTrue(BaseExercises.all.all { it.description.length > 40 })
+        assertTrue(BaseExercises.all.any { it.instructions.isNotEmpty() })
         assertTrue(BaseExercises.all.any { it.equipment == "Sin equipo" })
         assertTrue(BaseExercises.all.any { it.type == "Movilidad" || it.type == "Estiramiento" })
     }

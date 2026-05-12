@@ -1,5 +1,6 @@
 package com.example.app_de_ejercicios.ui.screens.flows
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -14,12 +15,14 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.DeleteOutline
+import androidx.compose.material.icons.rounded.FitnessCenter
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -42,13 +45,16 @@ import com.example.app_de_ejercicios.data.BaseExercises
 import com.example.app_de_ejercicios.data.EthosAppState
 import com.example.app_de_ejercicios.data.SavedExercise
 import com.example.app_de_ejercicios.ui.components.EthosCard
+import com.example.app_de_ejercicios.ui.components.EthosExerciseDetailScreen
 import com.example.app_de_ejercicios.ui.components.EthosFilterChip
 import com.example.app_de_ejercicios.ui.components.EthosIllustration
 import com.example.app_de_ejercicios.ui.components.EthosPrimaryButton
 import com.example.app_de_ejercicios.ui.components.EthosSearchBar
 import com.example.app_de_ejercicios.ui.components.ethosIllustrationRes
+import com.example.app_de_ejercicios.ui.components.hasEthosIllustration
 import com.example.app_de_ejercicios.ui.components.noRippleClickable
 import com.example.app_de_ejercicios.ui.theme.EthosAccentGreen
+import com.example.app_de_ejercicios.ui.theme.EthosAccentViolet
 import com.example.app_de_ejercicios.ui.theme.ethosTintedSurface
 
 private data class SpotlightExercise(
@@ -106,6 +112,8 @@ fun ExerciseLibraryScreen(
 ) {
     var query by remember { mutableStateOf("") }
     var filter by remember { mutableStateOf("Todos") }
+    var openedExercise by remember { mutableStateOf<SavedExercise?>(null) }
+    val listState = rememberLazyListState()
     val filters = listOf("Todos", "Fuerza", "Movilidad", "Core", "Piernas", "Espalda", "Sin equipo")
     val visibleBaseExercises = BaseExercises.all.filter { exercise ->
         val matchesQuery = query.isBlank() ||
@@ -136,7 +144,14 @@ fun ExerciseLibraryScreen(
         matchesQuery && matchesFilter
     }
 
+    openedExercise?.let { exercise ->
+        BackHandler { openedExercise = null }
+        EthosExerciseDetailScreen(exercise = exercise, onBack = { openedExercise = null })
+        return
+    }
+
     LazyColumn(
+        state = listState,
         modifier = Modifier
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.background),
@@ -208,6 +223,7 @@ fun ExerciseLibraryScreen(
             } else {
                 CustomLibraryCard(
                     exercises = visibleCustomExercises,
+                    onOpenExercise = { openedExercise = it },
                     onDeleteExercise = onDeleteExercise,
                 )
             }
@@ -230,7 +246,10 @@ fun ExerciseLibraryScreen(
         } else {
             items(visibleBaseExercises.size) { index ->
                 val exercise = visibleBaseExercises[index]
-                BaseExerciseRow(exercise = exercise)
+                BaseExerciseRow(
+                    exercise = exercise,
+                    onClick = { openedExercise = exercise },
+                )
             }
         }
 
@@ -294,6 +313,7 @@ private fun PersonalLibraryEmptyCard(onCreateExercise: () -> Unit) {
 @Composable
 private fun CustomLibraryCard(
     exercises: List<SavedExercise>,
+    onOpenExercise: (SavedExercise) -> Unit,
     onDeleteExercise: (String) -> Unit,
 ) {
     EthosCard(color = MaterialTheme.colorScheme.surfaceContainerLow) {
@@ -314,6 +334,7 @@ private fun CustomLibraryCard(
                 exercises.forEach { exercise ->
                     CustomExerciseRow(
                         exercise = exercise,
+                        onClick = { onOpenExercise(exercise) },
                         onDelete = { onDeleteExercise(exercise.id) },
                     )
                 }
@@ -323,29 +344,40 @@ private fun CustomLibraryCard(
 }
 
 @Composable
-private fun BaseExerciseRow(exercise: SavedExercise) {
-    EthosCard(color = MaterialTheme.colorScheme.surface) {
+private fun BaseExerciseRow(exercise: SavedExercise, onClick: () -> Unit) {
+    ExerciseLibraryRow(exercise = exercise, onClick = onClick)
+}
+
+@Composable
+private fun CustomExerciseRow(
+    exercise: SavedExercise,
+    onClick: () -> Unit,
+    onDelete: () -> Unit,
+) {
+    ExerciseLibraryRow(exercise = exercise, onClick = onClick, trailing = { DeleteCircleButton(onClick = onDelete) })
+}
+
+@Composable
+private fun ExerciseLibraryRow(
+    exercise: SavedExercise,
+    onClick: () -> Unit,
+    trailing: (@Composable () -> Unit)? = null,
+) {
+    EthosCard(modifier = Modifier.noRippleClickable(onClick = onClick), color = MaterialTheme.colorScheme.surface) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Surface(
-                shape = RoundedCornerShape(22.dp),
-                color = MaterialTheme.colorScheme.surfaceContainerLow,
-            ) {
-                EthosIllustration(
-                    resId = ethosIllustrationRes(exercise.illustration),
-                    size = 72.dp,
-                    modifier = Modifier.padding(6.dp),
-                )
-            }
+            ExerciseLibraryThumb(exercise = exercise)
             Column(
                 modifier = Modifier
                     .weight(1f)
-                    .padding(horizontal = 14.dp),
+                    .padding(horizontal = 12.dp),
             ) {
                 Text(
                     text = exercise.name,
                     style = MaterialTheme.typography.titleMedium,
                     color = MaterialTheme.colorScheme.onSurface,
                     fontWeight = FontWeight.SemiBold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                 )
                 Spacer(Modifier.height(4.dp))
                 Text(
@@ -357,11 +389,21 @@ private fun BaseExerciseRow(exercise: SavedExercise) {
                 )
                 Spacer(Modifier.height(4.dp))
                 Text(
-                    text = exercise.description,
+                    text = exercise.description.ifBlank { "Toca para abrir su ficha completa." },
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 2,
+                    maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
+                )
+            }
+            if (trailing != null) {
+                trailing()
+            } else {
+                Text(
+                    text = "Abrir",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = EthosAccentViolet,
+                    fontWeight = FontWeight.Bold,
                 )
             }
         }
@@ -369,45 +411,24 @@ private fun BaseExerciseRow(exercise: SavedExercise) {
 }
 
 @Composable
-private fun CustomExerciseRow(
-    exercise: SavedExercise,
-    onDelete: () -> Unit,
-) {
-    EthosCard(color = MaterialTheme.colorScheme.surface) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Surface(
-                shape = RoundedCornerShape(22.dp),
-                color = MaterialTheme.colorScheme.surfaceContainerLow,
-            ) {
-                EthosIllustration(
-                    resId = ethosIllustrationRes(exercise.illustration),
-                    size = 68.dp,
-                    modifier = Modifier.padding(6.dp),
-                )
+private fun ExerciseLibraryThumb(exercise: SavedExercise) {
+    if (hasEthosIllustration(exercise.illustration)) {
+        Surface(
+            modifier = Modifier.size(46.dp),
+            shape = MaterialTheme.shapes.large,
+            color = MaterialTheme.colorScheme.surfaceContainerLow,
+            shadowElevation = 0.dp,
+        ) {
+            Box(contentAlignment = Alignment.Center) {
+                EthosIllustration(ethosIllustrationRes(exercise.illustration), size = 42.dp)
             }
-            Column(
-                modifier = Modifier
-                    .weight(1f)
-                    .padding(horizontal = 14.dp),
-            ) {
-                Text(
-                    text = exercise.name,
-                    style = MaterialTheme.typography.titleMedium,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    fontWeight = FontWeight.SemiBold,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                Spacer(Modifier.height(4.dp))
-                Text(
-                    text = "${exercise.type} · ${exercise.mainMuscle} · ${exercise.equipment}",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
-            DeleteCircleButton(onClick = onDelete)
+        }
+    } else {
+        Box(
+            modifier = Modifier.size(44.dp).clip(CircleShape).background(ethosTintedSurface(EthosAccentViolet, darkAlpha = 0.12f)),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(Icons.Rounded.FitnessCenter, contentDescription = null, tint = EthosAccentViolet, modifier = Modifier.size(22.dp))
         }
     }
 }

@@ -57,7 +57,6 @@ import com.example.app_de_ejercicios.ui.components.noRippleClickable
 import com.example.app_de_ejercicios.ui.screens.onboarding.ChipSection
 import com.example.app_de_ejercicios.ui.screens.onboarding.MultiChipSection
 import com.example.app_de_ejercicios.ui.theme.BottomNavClearance
-import com.example.app_de_ejercicios.ui.theme.EthosAccentBlue
 import com.example.app_de_ejercicios.ui.theme.EthosAccentGreen
 import com.example.app_de_ejercicios.ui.theme.EthosAccentOrange
 import com.example.app_de_ejercicios.ui.theme.EthosAccentViolet
@@ -113,7 +112,7 @@ fun ProfileScreen(state: EthosAppState, onSaveProfile: (EthosProfile) -> Unit) {
                 if (editor == ProfileEditor.EQUIPMENT) {
                     EthosCard { MultiChipSection("Equipo", listOf("Sin equipo", "Mancuernas", "Bandas", "Banco", "Gimnasio", "Otro"), profile.equipment) { persist(profile.copy(equipment = if (it in profile.equipment) profile.equipment - it else profile.equipment + it)) } }
                 }
-                PreferenceBlock(Icons.Rounded.Tune, "Preferencias", "Unidades y experiencia", EthosAccentBlue) { editor = toggle(editor, ProfileEditor.UNITS) }
+                PreferenceBlock(Icons.Rounded.Tune, "Preferencias", "Unidades y experiencia", EthosAccentViolet) { editor = toggle(editor, ProfileEditor.UNITS) }
                 if (editor == ProfileEditor.UNITS) {
                     EthosCard { ChipSection("Unidad de peso", listOf("kg", "lb"), if (profile.units == UnitPreference.KG) 0 else 1) { persist(profile.copy(units = if (it == 0) UnitPreference.KG else UnitPreference.LB)) } }
                 }
@@ -252,12 +251,12 @@ private fun notificationSummary(profile: EthosProfile): String =
 @Composable
 private fun DynamicColorRow(enabled: Boolean, onChange: (Boolean) -> Unit) {
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        Box(Modifier.size(44.dp).clip(CircleShape).background(EthosAccentBlue.copy(alpha = 0.14f)), contentAlignment = Alignment.Center) {
-            Icon(Icons.Rounded.Palette, contentDescription = null, tint = EthosAccentBlue, modifier = Modifier.size(22.dp))
+        Box(Modifier.size(44.dp).clip(CircleShape).background(ethosTintedSurface(MaterialTheme.colorScheme.primary, darkAlpha = 0.14f, lightAlpha = 0.1f)), contentAlignment = Alignment.Center) {
+            Icon(Icons.Rounded.Palette, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(22.dp))
         }
         Column(Modifier.weight(1f).padding(start = 14.dp)) {
             Text("Material You", style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold)
-            Text("Adaptar colores al teléfono.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text("Solo acentos del teléfono; mantiene tarjetas Ethos.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         Switch(checked = enabled, onCheckedChange = onChange)
     }

@@ -2,6 +2,13 @@ package com.example.app_de_ejercicios.ui.screens.train
 
 import android.app.Activity
 import android.view.WindowManager
+import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
@@ -18,14 +25,17 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.EditNote
 import androidx.compose.material.icons.rounded.FitnessCenter
 import androidx.compose.material.icons.rounded.FlashOn
 import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Schedule
+import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.SportsGymnastics
 import androidx.compose.material.icons.rounded.Timer
 import androidx.compose.material.icons.Icons
@@ -48,7 +58,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -65,6 +79,7 @@ import com.example.app_de_ejercicios.data.WorkoutSession
 import com.example.app_de_ejercicios.ui.components.EthosCard
 import com.example.app_de_ejercicios.ui.components.EthosExerciseRow
 import com.example.app_de_ejercicios.ui.components.EthosFilterChip
+import com.example.app_de_ejercicios.ui.components.EthosExerciseDetailScreen
 import com.example.app_de_ejercicios.ui.components.EthosIllustration
 import com.example.app_de_ejercicios.ui.components.EthosPrimaryButton
 import com.example.app_de_ejercicios.ui.components.EthosSearchBar
@@ -72,6 +87,7 @@ import com.example.app_de_ejercicios.ui.components.EthosSecondaryButton
 import com.example.app_de_ejercicios.ui.components.EthosSettingsRow
 import com.example.app_de_ejercicios.ui.components.SectionTitle
 import com.example.app_de_ejercicios.ui.components.ethosIllustrationRes
+import com.example.app_de_ejercicios.ui.components.hasEthosIllustration
 import com.example.app_de_ejercicios.ui.components.noRippleClickable
 import com.example.app_de_ejercicios.ui.screens.routines.routinesSectionItems
 import com.example.app_de_ejercicios.ui.theme.BottomNavClearance
@@ -91,13 +107,22 @@ fun TrainScreen(
     onOpenExerciseLibrary: () -> Unit,
     onOpenRoutine: (String) -> Unit,
     onToggleRoutine: (String, Boolean) -> Unit,
+    onSearchModeChange: (Boolean) -> Unit = {},
 ) {
     var query by remember { mutableStateOf("") }
     var filter by remember { mutableStateOf("Todos") }
+    var exerciseSearchOpen by remember { mutableStateOf(false) }
+    var openedExercise by remember { mutableStateOf<SavedExercise?>(null) }
+    val listState = rememberLazyListState()
+    val searchFocusRequester = remember { FocusRequester() }
+    val focusManager = LocalFocusManager.current
+    val keyboardController = LocalSoftwareKeyboardController.current
     val filters = listOf("Todos", "Fuerza", "Movilidad", "Core", "Sin equipo")
+    val exerciseCatalog = remember(state.customExercises) {
+        (BaseExercises.all + state.customExercises).distinctBy { it.id }
+    }
     val visibleExercises = remember(query, filter, state.customExercises) {
-        (BaseExercises.all + state.customExercises)
-            .distinctBy { it.id }
+        exerciseCatalog
             .filter { exercise ->
                 val matchesQuery = query.isBlank() ||
                     exercise.name.contains(query, ignoreCase = true) ||
@@ -113,49 +138,91 @@ fun TrainScreen(
                 }
                 matchesQuery && matchesFilter
             }
-            .take(8)
+            .take(12)
+    }
+
+    openedExercise?.let { exercise ->
+        BackHandler { openedExercise = null }
+        EthosExerciseDetailScreen(
+            exercise = exercise,
+            onBack = { openedExercise = null },
+            bottomPadding = BottomNavClearance,
+        )
+        return
+    }
+
+    LaunchedEffect(exerciseSearchOpen) {
+        onSearchModeChange(exerciseSearchOpen)
+        if (exerciseSearchOpen) {
+            delay(120)
+            runCatching { searchFocusRequester.requestFocus() }
+            keyboardController?.show()
+        }
+    }
+
+    DisposableEffect(Unit) {
+        onDispose { onSearchModeChange(false) }
     }
 
     LazyColumn(
+        state = listState,
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(start = 20.dp, top = 18.dp, end = 20.dp, bottom = BottomNavClearance),
         verticalArrangement = Arrangement.spacedBy(18.dp),
     ) {
         item {
             Column {
-                Text("Tu centro\nde control", style = MaterialTheme.typography.displayMedium, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold)
-                Text("Elige cómo quieres entrenar hoy.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text("Entrenar", style = MaterialTheme.typography.displayMedium, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold)
+                Text("Rutinas, búsqueda de ejercicios y sesión activa.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
         item {
-            EthosSearchBar(value = query, onValueChange = { query = it }, placeholder = "Buscar ejercicios")
-        }
-        item {
-            LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-                items(filters) { option ->
-                    EthosFilterChip(label = option, selected = filter == option, onClick = { filter = option })
-                }
-            }
-        }
-        item {
-            ExerciseSearchResults(
-                exercises = visibleExercises,
-                totalCount = BaseExercises.all.size + state.customExercises.size,
-                onOpenLibrary = onOpenExerciseLibrary,
+            ExerciseSearchBox(
+                open = exerciseSearchOpen,
+                query = query,
+                onQueryChange = { query = it },
+                totalCount = exerciseCatalog.size,
+                focusRequester = searchFocusRequester,
+                onOpen = { exerciseSearchOpen = true },
+                onClose = {
+                    exerciseSearchOpen = false
+                    query = ""
+                    filter = "Todos"
+                    focusManager.clearFocus(force = true)
+                    keyboardController?.hide()
+                },
             )
         }
         item {
-            EthosCard(color = MaterialTheme.colorScheme.surfaceContainerLow) {
-                Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    EthosIllustration(R.drawable.ethos_train_start, size = 108.dp)
-                    Column(Modifier.weight(1f)) {
-                        Text(state.activeRoutine?.name ?: "Entrenamiento libre", style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold)
-                        Text(if (state.activeRoutine == null) "Registra una sesión sin rutina o crea un plan para la semana." else "Sesión preparada con descansos, series y registro.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            AnimatedVisibility(
+                visible = exerciseSearchOpen,
+                enter = fadeIn() + expandVertically(),
+                exit = shrinkVertically() + fadeOut(),
+            ) {
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                        items(filters) { option ->
+                            EthosFilterChip(label = option, selected = filter == option, onClick = { filter = option })
+                        }
                     }
+                    ExerciseSearchResults(
+                        exercises = visibleExercises,
+                        totalCount = exerciseCatalog.size,
+                        onOpenExercise = {
+                            focusManager.clearFocus(force = true)
+                            keyboardController?.hide()
+                            openedExercise = it
+                        },
+                        onOpenLibrary = onOpenExerciseLibrary,
+                    )
                 }
-                Spacer(Modifier.height(14.dp))
-                EthosPrimaryButton(if (state.activeRoutine == null) "Entrenar libre" else "Comenzar entrenamiento", onClick = onStartWorkout, icon = Icons.Rounded.PlayArrow)
             }
+        }
+        item {
+            StartTrainingCard(state = state, onStartWorkout = onStartWorkout)
+        }
+        item {
+            SectionTitle("Planes guardados")
         }
         routinesSectionItems(
             state = state,
@@ -163,7 +230,7 @@ fun TrainScreen(
             onOpenRoutine = onOpenRoutine,
             onToggleRoutine = onToggleRoutine,
             onStartRoutine = onStartRoutine,
-            showSectionTitle = true,
+            showSectionTitle = false,
         )
         item {
             LastSessionsCard(state = state)
@@ -172,12 +239,83 @@ fun TrainScreen(
 }
 
 @Composable
+private fun ExerciseSearchBox(
+    open: Boolean,
+    query: String,
+    onQueryChange: (String) -> Unit,
+    totalCount: Int,
+    focusRequester: FocusRequester,
+    onOpen: () -> Unit,
+    onClose: () -> Unit,
+) {
+    Surface(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(if (open) 72.dp else 66.dp)
+            .then(if (open) Modifier else Modifier.noRippleClickable(onClick = onOpen)),
+        shape = MaterialTheme.shapes.extraLarge,
+        color = MaterialTheme.colorScheme.surfaceContainerLow,
+        shadowElevation = 0.dp,
+    ) {
+        Row(Modifier.padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+            if (open) {
+                EthosSearchBar(
+                    value = query,
+                    onValueChange = onQueryChange,
+                    placeholder = "Buscar ejercicio",
+                    modifier = Modifier.weight(1f).focusRequester(focusRequester),
+                )
+                IconButton(onClick = onClose, modifier = Modifier.padding(start = 6.dp)) {
+                    Icon(Icons.Rounded.Close, contentDescription = "Cerrar buscador", tint = MaterialTheme.colorScheme.primary)
+                }
+            } else {
+                Box(
+                    Modifier.size(40.dp).clip(CircleShape).background(ethosTintedSurface(MaterialTheme.colorScheme.primary, darkAlpha = 0.14f)),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(Icons.Rounded.Search, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(22.dp))
+                }
+                Column(Modifier.weight(1f).padding(start = 12.dp)) {
+                    Text("Buscar ejercicios", style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold)
+                    Text("$totalCount ejercicios disponibles", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+                Text("Abrir", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
+            }
+        }
+    }
+}
+
+@Composable
+private fun StartTrainingCard(state: EthosAppState, onStartWorkout: () -> Unit) {
+    val routine = state.activeRoutine
+    EthosCard(color = MaterialTheme.colorScheme.surfaceContainerLow) {
+        Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.size(54.dp).clip(CircleShape).background(ethosTintedSurface(EthosAccentOrange, darkAlpha = 0.12f)), contentAlignment = Alignment.Center) {
+                Icon(Icons.Rounded.PlayArrow, contentDescription = null, tint = EthosAccentOrange, modifier = Modifier.size(30.dp))
+            }
+            Column(Modifier.weight(1f).padding(start = 14.dp)) {
+                Text(routine?.name ?: "Entrenamiento libre", style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold)
+                Text(
+                    if (routine == null) "Registra una sesión sin rutina o activa un plan guardado."
+                    else "${routine.durationMinutes} min · ${routine.exercises.size} ejercicios preparados",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+        Spacer(Modifier.height(14.dp))
+        EthosPrimaryButton(if (routine == null) "Entrenar libre" else "Comenzar entrenamiento", onClick = onStartWorkout, icon = Icons.Rounded.PlayArrow)
+    }
+}
+
+@Composable
 private fun ExerciseSearchResults(
     exercises: List<SavedExercise>,
     totalCount: Int,
+    onOpenExercise: (SavedExercise) -> Unit,
     onOpenLibrary: () -> Unit,
 ) {
-    EthosCard(color = MaterialTheme.colorScheme.surfaceContainerLow) {
+    EthosCard(modifier = Modifier.animateContentSize(), color = MaterialTheme.colorScheme.surfaceContainerLow) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 Text("Ejercicios", style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold)
@@ -191,24 +329,46 @@ private fun ExerciseSearchResults(
         } else {
             exercises.forEachIndexed { index, exercise ->
                 if (index > 0) Spacer(Modifier.height(10.dp))
-                ExerciseInfoRow(exercise = exercise)
+                ExerciseInfoRow(
+                    exercise = exercise,
+                    onClick = { onOpenExercise(exercise) },
+                )
             }
         }
     }
 }
 
 @Composable
-private fun ExerciseInfoRow(exercise: SavedExercise) {
-    Surface(modifier = Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surface, shadowElevation = 0.dp) {
+private fun ExerciseInfoRow(exercise: SavedExercise, onClick: () -> Unit) {
+    Surface(modifier = Modifier.fillMaxWidth().noRippleClickable(onClick = onClick), shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surface, shadowElevation = 0.dp) {
         Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.size(42.dp).clip(CircleShape).background(ethosTintedSurface(EthosAccentViolet, darkAlpha = 0.12f)), contentAlignment = Alignment.Center) {
-                Icon(Icons.Rounded.FitnessCenter, contentDescription = null, tint = EthosAccentViolet, modifier = Modifier.size(22.dp))
-            }
+            ExerciseThumb(exercise = exercise, size = 42)
             Column(Modifier.weight(1f).padding(start = 12.dp)) {
                 Text(exercise.name, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
                 Text("${exercise.type} · ${exercise.mainMuscle} · ${exercise.equipment}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                Text(exercise.description.ifBlank { "Toca para ver el detalle." }, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
             }
             Text("${exercise.restSeconds}s", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, fontWeight = FontWeight.Bold)
+        }
+    }
+}
+
+@Composable
+private fun ExerciseThumb(exercise: SavedExercise, size: Int) {
+    if (hasEthosIllustration(exercise.illustration)) {
+        Surface(
+            modifier = Modifier.size(size.dp),
+            shape = MaterialTheme.shapes.large,
+            color = MaterialTheme.colorScheme.surfaceContainerLow,
+            shadowElevation = 0.dp,
+        ) {
+            Box(contentAlignment = Alignment.Center) {
+                EthosIllustration(ethosIllustrationRes(exercise.illustration), size = (size - 4).dp)
+            }
+        }
+    } else {
+        Box(Modifier.size(size.dp).clip(CircleShape).background(ethosTintedSurface(EthosAccentViolet, darkAlpha = 0.12f)), contentAlignment = Alignment.Center) {
+            Icon(Icons.Rounded.FitnessCenter, contentDescription = null, tint = EthosAccentViolet, modifier = Modifier.size((size / 2).dp))
         }
     }
 }
@@ -565,7 +725,11 @@ private fun CurrentExerciseBlock(
             color = MaterialTheme.colorScheme.surface,
         ) {
             Box(contentAlignment = Alignment.Center) {
-                EthosIllustration(ethosIllustrationRes(exercise.illustration), size = 122.dp)
+                if (hasEthosIllustration(exercise.illustration)) {
+                    EthosIllustration(ethosIllustrationRes(exercise.illustration), size = 122.dp)
+                } else {
+                    Icon(Icons.Rounded.FitnessCenter, contentDescription = null, tint = EthosAccentViolet, modifier = Modifier.size(44.dp))
+                }
             }
         }
         Column(Modifier.weight(1f)) {
@@ -598,12 +762,25 @@ private fun NextExerciseBlock(nextItem: RoutineExercise?, exercises: List<SavedE
             Text("Último ejercicio de la rutina", style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold)
             Text("Al completar la última serie podrás guardar la sesión.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         } else {
-            EthosExerciseRow(
-                ethosIllustrationRes(next.illustration),
-                next.name,
-                "${next.type} · ${next.mainMuscle} · ${nextItem?.sets ?: 3} series",
-                trailing = "${nextItem?.restSeconds ?: next.restSeconds}s",
-            )
+            if (hasEthosIllustration(next.illustration)) {
+                EthosExerciseRow(
+                    ethosIllustrationRes(next.illustration),
+                    next.name,
+                    "${next.type} · ${next.mainMuscle} · ${nextItem?.sets ?: 3} series",
+                    trailing = "${nextItem?.restSeconds ?: next.restSeconds}s",
+                )
+            } else {
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Box(Modifier.size(48.dp).clip(CircleShape).background(ethosTintedSurface(EthosAccentViolet, darkAlpha = 0.12f)), contentAlignment = Alignment.Center) {
+                        Icon(Icons.Rounded.FitnessCenter, contentDescription = null, tint = EthosAccentViolet, modifier = Modifier.size(22.dp))
+                    }
+                    Column(Modifier.weight(1f).padding(start = 12.dp)) {
+                        Text(next.name, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold)
+                        Text("${next.type} · ${next.mainMuscle} · ${nextItem?.sets ?: 3} series", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                    Text("${nextItem?.restSeconds ?: next.restSeconds}s", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, fontWeight = FontWeight.Bold)
+                }
+            }
         }
     }
 }
