@@ -90,3 +90,5 @@ tmp/device_screens/
 - El modo oscuro es requisito de producto. `EthosTheme` debe respetar `LIGHT`, `DARK` y `SYSTEM`; no volver a migrar preferencias oscuras a claro en el codec.
 - Hay dos familias de modelos: `types/Models.kt` y `data/EthosAppState.kt`. Antes de ampliar dominio, decidir si se consolidan o si `types/` queda como modelo historico/configurable.
 - La biblioteca de ejercicios esta dividida en muchos archivos `ExerciseLibraryDataPartXX.kt`; revisar si el build exclusion actual sigue siendo intencional antes de tocar esa zona.
+- Al volver a incluir `ExerciseLibraryDataPartXX.kt`, el catalogo offline supera los 800 ejercicios y `compileDebugKotlin` puede tardar alrededor de 2-3 minutos en esta maquina. No confundir esa demora con cuelgue si Gradle sigue en `:app:compileDebugKotlin`.
+- Para progreso, preferir helpers puros en `data/EthosMetrics.kt`; evita que `Inicio` y `Progreso` calculen semanas/rachas distinto o muestren datos de muestra como reales.

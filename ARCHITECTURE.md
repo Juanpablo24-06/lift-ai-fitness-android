@@ -40,7 +40,7 @@ app/src/main/java/com/example/app_de_ejercicios/
 : Estado persistido actual de la app, modelos guardables, codec y repositorio. `EthosRepository` expone `state` como estado Compose y persiste cada cambio. `SavedRoutine.isEnabled` junto con `startDate`/`endDate` define si una rutina puede participar como rutina activa/recomendada hoy.
 
 `config/`
-: Datos base y catalogos. La biblioteca grande de ejercicios esta partida en varios `ExerciseLibraryDataPartXX.kt`.
+: Datos base y catalogos. La biblioteca grande de ejercicios esta partida en varios `ExerciseLibraryDataPartXX.kt` y alimenta el catalogo offline usado por `BaseExercises`.
 
 `ui/theme/`
 : Colores, tipografia, shapes y `EthosTheme`. La app respeta `ThemePreference.LIGHT`, `DARK` y `SYSTEM`, mas el flag independiente `EthosProfile.dynamicColorEnabled` para Material You/dynamic color con fallback a la paleta Ethos.
@@ -96,9 +96,11 @@ Operaciones principales:
 - guardar/eliminar medida corporal
 - guardar sesion finalizada
 
+Las metricas reutilizables de semana y progreso viven en `data/EthosMetrics.kt` para que `Inicio`, `Progreso` y los tests usen el mismo calculo.
+
 `EthosRepository.activeRoutine` solo debe devolver rutinas activadas y vigentes para la fecha actual. Las rutinas pausadas, futuras o vencidas siguen guardadas y editables, pero no alimentan `Inicio` ni `Entrenar`.
 
-El formato serializado vive en `EthosStateCodec`. Si se cambian modelos persistidos, revisar compatibilidad de decode/encode y agregar tests para campos nuevos. `isEnabled`, `startDate`, `endDate` y `dynamicColorEnabled` deben mantener compatibilidad con estados antiguos.
+El formato serializado vive en `EthosStateCodec`. Si se cambian modelos persistidos, revisar compatibilidad de decode/encode y agregar tests para campos nuevos. `isEnabled`, `startDate`, `endDate`, `dynamicColorEnabled`, la seccion de ejercicio de rutina y los campos ampliados de sesion deben mantener compatibilidad con estados antiguos.
 
 ## Assets
 

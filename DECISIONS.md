@@ -121,3 +121,15 @@ Motivo: una skill agrega contexto y puede condicionar demasiado al agente. Para 
 Decision: no levantar emuladores ni ejecutar la app localmente en esta computadora salvo pedido explicito.
 
 Motivo: el hardware puede no aguantar bien flujos pesados. Para este proyecto conviene priorizar build, analisis estatico, capturas existentes y validacion en telefono fisico.
+
+## 2026-05-11 - Progreso Solo Con Datos Reales
+
+Decision: `Inicio` y `Progreso` no deben mostrar graficas, tendencias, volumen o marcas personales como si existieran si no salen de sesiones o medidas guardadas.
+
+Motivo: el valor principal de esta etapa es que la app sea funcional y confiable. Si una metrica no tiene datos suficientes, se muestra como vacia, pendiente o conectada a futuros registros, no como demostracion ficticia.
+
+## 2026-05-11 - Catalogo Offline Grande Como Base
+
+Decision: usar la biblioteca offline grande del repo para alimentar el buscador de ejercicios y la creacion de rutinas, manteniendo los IDs antiguos de `BaseExercises` para no romper rutinas guardadas.
+
+Motivo: `Entrenar` necesita servir para buscar ejercicios sin crear rutina, y crear rutinas necesita una base amplia. El costo es que compilar Kotlin tarda mas al incluir el catalogo generado; se acepta mientras la app siga compilando en esta maquina sin emulador.

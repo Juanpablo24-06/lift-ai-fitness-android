@@ -12,6 +12,7 @@ No es una red social, no es una plataforma con login, no es un dashboard de rend
 - No hay login.
 - Prioridad actual: fidelidad visual, estructura de pantallas, componentes reutilizables y arquitectura mantenible.
 - La persistencia local ya cubre perfil, rutinas, ejercicios personalizados, medidas y sesiones.
+- Las metricas de progreso deben salir de sesiones, series y medidas guardadas; no mostrar graficas o valores ficticios como si fueran datos reales.
 - Las rutinas pueden estar activadas o pausadas. Pausar no borra la rutina; solo evita que aparezca como recomendacion activa.
 - Se pueden usar datos de muestra para mostrar estados completos, pero no hardcodear grandes datasets dentro de composables.
 
@@ -99,7 +100,9 @@ Estado sin entrenamiento activo:
 - CTA para comenzar entrenamiento cuando haya una rutina activa
 - accion secundaria para crear rutina
 - seccion `Rutinas` visible dentro de la misma pantalla, no escondida tras una ruta obligatoria
+- buscador de ejercicios arriba para explorar el catalogo sin crear una rutina
 - lista de rutinas con activar/pausar y acceso al detalle tocando la tarjeta
+- cada rutina visible en `Entrenar` tiene accion `Comenzar`; si esta pausada o fuera de fecha, comenzar la activa para iniciar esa sesion
 - historial reciente si existe
 
 Sesion activa:
@@ -171,6 +174,7 @@ Perfil local y ajustes:
 - titulo
 - indicador de paso
 - buscador de ejercicios
+- selector para agregar ejercicios al calentamiento opcional o al bloque principal
 - estado vacio de ejercicios agregados
 - ejercicios sugeridos
 - descanso entre ejercicios
