@@ -1,6 +1,7 @@
 package com.example.app_de_ejercicios.ui.screens.routines
 
 import androidx.annotation.DrawableRes
+import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -332,7 +333,7 @@ private fun RoutineReadySummary(count: Int, onCreateRoutine: () -> Unit) {
     Surface(
         modifier = Modifier.fillMaxWidth(),
         shape = MaterialTheme.shapes.extraLarge,
-        color = ethosTintedSurface(EthosAccentGreen, darkAlpha = 0.12f),
+        color = ethosTintedSurface(EthosAccentBlue, darkAlpha = 0.1f),
         shadowElevation = 0.dp,
     ) {
         Row(
@@ -363,12 +364,13 @@ private fun RoutinePlanningCard(
     modifier: Modifier = Modifier,
 ) {
     val enabled = routine.isEnabled
-    val accent = if (enabled) EthosAccentGreen else EthosAccentViolet
+    val accent = if (enabled) EthosAccentBlue else EthosAccentViolet
     val contentAlpha = if (enabled) 1f else 0.78f
     val schedule = routineScheduleLabel(routine)
     Surface(
         modifier = modifier
             .fillMaxWidth()
+            .animateContentSize()
             .noRippleClickable { onOpenRoutine(routine.id) },
         shape = MaterialTheme.shapes.extraLarge,
         color = if (enabled) ethosBlueSurface() else ethosSoftSurface(),

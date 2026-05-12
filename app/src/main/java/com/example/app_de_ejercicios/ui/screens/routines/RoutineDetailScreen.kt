@@ -33,6 +33,7 @@ import androidx.compose.ui.unit.dp
 import com.example.app_de_ejercicios.data.BaseExercises
 import com.example.app_de_ejercicios.data.EthosAppState
 import com.example.app_de_ejercicios.data.EthosValidators
+import com.example.app_de_ejercicios.data.RoutineExerciseSection
 import com.example.app_de_ejercicios.data.SavedRoutine
 import com.example.app_de_ejercicios.ui.components.EthosCard
 import com.example.app_de_ejercicios.ui.components.EthosExerciseRow
@@ -105,15 +106,23 @@ fun RoutineDetailScreen(
             }
             item {
                 EthosCard {
-                    current.exercises.forEachIndexed { index, item ->
-                        val exercise = exercises.firstOrNull { it.id == item.exerciseId }
-                        if (index > 0) Spacer(Modifier.height(12.dp))
-                        if (exercise != null) {
-                            EthosExerciseRow(
-                                ethosIllustrationRes(exercise.illustration),
-                                exercise.name,
-                                "${exercise.type} · ${exercise.mainMuscle} · ${item.sets} series · ${item.restSeconds}s",
-                            )
+                    listOf(RoutineExerciseSection.WARMUP to "Calentamiento", RoutineExerciseSection.MAIN to "Principal").forEach { (section, title) ->
+                        val sectionItems = current.exercises.filter { it.section == section }
+                        if (sectionItems.isNotEmpty()) {
+                            Text(title, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
+                            Spacer(Modifier.height(8.dp))
+                            sectionItems.forEachIndexed { index, item ->
+                                val exercise = exercises.firstOrNull { it.id == item.exerciseId }
+                                if (index > 0) Spacer(Modifier.height(12.dp))
+                                if (exercise != null) {
+                                    EthosExerciseRow(
+                                        ethosIllustrationRes(exercise.illustration),
+                                        exercise.name,
+                                        "${exercise.type} · ${exercise.mainMuscle} · ${item.sets} series · ${item.restSeconds}s",
+                                    )
+                                }
+                            }
+                            Spacer(Modifier.height(14.dp))
                         }
                     }
                 }

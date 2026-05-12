@@ -53,6 +53,7 @@ import com.example.app_de_ejercicios.ui.theme.EthosAccentGreen
 import com.example.app_de_ejercicios.ui.theme.EthosAccentOrange
 import com.example.app_de_ejercicios.ui.theme.ethosBlueSurface
 import com.example.app_de_ejercicios.ui.theme.ethosTintedSurface
+import java.time.LocalDate
 
 @Composable
 fun ProgressScreen(
@@ -155,7 +156,7 @@ private fun ProgressNotebook(sessions: List<WorkoutSession>) {
                 }
                 EthosIllustration(R.drawable.ethos_progress_chart, size = 70.dp)
             }
-            CalendarGrid(activeCount = sessions.size)
+            CalendarGrid(sessions = sessions)
             WeeklyTrace(sessions = sessions)
             Surface(modifier = Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.large, color = if (hasData) ethosTintedSurface(EthosAccentGreen, darkAlpha = 0.08f) else MaterialTheme.colorScheme.surfaceContainerHigh) {
                 Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -174,7 +175,10 @@ private fun ProgressNotebook(sessions: List<WorkoutSession>) {
 }
 
 @Composable
-private fun CalendarGrid(activeCount: Int) {
+private fun CalendarGrid(sessions: List<WorkoutSession>) {
+    val activeDates = sessions.map { it.date }.toSet()
+    val today = LocalDate.now()
+    val gridDates = (27 downTo 0).map { today.minusDays(it.toLong()).toString() }
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Row(horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
             listOf("L", "M", "X", "J", "V", "S", "D").forEach {
@@ -185,7 +189,7 @@ private fun CalendarGrid(activeCount: Int) {
             Row(horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
                 repeat(7) { col ->
                     val index = row * 7 + col
-                    val active = index < activeCount
+                    val active = gridDates[index] in activeDates
                     Box(
                         modifier = Modifier
                             .weight(1f)
@@ -202,13 +206,15 @@ private fun CalendarGrid(activeCount: Int) {
 
 @Composable
 private fun WeeklyTrace(sessions: List<WorkoutSession>) {
-    val points = if (sessions.isEmpty()) {
-        listOf(0.75f, 0.62f, 0.7f, 0.56f, 0.42f, 0.34f)
-    } else {
-        val recent = sessions.takeLast(6)
-        val maxMinutes = recent.maxOf { it.minutes }.coerceAtLeast(1)
-        recent.map { session -> 0.85f - (session.minutes.toFloat() / maxMinutes.toFloat()) * 0.55f }
+    if (sessions.isEmpty()) {
+        Surface(modifier = Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surfaceContainerHigh) {
+            Text("Sin sesiones suficientes para dibujar una tendencia.", modifier = Modifier.padding(14.dp), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        return
     }
+    val recent = sessions.takeLast(6)
+    val maxMinutes = recent.maxOf { it.minutes }.coerceAtLeast(1)
+    val points = recent.map { session -> 0.85f - (session.minutes.toFloat() / maxMinutes.toFloat()) * 0.55f }
     val emptyTraceColor = MaterialTheme.colorScheme.outlineVariant
     val activeTraceColor = EthosAccentGreen.copy(alpha = 0.62f)
     val activeDotColor = EthosAccentGreen.copy(alpha = 0.86f)

@@ -128,7 +128,7 @@ private fun TodayHeader(name: String) {
             )
             Spacer(Modifier.height(4.dp))
             Text(
-                text = "Tu rutina está lista.",
+                text = "Organiza el entrenamiento sin fricción.",
                 style = MaterialTheme.typography.titleMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -148,10 +148,10 @@ private fun TodaySessionCard(
     completedToday: Boolean,
     onPrimaryAction: () -> Unit,
 ) {
-    val title = routine?.name ?: "Cuerpo completo"
+    val title = routine?.name ?: "Sin rutina para hoy"
     val label = if (routine == null) "Sesión sugerida" else if (completedToday) "Sesión completada" else "Sesión de hoy"
     val buttonText = if (routine == null) "Crear rutina" else if (completedToday) "Repetir" else "Empezar"
-    val duration = routine?.durationMinutes?.let { "$it min" } ?: "38 min"
+    val duration = routine?.durationMinutes?.let { "$it min" } ?: "Sin plan"
 
     Box(
         modifier = Modifier
