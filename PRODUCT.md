@@ -14,6 +14,8 @@ No es una red social, no es una plataforma con login, no es un dashboard de rend
 - La persistencia local ya cubre perfil, rutinas, ejercicios personalizados, medidas y sesiones.
 - Las metricas de progreso deben salir de sesiones, series y medidas guardadas; no mostrar graficas o valores ficticios como si fueran datos reales.
 - Las rutinas pueden estar activadas o pausadas. Pausar no borra la rutina; solo evita que aparezca como recomendacion activa.
+- Las medidas corporales pertenecen a `Perfil`; `Progreso` resume entrenamiento registrado.
+- Las pantallas internas que no necesitan la bottom nav deben esconderla con una transicion suave y devolverla al retroceder.
 - Se pueden usar datos de muestra para mostrar estados completos, pero no hardcodear grandes datasets dentro de composables.
 
 ## Navegacion Principal
@@ -95,8 +97,9 @@ Estado con rutinas:
 Estado sin entrenamiento activo:
 
 - titulo
-- CTA para comenzar entrenamiento cuando haya una rutina activa
 - seccion `Rutinas` visible dentro de la misma pantalla, no escondida tras una ruta obligatoria
+- boton flotante `+` abajo a la derecha, encima de la bottom nav, para crear rutina
+- no mostrar tarjeta separada de `rutina activa`; el estado de hoy vive en `Inicio`
 - buscador de ejercicios colapsado; los ejercicios solo aparecen cuando el usuario abre la busqueda
 - al abrir el buscador, la tarjeta `Buscar ejercicios` se convierte en el campo de texto y enfoca el teclado; no debe aparecer una segunda barra duplicada debajo
 - mientras el buscador esta abierto, los gestos horizontales sobre filtros/listas de ejercicios no deben arrastrar el pager principal hacia `Inicio` o `Perfil`
@@ -104,6 +107,7 @@ Estado sin entrenamiento activo:
 - las imagenes de ejercicios son opcionales; si un ejercicio no tiene ilustracion especifica, no mostrar placeholder grande
 - lista de rutinas con activar/pausar y acceso al detalle tocando la tarjeta
 - cada rutina visible en `Entrenar` tiene accion `Comenzar`; si esta pausada o fuera de fecha, comenzar la activa para iniciar esa sesion
+- el detalle de ejercicio se abre como una vista interna, no expandiendo la tarjeta; al volver debe conservar el buscador y el scroll exactos
 - historial reciente si existe
 
 Sesion activa:
@@ -118,15 +122,15 @@ Sesion activa:
 Estado vacio:
 
 - titulo
-- tarjetas conectadas a pantallas internas aunque esten vacias: sesiones, semana, tiempo, racha, volumen y medidas
+- tarjetas conectadas a pantallas internas aunque esten vacias: sesiones, minutos, racha y series/volumen
 - explicacion de lo que se vera sin datos ficticios
 
 Estado con datos:
 
 - sesiones registradas
-- medidas corporales
 - resumen simple, no dashboard denso
-- cada tarjeta abre un detalle distinto y conectado: historial de sesiones, cumplimiento semanal, minutos por semana, racha, volumen por ejercicio o medidas
+- cada tarjeta abre un detalle distinto y conectado: historial de sesiones, minutos por semana, racha o volumen por ejercicio
+- no repetir la tarjeta de semana dentro de progreso; la semana grande de `Inicio` abre su propio detalle semanal
 
 ### Perfil
 
@@ -136,11 +140,14 @@ Perfil local y ajustes:
 - nombre
 - objetivo
 - equipo disponible
+- medidas corporales y acceso para agregar/eliminar registros
 - notificaciones
 - unidades
 - tema
+- selector de tematica: `Verde` por defecto, `Morado + naranja` y `Rojo + azul`
 - Material You como opcion separada dentro de `Tema`, independiente de claro/oscuro/sistema
 - accesos: editar perfil, recordatorios, ayuda
+- cada seccion se abre como pantalla interna integrada, no como contenido desplegado debajo de la fila
 - no mostrar secciones redundantes si los accesos ya estan representados arriba; mantener la pantalla clara y sin bloques repetidos
 
 ## Flujos
@@ -259,6 +266,7 @@ Debe priorizar:
 
 - conteo de rutinas activas
 - crear rutina con `+` principal
+- cuando se muestra como seccion dentro de `Entrenar`, crear rutina usa el FAB de `Entrenar` y no repite tarjeta/resumen de rutina activa
 - activar/pausar con toggle real
 - dias de ejecucion dentro de cada tarjeta
 - detalle al tocar la tarjeta completa
@@ -296,5 +304,6 @@ Reutilizar patrones en `ui/components` cuando aparezcan mas de una vez:
 - Las ilustraciones se integran sin fondos checkerboard.
 - No se usan screenshots como UI.
 - Los clics en tarjetas custom no muestran rectangulos/ripples grandes que cubran la superficie visual.
+- Abrir pantallas internas desde tarjetas, perfil o detalles debe animar suavemente; si la pantalla interna no necesita bottom nav, la barra se oculta y vuelve al retroceder.
 - El codigo se mantiene modular y entendible.
 - El build debug compila antes de declarar una tarea como terminada.

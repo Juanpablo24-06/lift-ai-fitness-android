@@ -16,6 +16,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.core.view.WindowCompat
+import com.example.app_de_ejercicios.data.ColorThemePreference
 import com.example.app_de_ejercicios.data.ThemePreference
 
 private val EthosLightScheme = lightColorScheme(
@@ -85,6 +86,7 @@ private val EthosDarkScheme = darkColorScheme(
 @Composable
 fun EthosTheme(
     themePreference: ThemePreference = ThemePreference.LIGHT,
+    colorThemePreference: ColorThemePreference = ColorThemePreference.GREEN,
     dynamicColor: Boolean = false,
     content: @Composable () -> Unit,
 ) {
@@ -94,7 +96,7 @@ fun EthosTheme(
         ThemePreference.SYSTEM -> isSystemInDarkTheme()
     }
     val context = LocalContext.current
-    val ethosScheme = if (useDarkTheme) EthosDarkScheme else EthosLightScheme
+    val ethosScheme = ethosColorScheme(useDarkTheme, colorThemePreference)
     val scheme = when {
         dynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && useDarkTheme -> dynamicDarkColorScheme(context).withEthosMaterial(useDarkTheme, ethosScheme)
         dynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S -> dynamicLightColorScheme(context).withEthosMaterial(useDarkTheme, ethosScheme)
@@ -124,6 +126,37 @@ fun EthosTheme(
         shapes = AppShapes,
         content = content,
     )
+}
+
+private fun ethosColorScheme(useDarkTheme: Boolean, colorThemePreference: ColorThemePreference): ColorScheme {
+    val base = if (useDarkTheme) EthosDarkScheme else EthosLightScheme
+    return when (colorThemePreference) {
+        ColorThemePreference.GREEN -> base
+        ColorThemePreference.VIOLET_ORANGE -> base.copy(
+            primary = if (useDarkTheme) Color(0xFFA9A4FF) else EthosAccentViolet,
+            onPrimary = if (useDarkTheme) Color(0xFF17142B) else Color.White,
+            primaryContainer = if (useDarkTheme) Color(0xFF302C61) else Color(0xFFE6E2FF),
+            onPrimaryContainer = if (useDarkTheme) Color(0xFFE6E2FF) else Color(0xFF332E75),
+            secondary = EthosAccentOrange,
+            onSecondary = if (useDarkTheme) Color(0xFF2B0B00) else Color.White,
+            secondaryContainer = if (useDarkTheme) Color(0xFF4D2412) else Color(0xFFFFDBCC),
+            onSecondaryContainer = if (useDarkTheme) Color(0xFFFFDBCC) else Color(0xFF4D2412),
+        )
+        ColorThemePreference.RED_BLUE -> base.copy(
+            primary = if (useDarkTheme) Color(0xFFFF8FA3) else Color(0xFFC62845),
+            onPrimary = if (useDarkTheme) Color(0xFF3E0011) else Color.White,
+            primaryContainer = if (useDarkTheme) Color(0xFF6F1D31) else Color(0xFFFFD9DF),
+            onPrimaryContainer = if (useDarkTheme) Color(0xFFFFD9DF) else Color(0xFF690016),
+            secondary = if (useDarkTheme) Color(0xFF8AC5FF) else Color(0xFF236AAE),
+            onSecondary = if (useDarkTheme) Color(0xFF003354) else Color.White,
+            secondaryContainer = if (useDarkTheme) Color(0xFF183B56) else Color(0xFFD6E9FF),
+            onSecondaryContainer = if (useDarkTheme) Color(0xFFD6E9FF) else Color(0xFF003354),
+            tertiary = if (useDarkTheme) Color(0xFF6DD6FF) else Color(0xFF0076A8),
+            onTertiary = if (useDarkTheme) Color(0xFF003548) else Color.White,
+            tertiaryContainer = if (useDarkTheme) Color(0xFF15445A) else Color(0xFFC7EDFF),
+            onTertiaryContainer = if (useDarkTheme) Color(0xFFC7EDFF) else Color(0xFF003548),
+        )
+    }
 }
 
 private fun ColorScheme.withEthosMaterial(useDarkTheme: Boolean, base: ColorScheme): ColorScheme {

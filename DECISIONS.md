@@ -150,6 +150,24 @@ Motivo: una imagen placeholder repetida empeora la confianza del catalogo. Para 
 
 ## 2026-05-12 - Progreso Con Destinos Separados
 
-Decision: las tarjetas compactas de `Inicio` y las metricas de `Progreso` deben abrir rutas internas distintas: sesiones, semana, tiempo, racha, volumen y medidas.
+Decision: las tarjetas compactas de `Inicio` y las metricas de `Progreso` deben abrir rutas internas distintas: sesiones, tiempo, racha y volumen. La semana grande de `Inicio` abre `week_detail`; las medidas corporales viven en `Perfil`.
 
-Motivo: tocar dos tarjetas y llegar al mismo lugar hace que el progreso se sienta falso aunque los datos sean reales. `progress_week` queda separada de `week_detail`: la primera explica cumplimiento semanal como metrica de progreso; la segunda detalla la semana activa desde `Inicio`.
+Motivo: tocar dos tarjetas y llegar al mismo lugar hace que el progreso se sienta falso aunque los datos sean reales. La semana ya tiene una tarjeta principal en `Inicio`, asi que repetirla dentro de progreso agrega ruido. Las medidas son parte del perfil local de la persona, no del resumen de entrenamiento.
+
+## 2026-05-12 - Tematicas Separadas De Claro/Oscuro
+
+Decision: `ThemePreference` controla claro/oscuro/sistema y `ColorThemePreference` controla la tematica de acento. `Verde` vuelve a ser el default; `Morado + naranja` y `Rojo + azul` quedan como opciones.
+
+Motivo: el usuario queria reducir el verde excesivo sin convertir la app entera en azul/naranja. Separar brillo, tematica y Material You permite ajustar apariencia sin romper la identidad ni la legibilidad.
+
+## 2026-05-12 - Entrenar Crea Rutinas Con FAB
+
+Decision: dentro de `Entrenar`, crear rutina usa un boton flotante `+` abajo a la derecha encima de la bottom nav. La seccion de rutinas no muestra tarjeta de rutina activa ni repite resumen/accion de crear; cada rutina tiene su propio `Comenzar`.
+
+Motivo: `Inicio` ya responde que toca hoy. `Entrenar` debe ser gestor y buscador, no repetir una tarjeta de sesion activa. El FAB deja la accion de crear siempre disponible sin agregar otra tarjeta antigua dentro del scroll.
+
+## 2026-05-12 - Pantallas Internas Animadas Y Bottom Nav Temporal
+
+Decision: las rutas internas usan transiciones suaves de fade/slide y la bottom nav se oculta con `AnimatedVisibility` cuando la pantalla abierta no la necesita. Vistas internas dentro de una tab, como detalle de ejercicio en `Entrenar` o secciones de `Perfil`, avisan a la shell para esconder la barra y la devuelven al cerrar.
+
+Motivo: cortar la barra de golpe al abrir Semana, Progreso, detalles o Perfil se sentia tosco. La app debe mantener una sensacion tactil y continua sin convertir cada click en una animacion pesada.

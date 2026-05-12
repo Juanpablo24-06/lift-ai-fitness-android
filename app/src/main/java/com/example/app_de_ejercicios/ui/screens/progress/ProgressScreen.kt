@@ -18,13 +18,10 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.CalendarMonth
 import androidx.compose.material.icons.rounded.FitnessCenter
 import androidx.compose.material.icons.rounded.LocalFireDepartment
-import androidx.compose.material.icons.rounded.Scale
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
-import androidx.compose.material.icons.automirrored.rounded.ShowChart
 import androidx.compose.material.icons.rounded.Timer
 import androidx.compose.material.icons.automirrored.rounded.TrendingUp
 import androidx.compose.material3.Icon
@@ -45,22 +42,17 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.example.app_de_ejercicios.R
 import com.example.app_de_ejercicios.data.BaseExercises
-import com.example.app_de_ejercicios.data.BodyMeasure
 import com.example.app_de_ejercicios.data.EthosAppState
 import com.example.app_de_ejercicios.data.ProgressSummary
 import com.example.app_de_ejercicios.data.RoutineExerciseSection
 import com.example.app_de_ejercicios.data.SavedExercise
-import com.example.app_de_ejercicios.data.WeekDayStatus
 import com.example.app_de_ejercicios.data.WorkoutSession
 import com.example.app_de_ejercicios.data.progressSummary
 import com.example.app_de_ejercicios.data.toIsoDateOrNull
-import com.example.app_de_ejercicios.data.weeklyTrainingStatus
 import com.example.app_de_ejercicios.ui.components.EthosIllustration
-import com.example.app_de_ejercicios.ui.components.EthosPrimaryButton
 import com.example.app_de_ejercicios.ui.components.EthosSettingsRow
 import com.example.app_de_ejercicios.ui.components.noRippleClickable
 import com.example.app_de_ejercicios.ui.theme.BottomNavClearance
-import com.example.app_de_ejercicios.ui.theme.EthosAccentGreen
 import com.example.app_de_ejercicios.ui.theme.EthosAccentMint
 import com.example.app_de_ejercicios.ui.theme.EthosAccentOrange
 import com.example.app_de_ejercicios.ui.theme.EthosAccentViolet
@@ -74,14 +66,10 @@ import java.util.Locale
 fun ProgressScreen(
     state: EthosAppState,
     onBack: () -> Unit,
-    onAddMeasure: () -> Unit,
-    onDeleteMeasure: (String) -> Unit,
     onOpenSessions: () -> Unit,
-    onOpenWeek: () -> Unit,
     onOpenTime: () -> Unit,
     onOpenStreak: () -> Unit,
     onOpenVolume: () -> Unit,
-    onOpenMeasures: () -> Unit,
 ) {
     val summary = progressSummary(state)
     val hasData = state.hasRealProgress
@@ -95,44 +83,20 @@ fun ProgressScreen(
         item {
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
                 MetricTile("Sesiones", summary.totalSessions.toString(), Icons.Rounded.CalendarMonth, EthosAccentViolet, ethosBlueSurface(), Modifier.weight(1f), onOpenSessions)
-                MetricTile("Semana", summary.sessionsThisWeek.toString(), Icons.AutoMirrored.Rounded.ShowChart, EthosAccentMint, MaterialTheme.colorScheme.surfaceContainerLow, Modifier.weight(1f), onOpenWeek)
-            }
-        }
-        item {
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
                 MetricTile("Minutos", summary.totalMinutes.toString(), Icons.Rounded.Timer, EthosAccentOrange, ethosTintedSurface(EthosAccentOrange, darkAlpha = 0.1f), Modifier.weight(1f), onOpenTime)
-                MetricTile("Racha", summary.currentStreak.toString(), Icons.Rounded.LocalFireDepartment, EthosAccentOrange, ethosTintedSurface(EthosAccentOrange, darkAlpha = 0.1f), Modifier.weight(1f), onOpenStreak)
             }
         }
         item {
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
+                MetricTile("Racha", summary.currentStreak.toString(), Icons.Rounded.LocalFireDepartment, EthosAccentOrange, ethosTintedSurface(EthosAccentOrange, darkAlpha = 0.1f), Modifier.weight(1f), onOpenStreak)
                 MetricTile("Series", summary.completedSets.toString(), Icons.Rounded.FitnessCenter, EthosAccentViolet, ethosTintedSurface(EthosAccentViolet, darkAlpha = 0.1f), Modifier.weight(1f), onOpenVolume)
-                MetricTile("Medidas", state.measures.size.toString(), Icons.Rounded.Scale, EthosAccentMint, MaterialTheme.colorScheme.surfaceContainerLow, Modifier.weight(1f), onOpenMeasures)
             }
         }
         item { ProgressNotebook(sessions = state.sessions) }
         if (state.sessions.isNotEmpty()) {
             item { SessionHistoryCard(sessions = state.sessions) }
         }
-        if (state.measures.isNotEmpty()) {
-            item {
-                Surface(modifier = Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.extraLarge, color = MaterialTheme.colorScheme.surface, shadowElevation = 1.dp) {
-                    Column(Modifier.padding(12.dp)) {
-                        state.measures.takeLast(3).reversed().forEach { measure ->
-                            MeasureRow(measure = measure, onDeleteMeasure = onDeleteMeasure)
-                        }
-                    }
-                }
-            }
-        }
         item { DataTruthCard(state = state) }
-        item {
-            EthosPrimaryButton(
-                text = if (state.measures.isEmpty()) "Añadir primera medida" else "Añadir medida",
-                onClick = onAddMeasure,
-                icon = Icons.Rounded.Add,
-            )
-        }
     }
 }
 
@@ -289,14 +253,6 @@ private fun SessionHistoryCard(sessions: List<WorkoutSession>) {
 }
 
 @Composable
-private fun Legend(label: String, color: Color) {
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        Box(Modifier.size(7.dp).clip(CircleShape).background(color))
-        Text(label, modifier = Modifier.padding(start = 6.dp), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-    }
-}
-
-@Composable
 private fun DataTruthCard(state: EthosAppState) {
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Text("Datos conectados", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold)
@@ -304,21 +260,11 @@ private fun DataTruthCard(state: EthosAppState) {
             Column(Modifier.padding(vertical = 8.dp)) {
                 EthosSettingsRow(Icons.Rounded.CalendarMonth, "Sesiones", "${state.sessions.size} guardadas")
                 EthosSettingsRow(Icons.Rounded.FitnessCenter, "Ejercicios", "${state.sessions.sumOf { it.completedExercises }} completados")
-                EthosSettingsRow(Icons.AutoMirrored.Rounded.ShowChart, "Medidas", "${state.measures.size} registros")
-                EthosSettingsRow(Icons.AutoMirrored.Rounded.TrendingUp, "Detalle", if (state.sessions.any { it.exerciseLogs.isNotEmpty() }) "Series y repeticiones disponibles" else "Se activará con próximas sesiones")
+                EthosSettingsRow(Icons.AutoMirrored.Rounded.TrendingUp, "Series", "${state.sessions.sumOf { it.completedSets }} registradas")
+                EthosSettingsRow(Icons.Rounded.Timer, "Detalle", if (state.sessions.any { it.exerciseLogs.isNotEmpty() }) "Series y repeticiones disponibles" else "Se activará con próximas sesiones")
             }
         }
     }
-}
-
-@Composable
-private fun MeasureRow(measure: BodyMeasure, onDeleteMeasure: (String) -> Unit) {
-    EthosSettingsRow(
-        icon = Icons.AutoMirrored.Rounded.ShowChart,
-        title = measure.date,
-        value = measureSummary(measure),
-        onClick = { onDeleteMeasure(measure.id) },
-    )
 }
 
 @Composable
@@ -339,118 +285,6 @@ fun ProgressSessionsScreen(state: EthosAppState, onBack: () -> Unit) {
         } else {
             items(sessions) { session ->
                 SessionDetailCard(state = state, session = session)
-            }
-        }
-    }
-}
-
-@Composable
-fun ProgressWeekScreen(state: EthosAppState, onBack: () -> Unit) {
-    val week = remember(state.routines, state.sessions) { weeklyTrainingStatus(state) }
-    val today = LocalDate.now()
-    val routinesById = remember(state.routines) { state.routines.associateBy { it.id } }
-    val planned = week.count { it.planned }
-    val completed = week.count { it.completed }
-    val missed = week.count { it.missed(today) }
-    val recovery = week.count { !it.planned && !it.completed }
-
-    LazyColumn(
-        modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background),
-        contentPadding = PaddingValues(start = 20.dp, top = 18.dp, end = 20.dp, bottom = 24.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp),
-    ) {
-        item { ProgressDetailHeader("Semana", "Cumplimiento de la semana actual con datos guardados.", Icons.AutoMirrored.Rounded.ShowChart, EthosAccentMint, onBack) }
-        item {
-            Surface(
-                modifier = Modifier.fillMaxWidth(),
-                shape = MaterialTheme.shapes.extraLarge,
-                color = MaterialTheme.colorScheme.surfaceContainerLow,
-                shadowElevation = 0.dp,
-            ) {
-                Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                    Text(
-                        if (planned == 0) "Sin rutina activa para esta semana" else "$completed de $planned entrenos",
-                        style = MaterialTheme.typography.headlineMedium,
-                        color = MaterialTheme.colorScheme.onSurface,
-                        fontWeight = FontWeight.Bold,
-                    )
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-                        TinyStat("Hecho", completed.toString(), Modifier.weight(1f))
-                        TinyStat("Pendiente", missed.toString(), Modifier.weight(1f))
-                        TinyStat("Recup.", recovery.toString(), Modifier.weight(1f))
-                    }
-                    Row(horizontalArrangement = Arrangement.spacedBy(7.dp), modifier = Modifier.fillMaxWidth()) {
-                        week.forEach { day ->
-                            val accent = progressWeekAccent(day, today)
-                            Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
-                                Box(
-                                    Modifier
-                                        .fillMaxWidth()
-                                        .height(if (day.date == today) 54.dp else 46.dp)
-                                        .clip(CircleShape)
-                                        .background(ethosTintedSurface(accent, darkAlpha = if (day.date == today) 0.26f else 0.14f, lightAlpha = 0.1f)),
-                                    contentAlignment = Alignment.Center,
-                                ) {
-                                    Text(
-                                        day.label,
-                                        style = MaterialTheme.typography.labelLarge,
-                                        color = MaterialTheme.colorScheme.onSurface,
-                                        fontWeight = FontWeight.Bold,
-                                    )
-                                }
-                                Spacer(Modifier.height(7.dp))
-                                Box(Modifier.size(if (day.completed) 9.dp else 6.dp).clip(CircleShape).background(accent))
-                            }
-                        }
-                    }
-                }
-            }
-        }
-        items(week) { day ->
-            val accent = progressWeekAccent(day, today)
-            val routineNames = day.plannedRoutineIds
-                .mapNotNull { routinesById[it]?.name }
-                .ifEmpty { day.completedRoutineIds.mapNotNull { routinesById[it]?.name } }
-            Surface(
-                modifier = Modifier.fillMaxWidth(),
-                shape = MaterialTheme.shapes.extraLarge,
-                color = ethosTintedSurface(accent, darkAlpha = 0.08f, lightAlpha = 0.07f),
-                shadowElevation = 0.dp,
-            ) {
-                Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Surface(shape = CircleShape, color = accent.copy(alpha = 0.18f)) {
-                        Text(
-                            day.label,
-                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
-                            style = MaterialTheme.typography.titleSmall,
-                            color = MaterialTheme.colorScheme.onSurface,
-                            fontWeight = FontWeight.Bold,
-                        )
-                    }
-                    Column(Modifier.weight(1f).padding(start = 14.dp)) {
-                        Text(formatDate(day.date), style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold)
-                        Text(
-                            progressWeekStatus(day, today),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                        if (routineNames.isNotEmpty()) {
-                            Spacer(Modifier.height(6.dp))
-                            Text(
-                                routineNames.joinToString(" · "),
-                                style = MaterialTheme.typography.labelMedium,
-                                color = accent,
-                                fontWeight = FontWeight.Bold,
-                            )
-                        }
-                    }
-                    Text(
-                        "${day.completedRoutineIds.size}/${day.plannedRoutineIds.size}",
-                        style = MaterialTheme.typography.labelLarge,
-                        color = accent,
-                        fontWeight = FontWeight.Bold,
-                    )
-                }
             }
         }
     }
@@ -503,8 +337,9 @@ fun ProgressTimeScreen(state: EthosAppState, onBack: () -> Unit) {
 @Composable
 fun ProgressStreakScreen(state: EthosAppState, onBack: () -> Unit) {
     val summary = progressSummary(state)
-    val week = weeklyTrainingStatus(state)
-    val today = LocalDate.now()
+    val recentSessions = remember(state.sessions) {
+        state.sessions.sortedWith(compareByDescending<WorkoutSession> { it.date.toIsoDateOrNull() ?: LocalDate.MIN }.thenByDescending { it.id }).take(5)
+    }
     LazyColumn(
         modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background),
         contentPadding = PaddingValues(start = 20.dp, top = 18.dp, end = 20.dp, bottom = 24.dp),
@@ -524,39 +359,20 @@ fun ProgressStreakScreen(state: EthosAppState, onBack: () -> Unit) {
                 }
             }
         }
-        item { SectionText("Semana activa") }
-        items(week) { day ->
-            val accent = when {
-                day.completed -> EthosAccentGreen
-                day.missed(today) -> EthosAccentOrange
-                day.planned -> EthosAccentMint
-                else -> EthosAccentViolet
-            }
-            Surface(
-                modifier = Modifier.fillMaxWidth(),
-                shape = MaterialTheme.shapes.extraLarge,
-                color = ethosTintedSurface(accent, darkAlpha = 0.09f, lightAlpha = 0.08f),
-                shadowElevation = 0.dp,
-            ) {
-                Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Surface(shape = CircleShape, color = accent.copy(alpha = 0.18f)) {
-                        Text(day.label, modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp), style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold)
-                    }
-                    Column(Modifier.weight(1f).padding(start = 14.dp)) {
-                        Text(formatDate(day.date), style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold)
-                        Text(
-                            when {
-                                day.completed -> "Completado"
-                                day.missed(today) -> "Pendiente sin registrar"
-                                day.planned -> "Planificado"
-                                else -> "Recuperación"
-                            },
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
-                    Text("${day.completedRoutineIds.size}/${day.plannedRoutineIds.size}", style = MaterialTheme.typography.labelLarge, color = accent, fontWeight = FontWeight.Bold)
+        item {
+            Surface(modifier = Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.extraLarge, color = MaterialTheme.colorScheme.surfaceContainerLow, shadowElevation = 0.dp) {
+                Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("Cómo se calcula", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold)
+                    Text("La racha cuenta días consecutivos con una sesión guardada. El plan semanal se revisa desde la tarjeta Semana de Inicio.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
+            }
+        }
+        if (recentSessions.isEmpty()) {
+            item { EmptyProgressDetail("Sin racha todavía", "Guarda una sesión para iniciar tu registro de constancia.") }
+        } else {
+            item { SectionText("Últimos días con sesión") }
+            items(recentSessions) { session ->
+                SessionDetailCard(state = state, session = session, compact = true)
             }
         }
     }
@@ -586,38 +402,6 @@ fun ProgressVolumeScreen(state: EthosAppState, onBack: () -> Unit) {
             item { EmptyProgressDetail("Sin detalle de volumen", "Las próximas sesiones con series completadas activarán este detalle por ejercicio.") }
         } else {
             items(rows) { row -> ExerciseVolumeCard(row = row) }
-        }
-    }
-}
-
-@Composable
-fun ProgressMeasuresScreen(
-    state: EthosAppState,
-    onBack: () -> Unit,
-    onAddMeasure: () -> Unit,
-    onDeleteMeasure: (String) -> Unit,
-) {
-    LazyColumn(
-        modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background),
-        contentPadding = PaddingValues(start = 20.dp, top = 18.dp, end = 20.dp, bottom = 24.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp),
-    ) {
-        item { ProgressDetailHeader("Medidas", "Registros corporales guardados manualmente.", Icons.Rounded.Scale, EthosAccentMint, onBack) }
-        if (state.measures.isEmpty()) {
-            item { EmptyProgressDetail("Sin medidas todavía", "Guarda peso, cintura u otra nota cuando quieras comparar cambios reales.") }
-        } else {
-            items(state.measures.reversed()) { measure ->
-                Surface(modifier = Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.extraLarge, color = MaterialTheme.colorScheme.surfaceContainerLow, shadowElevation = 0.dp) {
-                    MeasureRow(measure = measure, onDeleteMeasure = onDeleteMeasure)
-                }
-            }
-        }
-        item {
-            EthosPrimaryButton(
-                text = if (state.measures.isEmpty()) "Añadir primera medida" else "Añadir medida",
-                onClick = onAddMeasure,
-                icon = Icons.Rounded.Add,
-            )
         }
     }
 }
@@ -768,27 +552,6 @@ private fun ExerciseVolumeCard(row: ExerciseVolumeRow) {
             Text("Calentamiento ${row.warmupSets} · Principal ${row.mainSets}", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
-}
-
-private fun measureSummary(measure: BodyMeasure): String = listOfNotNull(
-    measure.weight.takeIf { it.isNotBlank() }?.let { "$it kg" },
-    measure.waist.takeIf { it.isNotBlank() }?.let { "Cintura $it" },
-    measure.note.takeIf { it.isNotBlank() },
-).joinToString(" · ").ifBlank { "Sin detalle" }
-
-private fun progressWeekAccent(day: WeekDayStatus, today: LocalDate): Color = when {
-    day.completed -> EthosAccentGreen
-    day.missed(today) -> EthosAccentOrange
-    day.date == today -> EthosAccentOrange
-    day.planned -> EthosAccentMint
-    else -> EthosAccentViolet
-}
-
-private fun progressWeekStatus(day: WeekDayStatus, today: LocalDate): String = when {
-    day.completed -> "Entrenamiento registrado"
-    day.missed(today) -> "Pendiente sin registrar"
-    day.planned -> "Plan activo para este día"
-    else -> "Recuperación o sin plan"
 }
 
 private fun formatDate(date: LocalDate): String {

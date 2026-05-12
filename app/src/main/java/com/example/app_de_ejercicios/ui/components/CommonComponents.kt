@@ -110,8 +110,8 @@ fun EthosPrimaryButton(
         modifier = modifier.fillMaxWidth().height(58.dp),
         shape = ButtonShape,
         colors = ButtonDefaults.buttonColors(
-            containerColor = EthosAccentOrange,
-            contentColor = Color.White,
+            containerColor = MaterialTheme.colorScheme.primary,
+            contentColor = MaterialTheme.colorScheme.onPrimary,
         ),
         elevation = ButtonDefaults.buttonElevation(defaultElevation = 0.dp),
     ) {

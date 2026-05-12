@@ -9,6 +9,7 @@ import java.util.Locale
 enum class AvatarChoice { MAN, WOMAN, NEUTRAL }
 enum class UnitPreference { KG, LB }
 enum class ThemePreference { LIGHT, DARK, SYSTEM }
+enum class ColorThemePreference { GREEN, VIOLET_ORANGE, RED_BLUE }
 enum class TrackingMode { REPS, TIME, WEIGHT_REPS, RESISTANCE }
 enum class RoutineExerciseSection { WARMUP, MAIN }
 
@@ -20,6 +21,7 @@ data class EthosProfile(
     val units: UnitPreference = UnitPreference.KG,
     val theme: ThemePreference = ThemePreference.DARK,
     val dynamicColorEnabled: Boolean = false,
+    val colorTheme: ColorThemePreference = ColorThemePreference.GREEN,
     val notificationsEnabled: Boolean = true,
     val reminderTime: String = "08:00",
     val reminderDays: Set<Int> = emptySet(),

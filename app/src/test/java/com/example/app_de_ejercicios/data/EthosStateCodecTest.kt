@@ -18,6 +18,7 @@ class EthosStateCodecTest {
                 units = UnitPreference.KG,
                 theme = ThemePreference.DARK,
                 dynamicColorEnabled = true,
+                colorTheme = ColorThemePreference.RED_BLUE,
                 notificationsEnabled = false,
                 reminderTime = "08:15",
                 reminderDays = setOf(1, 3, 5),
@@ -89,6 +90,7 @@ class EthosStateCodecTest {
 
         assertTrue(state.onboardingCompleted)
         assertEquals(ThemePreference.DARK, state.profile.theme)
+        assertEquals(ColorThemePreference.GREEN, state.profile.colorTheme)
     }
 
     @Test
@@ -101,6 +103,18 @@ class EthosStateCodecTest {
         val decoded = EthosStateCodec.decode(EthosStateCodec.encode(state))
 
         assertEquals(ThemePreference.DARK, decoded.profile.theme)
+    }
+
+    @Test
+    fun decoderPreservesStoredColorThemePreference() {
+        val state = EthosAppState(
+            onboardingCompleted = true,
+            profile = EthosProfile(name = "Ana", colorTheme = ColorThemePreference.VIOLET_ORANGE),
+        )
+
+        val decoded = EthosStateCodec.decode(EthosStateCodec.encode(state))
+
+        assertEquals(ColorThemePreference.VIOLET_ORANGE, decoded.profile.colorTheme)
     }
 
     @Test

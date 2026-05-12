@@ -78,6 +78,9 @@ tmp/device_screens/
 - En Material You, no usar directamente la paleta dinamica completa: los fondos y `surfaceContainer*` deben seguir siendo Ethos para mantener separacion tonal entre fondo, tarjetas y capsulas. Si el wallpaper vuelve el `primary` demasiado verde/azul, reservar Material You para acentos/seleccion y usar CTAs Ethos controlados.
 - En `Entrenar`, el buscador colapsado debe transformarse en el campo de texto al abrirse. No agregar una segunda barra debajo: se ve duplicado y desplaza innecesariamente la lista.
 - Mientras el buscador de `Entrenar` esta abierto, deshabilitar el `userScrollEnabled` del pager principal para que los gestos horizontales sobre chips o resultados no cambien de tab.
+- En `Entrenar`, crear rutina vive como FAB abajo a la derecha, no como tarjeta dentro del scroll. Si se reutiliza `routinesSectionItems` dentro de `Entrenar`, ocultar resumen y acciones de crear para no duplicar jerarquia.
+- Detalles internos que se abren encima de una tab principal deben esconder la bottom nav con estado coordinado desde `MainTabsPager`. No dejar que paginas precompuestas del pager pisen ese estado con `false`; mantener estado por tab y combinarlo segun la pagina seleccionada.
+- Para vistas internas dentro de la misma tab, mantener el contenido anterior montado y abrir el detalle con `AnimatedVisibility` encima. Asi el back conserva buscador, filtros y scroll sin reinventar navegacion.
 - El detalle de rutina debe recibir `routineId` por argumento de ruta (`routine_detail/{routineId}`), no por estado temporal de pantalla; asi no se rompe al abrir una rutina desde `Entrenar` o tras recomposiciones.
 - `EthosStateCodec` debe leer el valor real de `onboarding`, no marcarlo como completado solo porque la linea exista. Los IDs nuevos usan UUID para evitar colisiones al crear rutinas/ejercicios en rafaga.
 - Si al tocar una tarjeta aparece un rectangulo transparente grande que cubre la superficie, revisar usos de `clickable`/`Surface(onClick)` y cambiar superficies custom a `noRippleClickable`.
@@ -96,7 +99,20 @@ tmp/device_screens/
 - La biblioteca de ejercicios esta dividida en muchos archivos `ExerciseLibraryDataPartXX.kt`; revisar si el build exclusion actual sigue siendo intencional antes de tocar esa zona.
 - Al volver a incluir `ExerciseLibraryDataPartXX.kt`, el catalogo offline supera los 800 ejercicios y `compileDebugKotlin` puede tardar alrededor de 2-3 minutos en esta maquina. No confundir esa demora con cuelgue si Gradle sigue en `:app:compileDebugKotlin`.
 - Para progreso, preferir helpers puros en `data/EthosMetrics.kt`; evita que `Inicio` y `Progreso` calculen semanas/rachas distinto o muestren datos de muestra como reales.
-- `Semana` en las tarjetas de progreso debe abrir `progress_week`, no la pantalla de racha ni el detalle semanal de `Inicio`. `week_detail` queda para la tarjeta grande de semana activa.
+- `Semana` ya no vive como tarjeta de progreso. `week_detail` queda para la tarjeta grande de semana activa en `Inicio`; progreso usa sesiones, minutos, racha y volumen.
 - Si la bottom nav se siente trabada, revisar que ningun tap entre `Inicio`, `Entrenar` y `Perfil` llame `navController.navigate()`, que `animateScrollToPage` no ignore taps mientras hay scroll y que una pagina intermedia no pise el destino seleccionado. El `NavHost` solo debe intervenir al salir a flujos internos o volver desde ellos.
 - No usar `ethos_dumbbell_single` como imagen universal de ejercicios. Si `hasEthosIllustration` da falso, mostrar icono/ficha textual y reservar imagen para assets especificos.
 - `CreateExerciseScreen` debe guardar detalles utiles (`description`, `difficulty`, valores base e `instructions`) porque la biblioteca y el buscador ya pueden expandir cada ejercicio con esos datos.
+
+## Verificacion 2026-05-12
+
+- Build usado durante la iteracion:
+
+```bash
+JAVA_HOME=/opt/android-studio/jbr PATH=/opt/android-studio/jbr/bin:$PATH ./gradlew :app:assembleDebug --no-daemon
+adb install -r app/build/outputs/apk/debug/app-debug.apk
+```
+
+- En telefono fisico se verifico que `Semana` abre `week_detail` sin bottom nav y vuelve a `Inicio` con la barra visible.
+- En telefono fisico se verifico que `Perfil > Tema` se abre como vista interna sin bottom nav y vuelve al perfil sin cerrar la app.
+- En telefono fisico se verifico que el detalle de ejercicio desde el buscador de `Entrenar` oculta la bottom nav y al volver conserva el buscador abierto en la misma posicion.

@@ -96,6 +96,8 @@ fun LazyListScope.routinesSectionItems(
     onToggleRoutine: (String, Boolean) -> Unit,
     onStartRoutine: (String) -> Unit,
     showSectionTitle: Boolean = false,
+    showCreateActions: Boolean = true,
+    showReadySummary: Boolean = true,
 ) {
     val today = LocalDate.now()
     val orderedRoutines = state.routines.sortedWith(
@@ -106,13 +108,16 @@ fun LazyListScope.routinesSectionItems(
     if (showSectionTitle) item { RoutinesSectionHeader() }
 
     if (state.routines.isEmpty()) {
-        item { RoutinesEmptyState(onCreateRoutine = onCreateRoutine) }
+        item { RoutinesEmptyState(onCreateRoutine = onCreateRoutine, showCreateAction = showCreateActions) }
     } else {
-        item {
-            RoutineReadySummary(
-                count = state.routines.count { it.isActiveOn(today) },
-                onCreateRoutine = onCreateRoutine,
-            )
+        if (showReadySummary) {
+            item {
+                RoutineReadySummary(
+                    count = state.routines.count { it.isActiveOn(today) },
+                    onCreateRoutine = onCreateRoutine,
+                    showCreateAction = showCreateActions,
+                )
+            }
         }
         items(orderedRoutines) { routine ->
             RoutinePlanningCard(
@@ -127,7 +132,7 @@ fun LazyListScope.routinesSectionItems(
 }
 
 @Composable
-private fun RoutinesEmptyState(onCreateRoutine: () -> Unit) {
+private fun RoutinesEmptyState(onCreateRoutine: () -> Unit, showCreateAction: Boolean) {
     Surface(
         modifier = Modifier.fillMaxWidth(),
         shape = MaterialTheme.shapes.extraLarge,
@@ -138,8 +143,10 @@ private fun RoutinesEmptyState(onCreateRoutine: () -> Unit) {
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text("Sin rutinas guardadas", style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold)
                 Text("Crea un plan simple, añade calentamiento si lo necesitas y deja los ejercicios listos para empezar desde Entrenar.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                Spacer(Modifier.height(4.dp))
-                EthosPrimaryButton("Crear rutina", onCreateRoutine, icon = Icons.Rounded.Add)
+                if (showCreateAction) {
+                    Spacer(Modifier.height(4.dp))
+                    EthosPrimaryButton("Crear rutina", onCreateRoutine, icon = Icons.Rounded.Add)
+                }
             }
             EthosIllustration(R.drawable.ethos_routine_notebook, size = 92.dp)
         }
@@ -328,7 +335,7 @@ private fun TemplateTile(title: String, @DrawableRes image: Int, color: Color, m
 }
 
 @Composable
-private fun RoutineReadySummary(count: Int, onCreateRoutine: () -> Unit) {
+private fun RoutineReadySummary(count: Int, onCreateRoutine: () -> Unit, showCreateAction: Boolean) {
     val label = if (count == 1) "1 rutina activa" else "$count rutinas activas"
     Surface(
         modifier = Modifier.fillMaxWidth(),
@@ -345,9 +352,11 @@ private fun RoutineReadySummary(count: Int, onCreateRoutine: () -> Unit) {
                 Spacer(Modifier.height(4.dp))
                 Text("Tu semana tiene un plan listo.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
-            Surface(modifier = Modifier.size(54.dp).noRippleClickable(onClick = onCreateRoutine), shape = CircleShape, color = MaterialTheme.colorScheme.primary) {
-                Box(contentAlignment = Alignment.Center) {
-                    Icon(Icons.Rounded.Add, contentDescription = "Crear rutina", tint = MaterialTheme.colorScheme.onPrimary, modifier = Modifier.size(28.dp))
+            if (showCreateAction) {
+                Surface(modifier = Modifier.size(54.dp).noRippleClickable(onClick = onCreateRoutine), shape = CircleShape, color = MaterialTheme.colorScheme.primary) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Icon(Icons.Rounded.Add, contentDescription = "Crear rutina", tint = MaterialTheme.colorScheme.onPrimary, modifier = Modifier.size(28.dp))
+                    }
                 }
             }
         }

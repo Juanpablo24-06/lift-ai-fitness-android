@@ -46,7 +46,7 @@ fun ExerciseCard(
 
     val containerColor by animateColorAsState(
         targetValue = when (status) {
-            ExerciseStatus.HECHO -> MaterialTheme.colorScheme.primary.copy(alpha = 0.08f)
+            ExerciseStatus.HECHO -> DoneColor.copy(alpha = 0.08f)
             ExerciseStatus.DOLOR -> MaterialTheme.colorScheme.error.copy(alpha = 0.08f)
             ExerciseStatus.SALTADO -> MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.5f)
             else -> if (isCurrent) MaterialTheme.colorScheme.surfaceContainerHighest

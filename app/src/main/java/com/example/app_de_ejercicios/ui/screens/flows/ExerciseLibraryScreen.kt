@@ -1,6 +1,12 @@
 package com.example.app_de_ejercicios.ui.screens.flows
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -113,6 +119,7 @@ fun ExerciseLibraryScreen(
     var query by remember { mutableStateOf("") }
     var filter by remember { mutableStateOf("Todos") }
     var openedExercise by remember { mutableStateOf<SavedExercise?>(null) }
+    var renderedExercise by remember { mutableStateOf<SavedExercise?>(null) }
     val listState = rememberLazyListState()
     val filters = listOf("Todos", "Fuerza", "Movilidad", "Core", "Piernas", "Espalda", "Sin equipo")
     val visibleBaseExercises = BaseExercises.all.filter { exercise ->
@@ -144,121 +151,137 @@ fun ExerciseLibraryScreen(
         matchesQuery && matchesFilter
     }
 
-    openedExercise?.let { exercise ->
-        BackHandler { openedExercise = null }
-        EthosExerciseDetailScreen(exercise = exercise, onBack = { openedExercise = null })
-        return
+    fun openExercise(exercise: SavedExercise) {
+        renderedExercise = exercise
+        openedExercise = exercise
     }
 
-    LazyColumn(
-        state = listState,
-        modifier = Modifier
-            .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background),
-        contentPadding = PaddingValues(start = 20.dp, top = 44.dp, end = 20.dp, bottom = 24.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp),
-    ) {
-        item {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                IconButton(
-                    onClick = onBack,
-                    modifier = Modifier
-                        .size(42.dp)
-                        .clip(CircleShape)
-                        .background(MaterialTheme.colorScheme.surface),
-                ) {
-                    Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Atrás")
-                }
-                Column(
-                    modifier = Modifier
-                        .weight(1f)
-                        .padding(start = 12.dp),
-                ) {
-                    Text(
-                        text = "Biblioteca",
-                        style = MaterialTheme.typography.headlineMedium,
-                        color = MaterialTheme.colorScheme.onSurface,
-                        fontWeight = FontWeight.Bold,
-                    )
-                    Text(
-                        text = "Explora ejercicios base y guarda tus propios movimientos.",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-                EthosIllustration(
-                    resId = R.drawable.ethos_checklist_dumbbells,
-                    size = 52.dp,
-                )
-            }
-        }
+    if (openedExercise != null) {
+        BackHandler { openedExercise = null }
+    }
 
-        item {
-            EthosSearchBar(
-                value = query,
-                onValueChange = { query = it },
-                placeholder = "Buscar ejercicio",
-            )
-        }
-
-        item {
-            LazyRow(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                items(filters.size) { index ->
-                    val label = filters[index]
-                    EthosFilterChip(
-                        label = label,
-                        selected = filter == label,
-                        onClick = { filter = label },
-                    )
-                }
-            }
-        }
-
-        item {
-            if (state.customExercises.isEmpty()) {
-                PersonalLibraryEmptyCard(onCreateExercise = onCreateExercise)
-            } else {
-                CustomLibraryCard(
-                    exercises = visibleCustomExercises,
-                    onOpenExercise = { openedExercise = it },
-                    onDeleteExercise = onDeleteExercise,
-                )
-            }
-        }
-
-        item {
-            SectionLabel("Catálogo base · ${BaseExercises.all.size} ejercicios")
-        }
-
-        if (visibleBaseExercises.isEmpty()) {
+    Box(modifier = Modifier.fillMaxSize()) {
+        LazyColumn(
+            state = listState,
+            modifier = Modifier
+                .fillMaxSize()
+                .background(MaterialTheme.colorScheme.background),
+            contentPadding = PaddingValues(start = 20.dp, top = 44.dp, end = 20.dp, bottom = 24.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
+        ) {
             item {
-                EthosCard(color = MaterialTheme.colorScheme.surfaceContainerLow) {
-                    Text(
-                        text = "No hay ejercicios que coincidan con este filtro.",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    IconButton(
+                        onClick = onBack,
+                        modifier = Modifier
+                            .size(42.dp)
+                            .clip(CircleShape)
+                            .background(MaterialTheme.colorScheme.surface),
+                    ) {
+                        Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Atrás")
+                    }
+                    Column(
+                        modifier = Modifier
+                            .weight(1f)
+                            .padding(start = 12.dp),
+                    ) {
+                        Text(
+                            text = "Biblioteca",
+                            style = MaterialTheme.typography.headlineMedium,
+                            color = MaterialTheme.colorScheme.onSurface,
+                            fontWeight = FontWeight.Bold,
+                        )
+                        Text(
+                            text = "Explora ejercicios base y guarda tus propios movimientos.",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                    EthosIllustration(
+                        resId = R.drawable.ethos_checklist_dumbbells,
+                        size = 52.dp,
                     )
                 }
             }
-        } else {
-            items(visibleBaseExercises.size) { index ->
-                val exercise = visibleBaseExercises[index]
-                BaseExerciseRow(
-                    exercise = exercise,
-                    onClick = { openedExercise = exercise },
+
+            item {
+                EthosSearchBar(
+                    value = query,
+                    onValueChange = { query = it },
+                    placeholder = "Buscar ejercicio",
+                )
+            }
+
+            item {
+                LazyRow(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    items(filters.size) { index ->
+                        val label = filters[index]
+                        EthosFilterChip(
+                            label = label,
+                            selected = filter == label,
+                            onClick = { filter = label },
+                        )
+                    }
+                }
+            }
+
+            item {
+                if (state.customExercises.isEmpty()) {
+                    PersonalLibraryEmptyCard(onCreateExercise = onCreateExercise)
+                } else {
+                    CustomLibraryCard(
+                        exercises = visibleCustomExercises,
+                        onOpenExercise = ::openExercise,
+                        onDeleteExercise = onDeleteExercise,
+                    )
+                }
+            }
+
+            item {
+                SectionLabel("Catálogo base · ${BaseExercises.all.size} ejercicios")
+            }
+
+            if (visibleBaseExercises.isEmpty()) {
+                item {
+                    EthosCard(color = MaterialTheme.colorScheme.surfaceContainerLow) {
+                        Text(
+                            text = "No hay ejercicios que coincidan con este filtro.",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
+            } else {
+                items(visibleBaseExercises.size) { index ->
+                    val exercise = visibleBaseExercises[index]
+                    BaseExerciseRow(
+                        exercise = exercise,
+                        onClick = { openExercise(exercise) },
+                    )
+                }
+            }
+
+            item {
+                EthosPrimaryButton(
+                    text = "Crear ejercicio",
+                    onClick = onCreateExercise,
+                    icon = Icons.Rounded.Add,
                 )
             }
         }
-
-        item {
-            EthosPrimaryButton(
-                text = "Crear ejercicio",
-                onClick = onCreateExercise,
-                icon = Icons.Rounded.Add,
-            )
+        AnimatedVisibility(
+            visible = openedExercise != null,
+            enter = fadeIn(animationSpec = tween(150)) +
+                slideInVertically(animationSpec = tween(190), initialOffsetY = { it / 10 }),
+            exit = fadeOut(animationSpec = tween(120)) +
+                slideOutVertically(animationSpec = tween(170), targetOffsetY = { it / 10 }),
+        ) {
+            renderedExercise?.let { exercise ->
+                EthosExerciseDetailScreen(exercise = exercise, onBack = { openedExercise = null })
+            }
         }
     }
 }

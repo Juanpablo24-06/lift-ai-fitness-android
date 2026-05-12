@@ -4,8 +4,14 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -13,6 +19,7 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -37,13 +44,11 @@ import com.example.app_de_ejercicios.ui.screens.flows.CreateRoutineStep1Screen
 import com.example.app_de_ejercicios.ui.screens.flows.CreateRoutineStep2Screen
 import com.example.app_de_ejercicios.ui.screens.flows.CreateRoutineStep3Screen
 import com.example.app_de_ejercicios.ui.screens.flows.ExerciseLibraryScreen
-import com.example.app_de_ejercicios.ui.screens.progress.ProgressMeasuresScreen
 import com.example.app_de_ejercicios.ui.screens.progress.ProgressScreen
 import com.example.app_de_ejercicios.ui.screens.progress.ProgressSessionsScreen
 import com.example.app_de_ejercicios.ui.screens.progress.ProgressStreakScreen
 import com.example.app_de_ejercicios.ui.screens.progress.ProgressTimeScreen
 import com.example.app_de_ejercicios.ui.screens.progress.ProgressVolumeScreen
-import com.example.app_de_ejercicios.ui.screens.progress.ProgressWeekScreen
 import com.example.app_de_ejercicios.ui.screens.routines.RoutinesScreen
 import com.example.app_de_ejercicios.ui.screens.routines.RoutineDetailScreen
 import com.example.app_de_ejercicios.ui.screens.today.WeekDetailScreen
@@ -57,7 +62,11 @@ class MainActivity : ComponentActivity() {
         setContent {
             val repo = remember { EthosRepository(applicationContext) }
             val appState by repo.state
-            EthosTheme(appState.profile.theme, dynamicColor = appState.profile.dynamicColorEnabled) {
+            EthosTheme(
+                themePreference = appState.profile.theme,
+                colorThemePreference = appState.profile.colorTheme,
+                dynamicColor = appState.profile.dynamicColorEnabled,
+            ) {
                 EthosApp(repo)
             }
         }
@@ -74,6 +83,34 @@ fun EthosApp(repo: EthosRepository) {
     val initialMainRoute = currentRoute.takeIf { it in mainRoutes } ?: AppTab.HOY.route
     var pagerTargetRoute by remember { mutableStateOf(initialMainRoute) }
     var visibleTabRoute by remember { mutableStateOf(initialMainRoute) }
+    var tabIndicatorPosition by remember {
+        mutableFloatStateOf(AppTab.entries.indexOfFirst { it.route == initialMainRoute }.takeIf { it >= 0 }?.toFloat() ?: 0f)
+    }
+    var tabIndicatorTracksPager by remember { mutableStateOf(false) }
+    var mainOverlayOpen by remember { mutableStateOf(false) }
+
+    fun mainRouteIndex(route: String): Float {
+        return AppTab.entries.indexOfFirst { it.route == route }.takeIf { it >= 0 }?.toFloat() ?: 0f
+    }
+
+    fun isMainRoute(route: String?): Boolean {
+        return route != null && route in mainRoutes
+    }
+
+    fun openedScreenEnter(isMainTarget: Boolean): EnterTransition {
+        return if (isMainTarget) {
+            fadeIn(animationSpec = tween(130))
+        } else {
+            fadeIn(animationSpec = tween(150)) +
+                slideInVertically(animationSpec = tween(190), initialOffsetY = { it / 10 })
+        }
+    }
+
+    fun openedScreenExit(closingDown: Boolean): ExitTransition {
+        val offset: (Int) -> Int = { height -> if (closingDown) height / 10 else -height / 18 }
+        return fadeOut(animationSpec = tween(120)) +
+            slideOutVertically(animationSpec = tween(170), targetOffsetY = offset)
+    }
 
     fun NavOptionsBuilder.clearToRoot() {
         popUpTo(navController.graph.findStartDestination().id) {
@@ -87,7 +124,10 @@ fun EthosApp(repo: EthosRepository) {
         if (route !in mainRoutes) return
         visibleTabRoute = route
         pagerTargetRoute = route
+        mainOverlayOpen = false
         if (currentRoute !in mainRoutes) {
+            tabIndicatorPosition = mainRouteIndex(route)
+            tabIndicatorTracksPager = false
             navController.navigate(AppTab.HOY.route) { clearToRoot() }
         }
     }
@@ -120,6 +160,10 @@ fun EthosApp(repo: EthosRepository) {
             selectedRoute = pagerTargetRoute,
             onVisiblePageChanged = { route -> visibleTabRoute = route },
             onPageSettled = { route -> commitMainTab(route) },
+            onTabPositionChanged = { position, tracksPager ->
+                tabIndicatorPosition = position
+                tabIndicatorTracksPager = tracksPager
+            },
             onCreateRoutine = { navController.navigate(AppRoute.CREAR_RUTINA_1) },
             onStartWorkout = { navController.navigate(AppRoute.ACTIVE_SESSION) },
             onStartRoutine = { routineId ->
@@ -130,17 +174,18 @@ fun EthosApp(repo: EthosRepository) {
             onOpenExerciseLibrary = { navController.navigate(AppRoute.BIBLIOTECA_EJERCICIOS) },
             onOpenProgress = { navController.navigate(AppRoute.PROGRESO) },
             onOpenProgressSessions = { navController.navigate(AppRoute.PROGRESS_SESSIONS) },
-            onOpenProgressWeek = { navController.navigate(AppRoute.PROGRESS_WEEK) },
             onOpenProgressTime = { navController.navigate(AppRoute.PROGRESS_TIME) },
             onOpenProgressStreak = { navController.navigate(AppRoute.PROGRESS_STREAK) },
             onOpenProgressVolume = { navController.navigate(AppRoute.PROGRESS_VOLUME) },
-            onOpenProgressMeasures = { navController.navigate(AppRoute.PROGRESS_MEASURES) },
             onOpenWeek = { navController.navigate(AppRoute.WEEK_DETAIL) },
             onOpenRoutine = { routineId ->
                 navController.navigate(AppRoute.routineDetail(routineId))
             },
             onToggleRoutine = repo::setRoutineEnabled,
             onSaveProfile = repo::saveProfile,
+            onAddMeasure = { navController.navigate(AppRoute.ADD_MEASURE) },
+            onDeleteMeasure = repo::deleteMeasure,
+            onMainOverlayChange = { open -> mainOverlayOpen = open },
         )
     }
 
@@ -155,10 +200,30 @@ fun EthosApp(repo: EthosRepository) {
             modifier = Modifier
                 .fillMaxSize()
                 .statusBarsPadding(),
-            enterTransition = { EnterTransition.None },
-            exitTransition = { ExitTransition.None },
-            popEnterTransition = { EnterTransition.None },
-            popExitTransition = { ExitTransition.None },
+            enterTransition = {
+                val initialMain = isMainRoute(initialState.destination.route)
+                val targetMain = isMainRoute(targetState.destination.route)
+                if (initialMain && targetMain) EnterTransition.None else openedScreenEnter(targetMain)
+            },
+            exitTransition = {
+                val initialMain = isMainRoute(initialState.destination.route)
+                val targetMain = isMainRoute(targetState.destination.route)
+                when {
+                    initialMain && targetMain -> ExitTransition.None
+                    initialMain -> fadeOut(animationSpec = tween(90))
+                    else -> openedScreenExit(closingDown = false)
+                }
+            },
+            popEnterTransition = {
+                val initialMain = isMainRoute(initialState.destination.route)
+                val targetMain = isMainRoute(targetState.destination.route)
+                if (initialMain && targetMain) EnterTransition.None else openedScreenEnter(targetMain)
+            },
+            popExitTransition = {
+                val initialMain = isMainRoute(initialState.destination.route)
+                val targetMain = isMainRoute(targetState.destination.route)
+                if (initialMain && targetMain) ExitTransition.None else openedScreenExit(closingDown = true)
+            },
         ) {
             composable(AppTab.HOY.route) {
                 MainTabsContent()
@@ -185,24 +250,14 @@ fun EthosApp(repo: EthosRepository) {
                 ProgressScreen(
                     state = appState,
                     onBack = { navController.popBackStack() },
-                    onAddMeasure = { navController.navigate(AppRoute.ADD_MEASURE) },
-                    onDeleteMeasure = repo::deleteMeasure,
                     onOpenSessions = { navController.navigate(AppRoute.PROGRESS_SESSIONS) },
-                    onOpenWeek = { navController.navigate(AppRoute.PROGRESS_WEEK) },
                     onOpenTime = { navController.navigate(AppRoute.PROGRESS_TIME) },
                     onOpenStreak = { navController.navigate(AppRoute.PROGRESS_STREAK) },
                     onOpenVolume = { navController.navigate(AppRoute.PROGRESS_VOLUME) },
-                    onOpenMeasures = { navController.navigate(AppRoute.PROGRESS_MEASURES) },
                 )
             }
             composable(AppRoute.PROGRESS_SESSIONS) {
                 ProgressSessionsScreen(
-                    state = appState,
-                    onBack = { navController.popBackStack() },
-                )
-            }
-            composable(AppRoute.PROGRESS_WEEK) {
-                ProgressWeekScreen(
                     state = appState,
                     onBack = { navController.popBackStack() },
                 )
@@ -223,14 +278,6 @@ fun EthosApp(repo: EthosRepository) {
                 ProgressVolumeScreen(
                     state = appState,
                     onBack = { navController.popBackStack() },
-                )
-            }
-            composable(AppRoute.PROGRESS_MEASURES) {
-                ProgressMeasuresScreen(
-                    state = appState,
-                    onBack = { navController.popBackStack() },
-                    onAddMeasure = { navController.navigate(AppRoute.ADD_MEASURE) },
-                    onDeleteMeasure = repo::deleteMeasure,
                 )
             }
             composable(AppRoute.WEEK_DETAIL) {
@@ -319,11 +366,19 @@ fun EthosApp(repo: EthosRepository) {
                 )
             }
         }
-        if (currentRoute in mainRoutes && appState.onboardingCompleted) {
+        AnimatedVisibility(
+            visible = currentRoute in mainRoutes && appState.onboardingCompleted && !mainOverlayOpen,
+            modifier = Modifier.align(Alignment.BottomCenter),
+            enter = fadeIn(animationSpec = tween(140)) +
+                slideInVertically(animationSpec = tween(190), initialOffsetY = { it / 2 }),
+            exit = fadeOut(animationSpec = tween(110)) +
+                slideOutVertically(animationSpec = tween(170), targetOffsetY = { it / 2 }),
+        ) {
             BottomNavBar(
                 currentRoute = visibleTabRoute,
+                indicatorPosition = tabIndicatorPosition,
+                indicatorTracksPager = tabIndicatorTracksPager,
                 onNavigate = { route -> selectMainTab(route) },
-                modifier = Modifier.align(Alignment.BottomCenter),
             )
         }
     }

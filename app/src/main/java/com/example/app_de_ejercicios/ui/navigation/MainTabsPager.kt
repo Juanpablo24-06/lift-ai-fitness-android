@@ -4,7 +4,9 @@ import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.animation.core.tween
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -18,6 +20,7 @@ import com.example.app_de_ejercicios.data.EthosProfile
 import com.example.app_de_ejercicios.ui.screens.profile.ProfileScreen
 import com.example.app_de_ejercicios.ui.screens.today.TodayScreen
 import com.example.app_de_ejercicios.ui.screens.train.TrainScreen
+import kotlin.math.abs
 
 private const val ManualSwipeSelectionThreshold = 0.08f
 
@@ -28,6 +31,7 @@ fun MainTabsPager(
     selectedRoute: String,
     onVisiblePageChanged: (String) -> Unit,
     onPageSettled: (String) -> Unit,
+    onTabPositionChanged: (Float, Boolean) -> Unit,
     onCreateRoutine: () -> Unit,
     onStartWorkout: () -> Unit,
     onStartRoutine: (String) -> Unit,
@@ -35,21 +39,37 @@ fun MainTabsPager(
     onOpenExerciseLibrary: () -> Unit,
     onOpenProgress: () -> Unit,
     onOpenProgressSessions: () -> Unit,
-    onOpenProgressWeek: () -> Unit,
     onOpenProgressTime: () -> Unit,
     onOpenProgressStreak: () -> Unit,
     onOpenProgressVolume: () -> Unit,
-    onOpenProgressMeasures: () -> Unit,
     onOpenWeek: () -> Unit,
     onOpenRoutine: (String) -> Unit,
     onToggleRoutine: (String, Boolean) -> Unit,
     onSaveProfile: (EthosProfile) -> Unit,
+    onAddMeasure: () -> Unit,
+    onDeleteMeasure: (String) -> Unit,
+    onMainOverlayChange: (Boolean) -> Unit,
 ) {
     val tabs = remember { AppTab.entries }
     val selectedIndex = tabs.indexOfFirst { it.route == selectedRoute }.takeIf { it >= 0 } ?: 0
     val pagerState = rememberPagerState(initialPage = selectedIndex, pageCount = { tabs.size })
     var programmaticTarget by remember { mutableIntStateOf(-1) }
     var trainSearchActive by remember { mutableStateOf(false) }
+    var trainOverlayOpen by remember { mutableStateOf(false) }
+    var profileOverlayOpen by remember { mutableStateOf(false) }
+
+    LaunchedEffect(selectedIndex, trainOverlayOpen, profileOverlayOpen) {
+        val overlayOpen = when (tabs[selectedIndex]) {
+            AppTab.ENTRENAR -> trainOverlayOpen
+            AppTab.PERFIL -> profileOverlayOpen
+            else -> false
+        }
+        onMainOverlayChange(overlayOpen)
+    }
+
+    DisposableEffect(Unit) {
+        onDispose { onMainOverlayChange(false) }
+    }
 
     LaunchedEffect(selectedIndex) {
         if (tabs[selectedIndex] != AppTab.ENTRENAR) {
@@ -58,7 +78,15 @@ fun MainTabsPager(
         if (pagerState.currentPage != selectedIndex) {
             programmaticTarget = selectedIndex
             try {
-                pagerState.animateScrollToPage(selectedIndex)
+                if (abs(pagerState.currentPage - selectedIndex) > 1) {
+                    pagerState.scrollToPage(selectedIndex)
+                } else {
+                    pagerState.animateScrollToPage(
+                        page = selectedIndex,
+                        animationSpec = tween(durationMillis = 180),
+                    )
+                }
+                onTabPositionChanged(selectedIndex.toFloat(), false)
                 onPageSettled(tabs[pagerState.currentPage].route)
             } finally {
                 if (programmaticTarget == selectedIndex) {
@@ -66,6 +94,7 @@ fun MainTabsPager(
                 }
             }
         } else if (programmaticTarget != -1) {
+            onTabPositionChanged(selectedIndex.toFloat(), false)
             programmaticTarget = -1
         }
     }
@@ -94,6 +123,7 @@ fun MainTabsPager(
                 targetPage = pagerState.targetPage,
             )
         }.collect { drag ->
+            onTabPositionChanged(drag.position(tabs.size), drag.isScrolling)
             if (drag.isScrolling && programmaticTarget == -1) {
                 val visiblePage = drag.visiblePage(tabs.size)
                 val route = tabs.getOrNull(visiblePage)?.route ?: return@collect
@@ -105,7 +135,7 @@ fun MainTabsPager(
     HorizontalPager(
         state = pagerState,
         modifier = Modifier.fillMaxSize(),
-        beyondViewportPageCount = 0,
+        beyondViewportPageCount = 1,
         userScrollEnabled = !trainSearchActive,
     ) { page ->
         when (tabs[page]) {
@@ -115,11 +145,9 @@ fun MainTabsPager(
                 onStartWorkout = onStartWorkout,
                 onOpenProgress = onOpenProgress,
                 onOpenProgressSessions = onOpenProgressSessions,
-                onOpenProgressWeek = onOpenProgressWeek,
                 onOpenProgressTime = onOpenProgressTime,
                 onOpenProgressStreak = onOpenProgressStreak,
                 onOpenProgressVolume = onOpenProgressVolume,
-                onOpenProgressMeasures = onOpenProgressMeasures,
                 onOpenWeek = onOpenWeek,
             )
 
@@ -132,11 +160,15 @@ fun MainTabsPager(
                 onOpenRoutine = onOpenRoutine,
                 onToggleRoutine = onToggleRoutine,
                 onSearchModeChange = { active -> trainSearchActive = active },
+                onFullScreenModeChange = { open -> trainOverlayOpen = open },
             )
 
             AppTab.PERFIL -> ProfileScreen(
                 state = state,
                 onSaveProfile = onSaveProfile,
+                onAddMeasure = onAddMeasure,
+                onDeleteMeasure = onDeleteMeasure,
+                onSectionOpenChange = { open -> profileOverlayOpen = open },
             )
         }
     }
@@ -163,4 +195,8 @@ private fun PagerDragSnapshot.visiblePage(pageCount: Int): Int {
         targetPage != settledPage -> targetPage.coerceIn(0, pageCount - 1)
         else -> positionTarget
     }
+}
+
+private fun PagerDragSnapshot.position(pageCount: Int): Float {
+    return (currentPage + offsetFraction).coerceIn(0f, (pageCount - 1).toFloat())
 }

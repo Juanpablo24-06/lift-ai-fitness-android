@@ -12,7 +12,7 @@ object EthosStateCodec {
         line("onboarding", state.onboardingCompleted.toString())
         line("active", state.activeRoutineId.orEmpty())
         with(state.profile) {
-            line("profile", name, avatar.name, objective, equipment.joinToString(","), units.name, theme.name, notificationsEnabled.toString(), reminderTime, reminderDays.joinToString(","), dynamicColorEnabled.toString())
+            line("profile", name, avatar.name, objective, equipment.joinToString(","), units.name, theme.name, notificationsEnabled.toString(), reminderTime, reminderDays.joinToString(","), dynamicColorEnabled.toString(), colorTheme.name)
         }
         state.routines.forEach {
             line("routine", it.id, it.name, it.objective, it.level, it.daysPerWeek.toString(), it.durationMinutes.toString(), it.trainingDays.joinToString(","), it.suggestedTime, it.exercises.joinToString(";") { item -> listOf(item.exerciseId, item.restSeconds, item.sets, item.reps, item.durationSeconds, item.section.name).joinToString(",") }, it.restSeconds.toString(), it.isEnabled.toString(), it.startDate, it.endDate)
@@ -56,6 +56,7 @@ object EthosStateCodec {
                     reminderTime = parts.getOrElse(8) { "08:00" },
                     reminderDays = parts.getOrElse(9) { "" }.splitCsvInts(),
                     dynamicColorEnabled = parts.getOrElse(10) { "false" }.toBoolean(),
+                    colorTheme = enumValue(parts.getOrNull(11), ColorThemePreference.GREEN),
                 )
                 "routine" -> routines += SavedRoutine(
                     id = parts.idOrNew(1, "routine"),

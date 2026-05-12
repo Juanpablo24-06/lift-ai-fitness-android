@@ -43,13 +43,13 @@ app/src/main/java/com/example/app_de_ejercicios/
 : Datos base y catalogos. La biblioteca grande de ejercicios esta partida en varios `ExerciseLibraryDataPartXX.kt` y alimenta el catalogo offline usado por `BaseExercises`.
 
 `ui/theme/`
-: Colores, tipografia, shapes y `EthosTheme`. La app respeta `ThemePreference.LIGHT`, `DARK` y `SYSTEM`, mas el flag independiente `EthosProfile.dynamicColorEnabled` para Material You/dynamic color. Dynamic color solo injerta acentos del telefono sobre las superficies Ethos para no romper contraste ni materialidad.
+: Colores, tipografia, shapes y `EthosTheme`. La app respeta `ThemePreference.LIGHT`, `DARK` y `SYSTEM`, `ColorThemePreference` para la tematica (`GREEN`, `VIOLET_ORANGE`, `RED_BLUE`) y el flag independiente `EthosProfile.dynamicColorEnabled` para Material You/dynamic color. Dynamic color solo injerta acentos del telefono sobre las superficies Ethos para no romper contraste ni materialidad.
 
 `ui/components/`
 : Componentes reutilizables, mapeo de assets, tarjetas, botones, rows y patrones visuales comunes. Tambien contiene utilidades de interaccion como `noRippleClickable` para superficies custom donde el ripple Material rectangular rompe el diseno.
 
 `ui/navigation/`
-: Rutas, tabs principales, bottom navigation y `MainTabsPager`. El pager mueve visualmente entre `Inicio`, `Entrenar` y `Perfil`; cambiar entre tabs principales no navega de nuevo el `NavHost`, para evitar recargas y trabas en telefono. La bottom nav usa un estado visible separado del destino programatico del pager y lee el desplazamiento real durante swipe manual para marcar el destino antes de que el pager termine de asentarse.
+: Rutas, tabs principales, bottom navigation y `MainTabsPager`. El pager mueve visualmente entre `Inicio`, `Entrenar` y `Perfil`; cambiar entre tabs principales no navega de nuevo el `NavHost`, para evitar recargas y trabas en telefono. La bottom nav usa un estado visible separado del destino programatico del pager y lee el desplazamiento real durante swipe manual para marcar el destino antes de que el pager termine de asentarse. La shell tambien recibe senales de overlays internos (`Entrenar` detalle de ejercicio, `Perfil` secciones) para esconder la bottom nav con `AnimatedVisibility` cuando la vista abierta no la necesita.
 
 `ui/screens/`
 : Pantallas concretas: `today`, `routines`, `train`, `progress`, `profile`, `exercises` y flujos de creacion. `routines` expone `routinesSectionItems` para que `Entrenar` reutilice el gestor de rutinas como items lazy, sin mantener una segunda lista paralela.
@@ -57,10 +57,10 @@ app/src/main/java/com/example/app_de_ejercicios/
 ## Flujo Principal
 
 1. `MainActivity` crea `EthosRepository`.
-2. `EthosTheme` recibe la preferencia de tema y el flag Material You; elige claro, oscuro o sistema, y cuando Android soporta dynamic color copia acentos/seleccion del sistema sobre la base Ethos. El fondo, las superficies principales y los CTAs reutilizables permanecen controlados por Ethos para que las tarjetas no desaparezcan ni la app quede dominada por un color del wallpaper.
+2. `EthosTheme` recibe la preferencia de claro/oscuro/sistema, la tematica de color y el flag Material You; cuando Android soporta dynamic color copia acentos/seleccion del sistema sobre la base Ethos. El fondo, las superficies principales y los CTAs reutilizables permanecen controlados por Ethos para que las tarjetas no desaparezcan ni la app quede dominada por un color del wallpaper.
 3. `EthosApp` configura `NavHost` con inicio en `AppTab.HOY.route`, etiquetado como `Inicio`.
 4. Las pantallas reciben `state` y callbacks del repositorio.
-5. El bottom navigation aparece solo en la shell principal; esas tabs se renderizan en `HorizontalPager` para permitir swipe horizontal con previsualizacion durante el arrastre. Las rutas internas salen de esa shell y vuelven a la pagina visible esperada.
+5. El bottom navigation aparece solo en la shell principal; esas tabs se renderizan en `HorizontalPager` para permitir swipe horizontal con previsualizacion durante el arrastre. Las rutas internas salen de esa shell con transiciones suaves y vuelven a la pagina visible esperada. Vistas internas dentro de una tab pueden ocultar la barra temporalmente sin salir del `NavHost`.
 
 ## Rutas
 
@@ -74,7 +74,11 @@ Subflujos:
 
 - `routines`
 - `progress`
-- `progress_week`
+- `progress_sessions`
+- `progress_time`
+- `progress_streak`
+- `progress_volume`
+- `week_detail`
 - `create_routine_step_1`
 - `create_routine_step_2`
 - `create_routine_step_3`
@@ -99,11 +103,11 @@ Operaciones principales:
 
 Las metricas reutilizables de semana y progreso viven en `data/EthosMetrics.kt` para que `Inicio`, `Progreso` y los tests usen el mismo calculo.
 
-Las pantallas internas de progreso comparten esos helpers y solo leen `WorkoutSession`, `WorkoutExerciseLog` y `BodyMeasure`: sesiones, semana, tiempo, racha, volumen y medidas no deben derivar datos ficticios ni compartir destino por accidente.
+Las pantallas internas de progreso comparten esos helpers y solo leen `WorkoutSession` y `WorkoutExerciseLog`: sesiones, tiempo, racha y volumen no deben derivar datos ficticios ni compartir destino por accidente. `week_detail` usa los mismos calculos semanales para la tarjeta grande de `Inicio`; las medidas corporales viven en `Perfil`.
 
 `EthosRepository.activeRoutine` solo debe devolver rutinas activadas y vigentes para la fecha actual. Las rutinas pausadas, futuras o vencidas siguen guardadas y editables, pero no alimentan `Inicio` ni `Entrenar`.
 
-El formato serializado vive en `EthosStateCodec`. Si se cambian modelos persistidos, revisar compatibilidad de decode/encode y agregar tests para campos nuevos. `isEnabled`, `startDate`, `endDate`, `dynamicColorEnabled`, la seccion de ejercicio de rutina, los campos ampliados de sesion y los campos de detalle de `SavedExercise` deben mantener compatibilidad con estados antiguos.
+El formato serializado vive en `EthosStateCodec`. Si se cambian modelos persistidos, revisar compatibilidad de decode/encode y agregar tests para campos nuevos. `isEnabled`, `startDate`, `endDate`, `dynamicColorEnabled`, `colorTheme`, la seccion de ejercicio de rutina, los campos ampliados de sesion y los campos de detalle de `SavedExercise` deben mantener compatibilidad con estados antiguos.
 
 ## Assets
 
