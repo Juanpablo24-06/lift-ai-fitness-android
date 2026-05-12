@@ -41,6 +41,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -319,6 +320,8 @@ fun ActiveSessionScreen(state: EthosAppState, onBack: () -> Unit, onFinish: (Wor
     var weightInput by remember { mutableStateOf("") }
     var resistanceInput by remember { mutableStateOf("") }
     var finished by remember { mutableStateOf(false) }
+    val completedLogs = remember { mutableStateListOf<WorkoutExerciseLog>() }
+    val startedAt = remember { System.currentTimeMillis() }
 
     val item = items.getOrNull(exerciseIndex)
     val exercise = item?.let { configured -> exercises.firstOrNull { it.id == configured.exerciseId } }
@@ -374,9 +377,8 @@ fun ActiveSessionScreen(state: EthosAppState, onBack: () -> Unit, onFinish: (Wor
                                 id = EthosStateCodec.newId("session"),
                                 routineId = "free",
                                 date = EthosRepository.todayIso(),
-                                minutes = 12,
-                                completedExercises = 1,
-                                completedSets = 1,
+                                minutes = elapsedMinutes(startedAt),
+                                completedExercises = 0,
                             ),
                         )
                     },
@@ -387,10 +389,10 @@ fun ActiveSessionScreen(state: EthosAppState, onBack: () -> Unit, onFinish: (Wor
                 EthosCard(color = MaterialTheme.colorScheme.surfaceContainerLow) {
                     EthosIllustration(R.drawable.ethos_checklist, size = 112.dp)
                     Text("Entrenamiento completado", style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold)
-                    Text("${routine.name} · ${items.size} ejercicios", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text("${routine.name} · ${completedLogs.map { it.exerciseId }.toSet().size} ejercicios registrados", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     Spacer(Modifier.height(14.dp))
                     EthosPrimaryButton("Guardar sesión", onClick = {
-                        onFinish(routineSessionLog(routine.id, routine.durationMinutes, items))
+                        onFinish(routineSessionLog(routine.id, elapsedMinutes(startedAt), completedLogs))
                     })
                 }
             }
@@ -441,6 +443,16 @@ fun ActiveSessionScreen(state: EthosAppState, onBack: () -> Unit, onFinish: (Wor
                 }
                 item {
                     EthosPrimaryButton("Completar serie", onClick = {
+                        completedLogs.add(
+                            WorkoutExerciseLog(
+                                exerciseId = item.exerciseId,
+                                section = item.section,
+                                setsCompleted = 1,
+                                repsCompleted = repsInput.toIntOrNull() ?: item.reps.toIntOrNull() ?: 0,
+                                durationSeconds = if (exercise.trackingMode == TrackingMode.TIME) item.durationSeconds else 0,
+                                weightText = weightInput.ifBlank { resistanceInput },
+                            ),
+                        )
                         val isLastSet = setIndex >= item.sets
                         val isLastExercise = exerciseIndex >= items.lastIndex
                         when {
@@ -685,24 +697,30 @@ private fun trackingLabel(mode: TrackingMode): String = when (mode) {
     TrackingMode.RESISTANCE -> "Resistencia"
 }
 
-private fun routineSessionLog(routineId: String, minutes: Int, items: List<RoutineExercise>): WorkoutSession {
-    val logs = items.map { item ->
-        WorkoutExerciseLog(
-            exerciseId = item.exerciseId,
-            section = item.section,
-            setsCompleted = item.sets,
-            repsCompleted = item.reps.toIntOrNull()?.let { it * item.sets } ?: 0,
-            durationSeconds = item.durationSeconds * item.sets,
-        )
-    }
+private fun routineSessionLog(routineId: String, minutes: Int, rawLogs: List<WorkoutExerciseLog>): WorkoutSession {
+    val logs = rawLogs
+        .groupBy { it.exerciseId to it.section }
+        .map { (key, values) ->
+            WorkoutExerciseLog(
+                exerciseId = key.first,
+                section = key.second,
+                setsCompleted = values.sumOf { it.setsCompleted },
+                repsCompleted = values.sumOf { it.repsCompleted },
+                durationSeconds = values.sumOf { it.durationSeconds },
+                weightText = values.lastOrNull { it.weightText.isNotBlank() }?.weightText.orEmpty(),
+            )
+        }
     return WorkoutSession(
         id = EthosStateCodec.newId("session"),
         routineId = routineId,
         date = EthosRepository.todayIso(),
         minutes = minutes,
-        completedExercises = items.size,
+        completedExercises = logs.size,
         completedSets = logs.sumOf { it.setsCompleted },
         completedReps = logs.sumOf { it.repsCompleted },
         exerciseLogs = logs,
     )
 }
+
+private fun elapsedMinutes(startedAtMillis: Long): Int =
+    (((System.currentTimeMillis() - startedAtMillis) / 60_000L).toInt()).coerceAtLeast(1)
