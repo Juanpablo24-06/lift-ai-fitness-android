@@ -1,11 +1,16 @@
 package com.example.app_de_ejercicios.data
 
+import com.example.app_de_ejercicios.config.ExerciseDatabase
+import com.example.app_de_ejercicios.types.Exercise
+import com.example.app_de_ejercicios.types.ExerciseType
 import java.time.LocalDate
+import java.util.Locale
 
 enum class AvatarChoice { MAN, WOMAN, NEUTRAL }
 enum class UnitPreference { KG, LB }
 enum class ThemePreference { LIGHT, DARK, SYSTEM }
 enum class TrackingMode { REPS, TIME, WEIGHT_REPS, RESISTANCE }
+enum class RoutineExerciseSection { WARMUP, MAIN }
 
 data class EthosProfile(
     val name: String = "",
@@ -44,6 +49,7 @@ data class RoutineExercise(
     val sets: Int = 3,
     val reps: String = "12",
     val durationSeconds: Int = 45,
+    val section: RoutineExerciseSection = RoutineExerciseSection.MAIN,
 )
 
 data class SavedRoutine(
@@ -87,6 +93,18 @@ data class WorkoutSession(
     val date: String,
     val minutes: Int,
     val completedExercises: Int,
+    val completedSets: Int = 0,
+    val completedReps: Int = 0,
+    val exerciseLogs: List<WorkoutExerciseLog> = emptyList(),
+)
+
+data class WorkoutExerciseLog(
+    val exerciseId: String,
+    val section: RoutineExerciseSection = RoutineExerciseSection.MAIN,
+    val setsCompleted: Int = 0,
+    val repsCompleted: Int = 0,
+    val durationSeconds: Int = 0,
+    val weightText: String = "",
 )
 
 data class EthosAppState(
@@ -108,7 +126,7 @@ data class EthosAppState(
 }
 
 object BaseExercises {
-    val all = listOf(
+    private val legacyCore = listOf(
         SavedExercise("base_sentadilla_silla", "Sentadilla a silla", "Fuerza", "Piernas", equipment = "Sin equipo", registerMethod = "Repeticiones", restSeconds = 45, illustration = "ethos_exercise_sentadilla_silla", isCustom = false, description = "Fortalece piernas y glúteos usando una silla como referencia para controlar profundidad y postura."),
         SavedExercise("base_sentadilla_goblet", "Sentadilla goblet", "Fuerza", "Piernas", equipment = "Mancuernas", registerMethod = "Peso + repeticiones", restSeconds = 75, illustration = "ethos_exercise_sentadilla_goblet", isCustom = false, trackingMode = TrackingMode.WEIGHT_REPS, description = "Trabaja piernas, glúteos y core sosteniendo una mancuerna al frente para mantener el torso estable."),
         SavedExercise("base_remo_una_mano_mancuerna", "Remo a una mano con mancuerna", "Fuerza", "Espalda", equipment = "Mancuernas", registerMethod = "Peso + repeticiones", restSeconds = 75, illustration = "ethos_exercise_remo_una_mano_mancuerna", isCustom = false, trackingMode = TrackingMode.WEIGHT_REPS, description = "Fortalece espalda y brazos con apoyo unilateral, ayudando a corregir desequilibrios entre lados."),
@@ -130,6 +148,94 @@ object BaseExercises {
         SavedExercise("base_abduccion_cadera_tobillera", "Abducción de cadera con tobillera", "Resistencia", "Glúteos", equipment = "Tobillera", registerMethod = "Resistencia", restSeconds = 60, illustration = "ethos_exercise_abduccion_cadera_tobillera", isCustom = false, trackingMode = TrackingMode.RESISTANCE, description = "Fortalece abductores y glúteo medio usando resistencia externa para controlar la cadera."),
         SavedExercise("base_elevacion_talones_pie", "Elevación de talones de pie", "Fuerza", "Pantorrillas", equipment = "Sin equipo", registerMethod = "Repeticiones", restSeconds = 45, illustration = "ethos_exercise_elevacion_talones_pie", isCustom = false, description = "Trabaja pantorrillas y estabilidad de tobillo elevando los talones desde una postura firme."),
     )
+
+    val all: List<SavedExercise> = (legacyCore + ExerciseDatabase.all.map { it.toSavedExercise() })
+        .distinctBy { it.id }
+        .sortedWith(compareBy<SavedExercise> { it.type }.thenBy { it.name.lowercase(Locale.ROOT) })
+
+    private fun Exercise.toSavedExercise(): SavedExercise {
+        val mode = trackingModeFor(type.displayName, defaultReps)
+        return SavedExercise(
+            id = "catalog_${id.safeCatalogId()}",
+            name = name.toSpanishExerciseName(),
+            type = type.displayName,
+            mainMuscle = muscleGroups.firstOrNull()?.displayName ?: "General",
+            secondaryMuscles = muscleGroups.drop(1).joinToString(", ") { it.displayName },
+            equipment = equipment.displayName,
+            registerMethod = registerMethodFor(mode),
+            restSeconds = restFor(type, difficulty.displayName),
+            illustration = illustrationFor(name),
+            isCustom = false,
+            defaultSets = defaultSets.coerceAtLeast(1),
+            defaultReps = defaultReps,
+            durationSeconds = durationFor(defaultReps),
+            trackingMode = mode,
+            description = description.takeIf { it.length > 40 } ?: "Movimiento de ${type.displayName.lowercase(Locale.ROOT)} para trabajar ${muscleGroups.joinToString(", ") { it.displayName.lowercase(Locale.ROOT) }} con ${equipment.displayName.lowercase(Locale.ROOT)}.",
+        )
+    }
+
+    private fun String.safeCatalogId(): String = lowercase(Locale.ROOT)
+        .replace(Regex("[^a-z0-9]+"), "_")
+        .trim('_')
+        .ifBlank { "exercise" }
+
+    private fun String.toSpanishExerciseName(): String = replace('_', ' ')
+        .replace("Barbell", "Barra")
+        .replace("Dumbbell", "Mancuerna")
+        .replace("Cable", "Cable")
+        .replace("Machine", "Máquina")
+        .replace("Bench Press", "Press de banca")
+        .replace("Squat", "Sentadilla")
+        .replace("Deadlift", "Peso muerto")
+        .replace("Curl", "Curl")
+        .replace("Press", "Press")
+        .replace("Raise", "Elevación")
+        .replace("Extension", "Extensión")
+        .replace("Stretch", "Estiramiento")
+        .replace("Lunge", "Zancada")
+        .replace("Row", "Remo")
+        .replace("Push-Up", "Flexión")
+        .replace("Pull-Up", "Dominada")
+        .trim()
+
+    private fun trackingModeFor(type: String, reps: String): TrackingMode = when {
+        reps.contains("seg", ignoreCase = true) || reps.contains("min", ignoreCase = true) -> TrackingMode.TIME
+        type.equals("Estiramiento", ignoreCase = true) || type.equals("Movilidad", ignoreCase = true) -> TrackingMode.TIME
+        else -> TrackingMode.REPS
+    }
+
+    private fun registerMethodFor(mode: TrackingMode): String = when (mode) {
+        TrackingMode.TIME -> "Tiempo"
+        TrackingMode.WEIGHT_REPS -> "Peso + repeticiones"
+        TrackingMode.RESISTANCE -> "Resistencia"
+        TrackingMode.REPS -> "Repeticiones"
+    }
+
+    private fun restFor(type: ExerciseType, difficulty: String): Int = when {
+        type == ExerciseType.ESTIRAMIENTO || type == ExerciseType.MOVILIDAD -> 30
+        difficulty == "Avanzado" -> 90
+        difficulty == "Intermedio" -> 75
+        else -> 60
+    }
+
+    private fun durationFor(reps: String): Int {
+        val number = Regex("\\d+").find(reps)?.value?.toIntOrNull()
+        return when {
+            reps.contains("min", ignoreCase = true) -> (number ?: 1) * 60
+            reps.contains("seg", ignoreCase = true) -> number ?: 45
+            else -> 45
+        }
+    }
+
+    private fun illustrationFor(name: String): String = when {
+        name.contains("squat", ignoreCase = true) || name.contains("sentadilla", ignoreCase = true) -> "ethos_exercise_sentadilla_silla"
+        name.contains("row", ignoreCase = true) || name.contains("remo", ignoreCase = true) -> "ethos_exercise_remo_inclinado_mancuernas"
+        name.contains("curl", ignoreCase = true) -> "ethos_exercise_curl_biceps_mancuernas"
+        name.contains("plank", ignoreCase = true) || name.contains("plancha", ignoreCase = true) -> "ethos_exercise_plancha_antebrazos"
+        name.contains("bridge", ignoreCase = true) || name.contains("puente", ignoreCase = true) -> "ethos_exercise_puente_gluteos"
+        name.contains("deadlift", ignoreCase = true) || name.contains("peso muerto", ignoreCase = true) -> "ethos_exercise_peso_muerto_rumano_mancuernas"
+        else -> "ethos_dumbbell_single"
+    }
 }
 
 object EthosValidators {
@@ -139,7 +245,7 @@ object EthosValidators {
         return when {
             routine.name.isBlank() -> "Escribe un nombre para la rutina."
             routine.trainingDays.isEmpty() -> "Elige al menos un día de entrenamiento."
-            routine.exercises.isEmpty() -> "Añade al menos un ejercicio."
+            routine.exercises.none { it.section == RoutineExerciseSection.MAIN } -> "Añade al menos un ejercicio principal."
             routine.startDate.isNotBlank() && start == null -> "Usa inicio con formato AAAA-MM-DD."
             routine.endDate.isNotBlank() && end == null -> "Usa fin con formato AAAA-MM-DD."
             start != null && end != null && end.isBefore(start) -> "La fecha de fin no puede ser anterior al inicio."

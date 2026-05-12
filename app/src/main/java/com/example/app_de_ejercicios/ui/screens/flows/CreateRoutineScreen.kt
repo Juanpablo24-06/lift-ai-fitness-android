@@ -50,6 +50,7 @@ import com.example.app_de_ejercicios.data.BaseExercises
 import com.example.app_de_ejercicios.data.EthosStateCodec
 import com.example.app_de_ejercicios.data.EthosValidators
 import com.example.app_de_ejercicios.data.RoutineExercise
+import com.example.app_de_ejercicios.data.RoutineExerciseSection
 import com.example.app_de_ejercicios.data.SavedExercise
 import com.example.app_de_ejercicios.data.SavedRoutine
 import com.example.app_de_ejercicios.data.TrackingMode
@@ -108,9 +109,24 @@ private fun FlowScaffold(title: String, subtitle: String, step: Int, onBack: () 
 
 @Composable
 fun CreateRoutineStep1Screen(onBack: () -> Unit, onNext: () -> Unit) {
+    var name by remember { mutableStateOf(RoutineDraft.name) }
     var objective by remember { mutableStateOf(RoutineDraft.objective) }
+    var level by remember { mutableStateOf(RoutineDraft.level) }
+    var duration by remember { mutableStateOf(RoutineDraft.duration) }
 
     FlowScaffold("¿Qué quieres\nmejorar?", "Elige tu enfoque principal.", 1, onBack) {
+        item {
+            Surface(modifier = Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.extraLarge, color = MaterialTheme.colorScheme.surfaceContainerLow, shadowElevation = 0.dp) {
+                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Text("Datos de la rutina", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold)
+                    SmallTextField("Nombre", name, Modifier.fillMaxWidth()) { name = it.take(34) }
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        SmallTextField("Nivel", level, Modifier.weight(1f)) { level = it.take(20) }
+                        SmallNumberField("Minutos", duration, Modifier.weight(1f)) { duration = it }
+                    }
+                }
+            }
+        }
         item {
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
                 GoalCard("Salud", "Más energía y bienestar", Icons.Rounded.Spa, ethosTintedSurface(EthosAccentGreen, darkAlpha = 0.08f), objective == "Salud", Modifier.weight(1f)) { objective = "Salud" }
@@ -139,9 +155,10 @@ fun CreateRoutineStep1Screen(onBack: () -> Unit, onNext: () -> Unit) {
         }
         item {
             EthosPrimaryButton("Continuar", {
-                RoutineDraft.name = RoutineDraft.name.ifBlank { "Mi primera rutina" }
+                RoutineDraft.name = name.ifBlank { "Mi rutina" }
                 RoutineDraft.objective = objective
-                RoutineDraft.level = "Principiante"
+                RoutineDraft.level = level.ifBlank { "Principiante" }
+                RoutineDraft.duration = duration.ifBlank { "45" }
                 onNext()
             }, icon = Icons.AutoMirrored.Rounded.ArrowForward)
         }
@@ -254,17 +271,25 @@ fun CreateRoutineStep2Screen(onBack: () -> Unit, onNext: () -> Unit) {
 fun CreateRoutineStep3Screen(exercises: List<SavedExercise>, onBack: () -> Unit, onCreateExercise: () -> Unit, onSave: (SavedRoutine) -> Unit) {
     var query by remember { mutableStateOf("") }
     var filter by remember { mutableStateOf("Todos") }
+    var targetSection by remember { mutableStateOf(RoutineExerciseSection.MAIN) }
     var error by remember { mutableStateOf("") }
-    val added = remember { mutableStateListOf<RoutineExercise>() }
+    val warmupAdded = remember { mutableStateListOf<RoutineExercise>() }
+    val mainAdded = remember { mutableStateListOf<RoutineExercise>() }
     val allExercises = remember(exercises) { (BaseExercises.all + exercises).distinctBy { it.id } }
-    val filters = listOf("Todos", "Piernas", "Pecho", "Espalda", "Core")
+    val filters = listOf("Todos", "Piernas", "Pecho", "Espalda", "Core", "Movilidad")
     val available = allExercises.filter {
-        (query.isBlank() || it.name.contains(query, ignoreCase = true) || it.mainMuscle.contains(query, ignoreCase = true)) &&
+        (query.isBlank() || it.name.contains(query, ignoreCase = true) || it.mainMuscle.contains(query, ignoreCase = true) || it.description.contains(query, ignoreCase = true)) &&
             (filter == "Todos" || it.mainMuscle.contains(filter, ignoreCase = true) || it.type == filter)
-    }.take(10)
+    }.take(12)
 
     FlowScaffold("Elegir ejercicios", "Añade movimientos a tu rutina.", 3, onBack) {
         item { EthosSearchBar(query, { query = it }, "Buscar ejercicio o músculo") }
+        item {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                DecisionChip("Calentamiento", targetSection == RoutineExerciseSection.WARMUP, Modifier.weight(1f)) { targetSection = RoutineExerciseSection.WARMUP }
+                DecisionChip("Principal", targetSection == RoutineExerciseSection.MAIN, Modifier.weight(1f)) { targetSection = RoutineExerciseSection.MAIN }
+            }
+        }
         item {
             Row(horizontalArrangement = Arrangement.spacedBy(7.dp), modifier = Modifier.fillMaxWidth()) {
                 filters.forEach { option -> DecisionChip(option, filter == option, Modifier.weight(1f)) { filter = option } }
@@ -274,7 +299,7 @@ fun CreateRoutineStep3Screen(exercises: List<SavedExercise>, onBack: () -> Unit,
             Surface(modifier = Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.extraLarge, color = MaterialTheme.colorScheme.surface, shadowElevation = 1.dp) {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     Text("Tu rutina", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold)
-                    if (added.isEmpty()) {
+                    if (warmupAdded.isEmpty() && mainAdded.isEmpty()) {
                         Surface(modifier = Modifier.fillMaxWidth().height(150.dp), shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surfaceContainerLow) {
                             Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
                                 Surface(shape = CircleShape, color = MaterialTheme.colorScheme.primary) {
@@ -286,9 +311,21 @@ fun CreateRoutineStep3Screen(exercises: List<SavedExercise>, onBack: () -> Unit,
                             }
                         }
                     } else {
-                        added.forEachIndexed { index, item ->
-                            val exercise = allExercises.firstOrNull { it.id == item.exerciseId }
-                            RoutineExerciseEditor(exercise, item, { added[index] = it }, { added.removeAt(index) })
+                        if (warmupAdded.isNotEmpty()) {
+                            Text("Calentamiento", style = MaterialTheme.typography.labelSmall, color = EthosAccentOrange, fontWeight = FontWeight.Bold)
+                            warmupAdded.forEachIndexed { index, item ->
+                                val exercise = allExercises.firstOrNull { it.id == item.exerciseId }
+                                RoutineExerciseEditor(exercise, item, { warmupAdded[index] = it.copy(section = RoutineExerciseSection.WARMUP) }, { warmupAdded.removeAt(index) })
+                            }
+                        }
+                        Text("Principal", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
+                        if (mainAdded.isEmpty()) {
+                            Text("Añade al menos un ejercicio principal.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        } else {
+                            mainAdded.forEachIndexed { index, item ->
+                                val exercise = allExercises.firstOrNull { it.id == item.exerciseId }
+                                RoutineExerciseEditor(exercise, item, { mainAdded[index] = it.copy(section = RoutineExerciseSection.MAIN) }, { mainAdded.removeAt(index) })
+                            }
                         }
                     }
                 }
@@ -299,9 +336,13 @@ fun CreateRoutineStep3Screen(exercises: List<SavedExercise>, onBack: () -> Unit,
             Spacer(Modifier.height(8.dp))
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 available.forEach { exercise ->
-                    ExerciseAddRow(exercise = exercise, selected = added.any { it.exerciseId == exercise.id }) {
-                        if (added.none { it.exerciseId == exercise.id }) {
-                            added.add(RoutineExercise(exercise.id, exercise.restSeconds, exercise.defaultSets, exercise.defaultReps, exercise.durationSeconds))
+                    val selected = (warmupAdded + mainAdded).any { it.exerciseId == exercise.id && it.section == targetSection }
+                    ExerciseAddRow(exercise = exercise, selected = selected, targetSection = targetSection) {
+                        val item = RoutineExercise(exercise.id, exercise.restSeconds, exercise.defaultSets, exercise.defaultReps, exercise.durationSeconds, targetSection)
+                        if (targetSection == RoutineExerciseSection.WARMUP) {
+                            if (warmupAdded.none { it.exerciseId == exercise.id }) warmupAdded.add(item)
+                        } else {
+                            if (mainAdded.none { it.exerciseId == exercise.id }) mainAdded.add(item)
                             error = ""
                         }
                     }
@@ -333,8 +374,8 @@ fun CreateRoutineStep3Screen(exercises: List<SavedExercise>, onBack: () -> Unit,
                     durationMinutes = RoutineDraft.duration.toIntOrNull() ?: 45,
                     trainingDays = RoutineDraft.trainingDays,
                     suggestedTime = RoutineDraft.suggestedTime,
-                    exercises = added.toList(),
-                    restSeconds = added.firstOrNull()?.restSeconds ?: 60,
+                    exercises = (warmupAdded + mainAdded).toList(),
+                    restSeconds = mainAdded.firstOrNull()?.restSeconds ?: warmupAdded.firstOrNull()?.restSeconds ?: 60,
                     startDate = startDate,
                     endDate = endDate,
                 )
@@ -464,7 +505,7 @@ private fun DecisionChip(label: String, selected: Boolean, modifier: Modifier, o
 }
 
 @Composable
-private fun ExerciseAddRow(exercise: SavedExercise, selected: Boolean, onClick: () -> Unit) {
+private fun ExerciseAddRow(exercise: SavedExercise, selected: Boolean, targetSection: RoutineExerciseSection, onClick: () -> Unit) {
     Surface(modifier = Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surface, shadowElevation = 1.dp) {
         Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
             Surface(modifier = Modifier.size(64.dp), shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surfaceContainerLow) {
@@ -479,7 +520,7 @@ private fun ExerciseAddRow(exercise: SavedExercise, selected: Boolean, onClick: 
             }
             Surface(modifier = Modifier.size(38.dp).noRippleClickable(onClick = onClick), shape = CircleShape, color = if (selected) ethosTintedSurface(EthosAccentGreen, darkAlpha = 0.12f) else MaterialTheme.colorScheme.primary) {
                 Box(contentAlignment = Alignment.Center) {
-                    Icon(if (selected) Icons.Rounded.Check else Icons.Rounded.Add, contentDescription = null, tint = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onPrimary)
+                    Icon(if (selected) Icons.Rounded.Check else Icons.Rounded.Add, contentDescription = if (targetSection == RoutineExerciseSection.WARMUP) "Añadir al calentamiento" else "Añadir a principal", tint = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onPrimary)
                 }
             }
         }

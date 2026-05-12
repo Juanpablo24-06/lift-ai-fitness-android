@@ -40,7 +40,8 @@ object ExerciseDatabase {
         Exercise("e24", "Face Pull con Banda", listOf(MuscleGroup.ESPALDA, MuscleGroup.HOMBROS), Equipment.BANDA_ELASTICA, ExerciseType.FUERZA, Difficulty.PRINCIPIANTE, listOf(Restriction.APTO_CASA, Restriction.SIN_SALTO, Restriction.RODILLA_SENSIBLE, Restriction.HOMBRO_SENSIBLE), "Tirón facial con banda elástica.", listOf("Banda a la altura de la cara", "Tira hacia atrás separando los codos", "Aprieta escápulas"), 3, "15"),
     )
 
-    val all: List<Exercise> = coreExercises
+    val all: List<Exercise> = (coreExercises + exerciseLibraryData)
+        .distinctBy { it.id }
 
     fun getById(id: String): Exercise? = all.find { it.id == id }
 

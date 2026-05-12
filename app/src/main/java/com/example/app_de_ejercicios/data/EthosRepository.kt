@@ -33,6 +33,21 @@ class EthosRepository(context: Context) {
         }
         current.copy(routines = routines, activeRoutineId = id)
     }
+    fun startRoutineNow(id: String) = update { current ->
+        val today = LocalDate.now()
+        val routines = current.routines.map { routine ->
+            if (routine.id == id) {
+                routine.copy(
+                    isEnabled = true,
+                    startDate = routine.startDate.takeUnless { routine.toIsoStart()?.isAfter(today) == true }.orEmpty(),
+                    endDate = routine.endDate.takeUnless { routine.toIsoEnd()?.isBefore(today) == true }.orEmpty(),
+                )
+            } else {
+                routine
+            }
+        }
+        current.copy(routines = routines, activeRoutineId = id)
+    }
     fun setRoutineEnabled(id: String, enabled: Boolean) = update { current ->
         val routines = current.routines.map { routine ->
             if (routine.id == id) routine.copy(isEnabled = enabled) else routine
@@ -61,3 +76,6 @@ private fun nextActiveRoutineId(routines: List<SavedRoutine>, preferredId: Strin
         ?.takeIf { id -> routines.any { it.id == id && it.isActiveOn(today) } }
         ?: routines.firstOrNull { it.isActiveOn(today) }?.id
 }
+
+private fun SavedRoutine.toIsoStart(): LocalDate? = startDate.toIsoDateOrNull()
+private fun SavedRoutine.toIsoEnd(): LocalDate? = endDate.toIsoDateOrNull()

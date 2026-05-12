@@ -26,6 +26,7 @@ import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.CalendarMonth
 import androidx.compose.material.icons.rounded.EventAvailable
 import androidx.compose.material.icons.rounded.FitnessCenter
+import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Schedule
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -69,6 +70,7 @@ fun RoutinesScreen(
     onCreateRoutine: () -> Unit,
     onOpenRoutine: (String) -> Unit,
     onToggleRoutine: (String, Boolean) -> Unit,
+    onStartRoutine: (String) -> Unit,
 ) {
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
@@ -81,6 +83,7 @@ fun RoutinesScreen(
             onCreateRoutine = onCreateRoutine,
             onOpenRoutine = onOpenRoutine,
             onToggleRoutine = onToggleRoutine,
+            onStartRoutine = onStartRoutine,
         )
     }
 }
@@ -90,6 +93,7 @@ fun LazyListScope.routinesSectionItems(
     onCreateRoutine: () -> Unit,
     onOpenRoutine: (String) -> Unit,
     onToggleRoutine: (String, Boolean) -> Unit,
+    onStartRoutine: (String) -> Unit,
     showSectionTitle: Boolean = false,
 ) {
     val today = LocalDate.now()
@@ -101,10 +105,7 @@ fun LazyListScope.routinesSectionItems(
     if (showSectionTitle) item { RoutinesSectionHeader() }
 
     if (state.routines.isEmpty()) {
-        item { WeeklyOrbit(onCreateRoutine = onCreateRoutine) }
-        item { WeekConfigSummary() }
-        item { SimpleStartCard(onCreateRoutine) }
-        item { TemplateRow(onCreateRoutine) }
+        item { RoutinesEmptyState(onCreateRoutine = onCreateRoutine) }
     } else {
         item {
             RoutineReadySummary(
@@ -117,7 +118,29 @@ fun LazyListScope.routinesSectionItems(
                 routine = routine,
                 onOpenRoutine = onOpenRoutine,
                 onToggleRoutine = onToggleRoutine,
+                onStartRoutine = onStartRoutine,
+                isToday = routine.isActiveOn(today) && today.dayOfWeek.value in routine.trainingDays,
             )
+        }
+    }
+}
+
+@Composable
+private fun RoutinesEmptyState(onCreateRoutine: () -> Unit) {
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = MaterialTheme.shapes.extraLarge,
+        color = MaterialTheme.colorScheme.surfaceContainerLow,
+        shadowElevation = 0.dp,
+    ) {
+        Row(Modifier.padding(20.dp), verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("Sin rutinas guardadas", style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold)
+                Text("Crea un plan simple, añade calentamiento si lo necesitas y deja los ejercicios listos para empezar desde Entrenar.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Spacer(Modifier.height(4.dp))
+                EthosPrimaryButton("Crear rutina", onCreateRoutine, icon = Icons.Rounded.Add)
+            }
+            EthosIllustration(R.drawable.ethos_routine_notebook, size = 92.dp)
         }
     }
 }
@@ -335,6 +358,8 @@ private fun RoutinePlanningCard(
     routine: SavedRoutine,
     onOpenRoutine: (String) -> Unit,
     onToggleRoutine: (String, Boolean) -> Unit,
+    onStartRoutine: (String) -> Unit,
+    isToday: Boolean,
     modifier: Modifier = Modifier,
 ) {
     val enabled = routine.isEnabled
@@ -349,7 +374,7 @@ private fun RoutinePlanningCard(
         color = if (enabled) ethosBlueSurface() else ethosSoftSurface(),
         shadowElevation = 0.dp,
     ) {
-        Box(Modifier.height(194.dp)) {
+        Box(Modifier.height(244.dp)) {
             RoutineWatermark(
                 modifier = Modifier
                     .align(Alignment.CenterEnd)
@@ -382,6 +407,15 @@ private fun RoutinePlanningCard(
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                         )
+                        if (isToday) {
+                            Spacer(Modifier.height(6.dp))
+                            Text(
+                                "Toca hoy",
+                                style = MaterialTheme.typography.labelMedium,
+                                color = EthosAccentOrange,
+                                fontWeight = FontWeight.Bold,
+                            )
+                        }
                         Spacer(Modifier.height(8.dp))
                         Text(
                             routineDescriptor(routine),
@@ -413,6 +447,18 @@ private fun RoutinePlanningCard(
                         InlineMetric(Icons.Rounded.Schedule, "${routine.durationMinutes} min", EthosAccentBlue, enabled)
                     }
                     WeekDots(trainingDays = routine.trainingDays, accent = accent, enabled = enabled)
+                    Surface(
+                        modifier = Modifier.fillMaxWidth().height(44.dp).noRippleClickable(onClick = { onStartRoutine(routine.id) }),
+                        shape = CircleShape,
+                        color = if (enabled) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.surfaceContainerHighest,
+                        shadowElevation = 0.dp,
+                    ) {
+                        Row(horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
+                            Icon(Icons.Rounded.PlayArrow, contentDescription = null, tint = if (enabled) MaterialTheme.colorScheme.background else MaterialTheme.colorScheme.onSurface, modifier = Modifier.size(20.dp))
+                            Spacer(Modifier.width(6.dp))
+                            Text("Comenzar", style = MaterialTheme.typography.titleSmall, color = if (enabled) MaterialTheme.colorScheme.background else MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold)
+                        }
+                    }
                 }
             }
         }

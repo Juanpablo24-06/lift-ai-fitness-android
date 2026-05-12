@@ -24,6 +24,10 @@ fun MainTabsPager(
     onVisiblePageChanged: (String) -> Unit,
     onCreateRoutine: () -> Unit,
     onStartWorkout: () -> Unit,
+    onStartRoutine: (String) -> Unit,
+    onOpenExerciseLibrary: () -> Unit,
+    onOpenProgress: () -> Unit,
+    onOpenWeek: () -> Unit,
     onOpenRoutine: (String) -> Unit,
     onToggleRoutine: (String, Boolean) -> Unit,
     onSaveProfile: (EthosProfile) -> Unit,
@@ -66,12 +70,16 @@ fun MainTabsPager(
                 state = state,
                 onCreateRoutine = onCreateRoutine,
                 onStartWorkout = onStartWorkout,
+                onOpenProgress = onOpenProgress,
+                onOpenWeek = onOpenWeek,
             )
 
             AppTab.ENTRENAR -> TrainScreen(
                 state = state,
                 onCreateRoutine = onCreateRoutine,
                 onStartWorkout = onStartWorkout,
+                onStartRoutine = onStartRoutine,
+                onOpenExerciseLibrary = onOpenExerciseLibrary,
                 onOpenRoutine = onOpenRoutine,
                 onToggleRoutine = onToggleRoutine,
             )

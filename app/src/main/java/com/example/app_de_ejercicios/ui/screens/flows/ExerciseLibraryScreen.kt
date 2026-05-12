@@ -38,6 +38,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.app_de_ejercicios.R
+import com.example.app_de_ejercicios.data.BaseExercises
 import com.example.app_de_ejercicios.data.EthosAppState
 import com.example.app_de_ejercicios.data.SavedExercise
 import com.example.app_de_ejercicios.ui.components.EthosCard
@@ -105,18 +106,22 @@ fun ExerciseLibraryScreen(
 ) {
     var query by remember { mutableStateOf("") }
     var filter by remember { mutableStateOf("Todos") }
-    val filters = listOf("Todos", "Fuerza", "Movilidad", "Core", "Sin equipo")
-    val visibleSpotlights = spotlightExercises.filter { exercise ->
+    val filters = listOf("Todos", "Fuerza", "Movilidad", "Core", "Piernas", "Espalda", "Sin equipo")
+    val visibleBaseExercises = BaseExercises.all.filter { exercise ->
         val matchesQuery = query.isBlank() ||
-            exercise.title.contains(query, ignoreCase = true) ||
-            exercise.subtitle.contains(query, ignoreCase = true)
+            exercise.name.contains(query, ignoreCase = true) ||
+            exercise.type.contains(query, ignoreCase = true) ||
+            exercise.mainMuscle.contains(query, ignoreCase = true) ||
+            exercise.secondaryMuscles.contains(query, ignoreCase = true) ||
+            exercise.equipment.contains(query, ignoreCase = true) ||
+            exercise.description.contains(query, ignoreCase = true)
         val matchesFilter = when (filter) {
             "Todos" -> true
             "Sin equipo" -> exercise.equipment == "Sin equipo"
-            else -> exercise.type == filter
+            else -> exercise.type == filter || exercise.mainMuscle == filter
         }
         matchesQuery && matchesFilter
-    }
+    }.take(80)
     val visibleCustomExercises = state.customExercises.filter { exercise ->
         val matchesQuery = query.isBlank() ||
             exercise.name.contains(query, ignoreCase = true) ||
@@ -209,10 +214,10 @@ fun ExerciseLibraryScreen(
         }
 
         item {
-            SectionLabel("Ejercicios destacados")
+            SectionLabel("Catálogo base · ${BaseExercises.all.size} ejercicios")
         }
 
-        if (visibleSpotlights.isEmpty()) {
+        if (visibleBaseExercises.isEmpty()) {
             item {
                 EthosCard(color = MaterialTheme.colorScheme.surfaceContainerLow) {
                     Text(
@@ -223,14 +228,9 @@ fun ExerciseLibraryScreen(
                 }
             }
         } else {
-            items(visibleSpotlights.size) { index ->
-                val exercise = visibleSpotlights[index]
-                SpotlightExerciseRow(
-                    title = exercise.title,
-                    subtitle = exercise.subtitle,
-                    illustration = exercise.illustration,
-                    onAction = onCreateExercise,
-                )
+            items(visibleBaseExercises.size) { index ->
+                val exercise = visibleBaseExercises[index]
+                BaseExerciseRow(exercise = exercise)
             }
         }
 
@@ -323,12 +323,7 @@ private fun CustomLibraryCard(
 }
 
 @Composable
-private fun SpotlightExerciseRow(
-    title: String,
-    subtitle: String,
-    illustration: String,
-    onAction: () -> Unit,
-) {
+private fun BaseExerciseRow(exercise: SavedExercise) {
     EthosCard(color = MaterialTheme.colorScheme.surface) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Surface(
@@ -336,7 +331,7 @@ private fun SpotlightExerciseRow(
                 color = MaterialTheme.colorScheme.surfaceContainerLow,
             ) {
                 EthosIllustration(
-                    resId = ethosIllustrationRes(illustration),
+                    resId = ethosIllustrationRes(exercise.illustration),
                     size = 72.dp,
                     modifier = Modifier.padding(6.dp),
                 )
@@ -347,21 +342,28 @@ private fun SpotlightExerciseRow(
                     .padding(horizontal = 14.dp),
             ) {
                 Text(
-                    text = title,
+                    text = exercise.name,
                     style = MaterialTheme.typography.titleMedium,
                     color = MaterialTheme.colorScheme.onSurface,
                     fontWeight = FontWeight.SemiBold,
                 )
                 Spacer(Modifier.height(4.dp))
                 Text(
-                    text = subtitle,
+                    text = "${exercise.type} · ${exercise.mainMuscle} · ${exercise.equipment}",
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
+                Spacer(Modifier.height(4.dp))
+                Text(
+                    text = exercise.description,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
             }
-            AddCircleButton(onClick = onAction)
         }
     }
 }

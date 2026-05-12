@@ -40,6 +40,7 @@ import com.example.app_de_ejercicios.ui.screens.flows.ExerciseLibraryScreen
 import com.example.app_de_ejercicios.ui.screens.progress.ProgressScreen
 import com.example.app_de_ejercicios.ui.screens.routines.RoutinesScreen
 import com.example.app_de_ejercicios.ui.screens.routines.RoutineDetailScreen
+import com.example.app_de_ejercicios.ui.screens.today.WeekDetailScreen
 import com.example.app_de_ejercicios.ui.screens.train.ActiveSessionScreen
 import com.example.app_de_ejercicios.ui.theme.EthosTheme
 
@@ -112,6 +113,13 @@ fun EthosApp(repo: EthosRepository) {
             onVisiblePageChanged = { route -> visibleTabRoute = route },
             onCreateRoutine = { navController.navigate(AppRoute.CREAR_RUTINA_1) },
             onStartWorkout = { navController.navigate(AppRoute.ACTIVE_SESSION) },
+            onStartRoutine = { routineId ->
+                repo.startRoutineNow(routineId)
+                navController.navigate(AppRoute.ACTIVE_SESSION)
+            },
+            onOpenExerciseLibrary = { navController.navigate(AppRoute.BIBLIOTECA_EJERCICIOS) },
+            onOpenProgress = { navController.navigate(AppRoute.PROGRESO) },
+            onOpenWeek = { navController.navigate(AppRoute.WEEK_DETAIL) },
             onOpenRoutine = { routineId ->
                 navController.navigate(AppRoute.routineDetail(routineId))
             },
@@ -148,6 +156,10 @@ fun EthosApp(repo: EthosRepository) {
                         navController.navigate(AppRoute.routineDetail(it))
                     },
                     onToggleRoutine = repo::setRoutineEnabled,
+                    onStartRoutine = { routineId ->
+                        repo.startRoutineNow(routineId)
+                        navController.navigate(AppRoute.ACTIVE_SESSION)
+                    },
                 )
             }
             composable(AppTab.ENTRENAR.route) {
@@ -156,8 +168,15 @@ fun EthosApp(repo: EthosRepository) {
             composable(AppRoute.PROGRESO) {
                 ProgressScreen(
                     state = appState,
+                    onBack = { navController.popBackStack() },
                     onAddMeasure = { navController.navigate(AppRoute.ADD_MEASURE) },
                     onDeleteMeasure = repo::deleteMeasure,
+                )
+            }
+            composable(AppRoute.WEEK_DETAIL) {
+                WeekDetailScreen(
+                    state = appState,
+                    onBack = { navController.popBackStack() },
                 )
             }
             composable(AppTab.PERFIL.route) {
@@ -224,7 +243,7 @@ fun EthosApp(repo: EthosRepository) {
                     onSave = repo::saveRoutine,
                     onDelete = repo::deleteRoutine,
                     onStart = {
-                        routineId?.let(repo::setActiveRoutine)
+                        routineId?.let(repo::startRoutineNow)
                         navController.navigate(AppRoute.ACTIVE_SESSION)
                     },
                 )

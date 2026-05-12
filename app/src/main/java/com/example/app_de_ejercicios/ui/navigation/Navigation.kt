@@ -60,6 +60,7 @@ object AppRoute {
     const val ONBOARDING = "onboarding"
     const val RUTINAS = "routines"
     const val PROGRESO = "progress"
+    const val WEEK_DETAIL = "week_detail"
     const val CREAR_RUTINA_1 = "create_routine_step_1"
     const val CREAR_RUTINA_2 = "create_routine_step_2"
     const val CREAR_RUTINA_3 = "create_routine_step_3"

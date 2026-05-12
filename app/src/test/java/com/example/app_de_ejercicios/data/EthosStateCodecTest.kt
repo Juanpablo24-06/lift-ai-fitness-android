@@ -233,16 +233,16 @@ class EthosStateCodecTest {
 
         assertEquals("Escribe un nombre para la rutina.", EthosValidators.validateRoutine(valid.copy(name = "")))
         assertEquals("Elige al menos un día de entrenamiento.", EthosValidators.validateRoutine(valid.copy(trainingDays = emptySet())))
-        assertEquals("Añade al menos un ejercicio.", EthosValidators.validateRoutine(valid.copy(exercises = emptyList())))
+        assertEquals("Añade al menos un ejercicio principal.", EthosValidators.validateRoutine(valid.copy(exercises = emptyList())))
         assertEquals(null, EthosValidators.validateRoutine(valid))
     }
 
     @Test
-    fun baseExerciseCatalogUsesTwentyDedicatedIllustrationsAndDescriptions() {
-        assertEquals(20, BaseExercises.all.size)
-        assertEquals(20, BaseExercises.all.map { it.id }.toSet().size)
+    fun baseExerciseCatalogUsesLargeOfflineLibraryAndDescriptions() {
+        assertTrue(BaseExercises.all.size >= 100)
+        assertEquals(BaseExercises.all.size, BaseExercises.all.map { it.id }.toSet().size)
         assertTrue(BaseExercises.all.all { it.description.length > 40 })
-        assertTrue(BaseExercises.all.all { it.illustration.startsWith("ethos_exercise_") })
-        assertEquals(20, BaseExercises.all.map { it.illustration }.toSet().size)
+        assertTrue(BaseExercises.all.any { it.equipment == "Sin equipo" })
+        assertTrue(BaseExercises.all.any { it.type == "Movilidad" || it.type == "Estiramiento" })
     }
 }

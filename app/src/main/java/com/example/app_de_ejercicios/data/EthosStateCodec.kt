@@ -15,7 +15,7 @@ object EthosStateCodec {
             line("profile", name, avatar.name, objective, equipment.joinToString(","), units.name, theme.name, notificationsEnabled.toString(), reminderTime, reminderDays.joinToString(","), dynamicColorEnabled.toString())
         }
         state.routines.forEach {
-            line("routine", it.id, it.name, it.objective, it.level, it.daysPerWeek.toString(), it.durationMinutes.toString(), it.trainingDays.joinToString(","), it.suggestedTime, it.exercises.joinToString(";") { item -> listOf(item.exerciseId, item.restSeconds, item.sets, item.reps, item.durationSeconds).joinToString(",") }, it.restSeconds.toString(), it.isEnabled.toString(), it.startDate, it.endDate)
+            line("routine", it.id, it.name, it.objective, it.level, it.daysPerWeek.toString(), it.durationMinutes.toString(), it.trainingDays.joinToString(","), it.suggestedTime, it.exercises.joinToString(";") { item -> listOf(item.exerciseId, item.restSeconds, item.sets, item.reps, item.durationSeconds, item.section.name).joinToString(",") }, it.restSeconds.toString(), it.isEnabled.toString(), it.startDate, it.endDate)
         }
         state.customExercises.forEach {
             line("exercise", it.id, it.name, it.type, it.mainMuscle, it.secondaryMuscles, it.equipment, it.registerMethod, it.restSeconds.toString(), it.illustration, it.isCustom.toString(), it.defaultSets.toString(), it.defaultReps, it.durationSeconds.toString(), it.trackingMode.name, it.description)
@@ -24,7 +24,7 @@ object EthosStateCodec {
             line("measure", it.id, it.date, it.weight, it.waist, it.chest, it.arm, it.leg, it.hip, it.note)
         }
         state.sessions.forEach {
-            line("session", it.id, it.routineId, it.date, it.minutes.toString(), it.completedExercises.toString())
+            line("session", it.id, it.routineId, it.date, it.minutes.toString(), it.completedExercises.toString(), it.completedSets.toString(), it.completedReps.toString(), encodeExerciseLogs(it.exerciseLogs))
         }
     }
 
@@ -106,6 +106,9 @@ object EthosStateCodec {
                     date = parts.getOrElse(3) { "" },
                     minutes = parts.getOrElse(4) { "0" }.toIntOrNull() ?: 0,
                     completedExercises = parts.getOrElse(5) { "0" }.toIntOrNull() ?: 0,
+                    completedSets = parts.getOrElse(6) { "0" }.toIntOrNull() ?: 0,
+                    completedReps = parts.getOrElse(7) { "0" }.toIntOrNull() ?: 0,
+                    exerciseLogs = decodeExerciseLogs(parts.getOrElse(8) { "" }),
                 )
             }
         }
@@ -191,6 +194,35 @@ object EthosStateCodec {
                     sets = it.getOrElse(2) { "3" }.toIntOrNull() ?: 3,
                     reps = it.getOrElse(3) { "12" },
                     durationSeconds = it.getOrElse(4) { "45" }.toIntOrNull() ?: 45,
+                    section = enumValue(it.getOrNull(5), RoutineExerciseSection.MAIN),
+                )
+            }
+    }
+
+    private fun encodeExerciseLogs(logs: List<WorkoutExerciseLog>): String = logs.joinToString(";") { log ->
+        listOf(
+            log.exerciseId,
+            log.section.name,
+            log.setsCompleted.toString(),
+            log.repsCompleted.toString(),
+            log.durationSeconds.toString(),
+            log.weightText,
+        ).joinToString(",")
+    }
+
+    private fun decodeExerciseLogs(value: String): List<WorkoutExerciseLog> {
+        if (value.isBlank()) return emptyList()
+        return value.split(';')
+            .map { raw -> raw.split(',') }
+            .filter { it.firstOrNull()?.isNotBlank() == true }
+            .map {
+                WorkoutExerciseLog(
+                    exerciseId = it.getOrElse(0) { "" },
+                    section = enumValue(it.getOrNull(1), RoutineExerciseSection.MAIN),
+                    setsCompleted = it.getOrElse(2) { "0" }.toIntOrNull() ?: 0,
+                    repsCompleted = it.getOrElse(3) { "0" }.toIntOrNull() ?: 0,
+                    durationSeconds = it.getOrElse(4) { "0" }.toIntOrNull() ?: 0,
+                    weightText = it.getOrElse(5) { "" },
                 )
             }
     }

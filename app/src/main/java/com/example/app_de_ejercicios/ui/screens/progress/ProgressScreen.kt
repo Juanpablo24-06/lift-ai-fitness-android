@@ -20,10 +20,12 @@ import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.CalendarMonth
 import androidx.compose.material.icons.rounded.FitnessCenter
 import androidx.compose.material.icons.rounded.LocalFireDepartment
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.ShowChart
 import androidx.compose.material.icons.rounded.Timer
 import androidx.compose.material.icons.automirrored.rounded.TrendingUp
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -41,6 +43,7 @@ import com.example.app_de_ejercicios.R
 import com.example.app_de_ejercicios.data.BodyMeasure
 import com.example.app_de_ejercicios.data.EthosAppState
 import com.example.app_de_ejercicios.data.WorkoutSession
+import com.example.app_de_ejercicios.data.progressSummary
 import com.example.app_de_ejercicios.ui.components.EthosIllustration
 import com.example.app_de_ejercicios.ui.components.EthosPrimaryButton
 import com.example.app_de_ejercicios.ui.components.EthosSettingsRow
@@ -54,11 +57,11 @@ import com.example.app_de_ejercicios.ui.theme.ethosTintedSurface
 @Composable
 fun ProgressScreen(
     state: EthosAppState,
+    onBack: () -> Unit,
     onAddMeasure: () -> Unit,
     onDeleteMeasure: (String) -> Unit,
 ) {
-    val totalMinutes = state.sessions.sumOf { it.minutes }
-    val streak = state.sessions.size.coerceAtMost(14)
+    val summary = progressSummary(state)
     val hasData = state.hasRealProgress
 
     LazyColumn(
@@ -66,12 +69,17 @@ fun ProgressScreen(
         contentPadding = PaddingValues(start = 20.dp, top = 18.dp, end = 20.dp, bottom = BottomNavClearance),
         verticalArrangement = Arrangement.spacedBy(18.dp),
     ) {
-        item { ProgressHeader(hasData = hasData) }
+        item { ProgressHeader(hasData = hasData, onBack = onBack) }
         item {
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
-                MetricTile("Sesiones", state.sessions.size.toString(), Icons.Rounded.CalendarMonth, ethosTintedSurface(EthosAccentGreen, darkAlpha = 0.1f), Modifier.weight(1f))
-                MetricTile("Minutos", totalMinutes.toString(), Icons.Rounded.Timer, ethosBlueSurface(), Modifier.weight(1f))
-                MetricTile("Racha", streak.toString(), Icons.Rounded.LocalFireDepartment, ethosTintedSurface(EthosAccentOrange, darkAlpha = 0.12f), Modifier.weight(1f))
+                MetricTile("Sesiones", summary.totalSessions.toString(), Icons.Rounded.CalendarMonth, ethosBlueSurface(), Modifier.weight(1f))
+                MetricTile("Semana", summary.sessionsThisWeek.toString(), Icons.AutoMirrored.Rounded.ShowChart, MaterialTheme.colorScheme.surfaceContainerLow, Modifier.weight(1f))
+            }
+        }
+        item {
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
+                MetricTile("Minutos", summary.totalMinutes.toString(), Icons.Rounded.Timer, ethosTintedSurface(EthosAccentOrange, darkAlpha = 0.1f), Modifier.weight(1f))
+                MetricTile("Racha", summary.currentStreak.toString(), Icons.Rounded.LocalFireDepartment, ethosTintedSurface(EthosAccentOrange, darkAlpha = 0.1f), Modifier.weight(1f))
             }
         }
         item { ProgressNotebook(sessions = state.sessions) }
@@ -89,7 +97,7 @@ fun ProgressScreen(
                 }
             }
         }
-        item { TrackingList() }
+        item { DataTruthCard(state = state) }
         item {
             EthosPrimaryButton(
                 text = if (state.measures.isEmpty()) "Añadir primera medida" else "Añadir medida",
@@ -101,19 +109,24 @@ fun ProgressScreen(
 }
 
 @Composable
-private fun ProgressHeader(hasData: Boolean) {
-    Column {
-        Text(
-            if (hasData) "Tu progreso\nya empezó" else "Tu progreso\nse construye aquí",
-            style = MaterialTheme.typography.displayMedium,
-            color = MaterialTheme.colorScheme.onSurface,
-            fontWeight = FontWeight.Bold,
-        )
-        Text(
-            if (hasData) "Tus sesiones guardadas empiezan a dibujar una tendencia." else "Registra tu primer entrenamiento y verás tu evolución.",
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
+private fun ProgressHeader(hasData: Boolean, onBack: () -> Unit) {
+    Row(verticalAlignment = Alignment.Top) {
+        IconButton(onClick = onBack, modifier = Modifier.size(42.dp).clip(CircleShape).background(MaterialTheme.colorScheme.surface)) {
+            Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Atrás", tint = MaterialTheme.colorScheme.onSurface)
+        }
+        Column(Modifier.padding(start = 12.dp)) {
+            Text(
+                if (hasData) "Progreso real" else "Progreso",
+                style = MaterialTheme.typography.displaySmall,
+                color = MaterialTheme.colorScheme.onSurface,
+                fontWeight = FontWeight.Bold,
+            )
+            Text(
+                if (hasData) "Solo mostramos datos guardados en este dispositivo." else "Cuando registres sesiones, aquí se activan las métricas.",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
     }
 }
 
@@ -144,7 +157,6 @@ private fun ProgressNotebook(sessions: List<WorkoutSession>) {
             }
             CalendarGrid(activeCount = sessions.size)
             WeeklyTrace(sessions = sessions)
-            MuscleBalance(hasData = hasData)
             Surface(modifier = Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.large, color = if (hasData) ethosTintedSurface(EthosAccentGreen, darkAlpha = 0.08f) else MaterialTheme.colorScheme.surfaceContainerHigh) {
                 Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
                     Icon(Icons.AutoMirrored.Rounded.TrendingUp, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
@@ -228,29 +240,6 @@ private fun WeeklyTrace(sessions: List<WorkoutSession>) {
 }
 
 @Composable
-private fun MuscleBalance(hasData: Boolean) {
-    Column {
-        Text("Balance muscular", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold)
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            EthosIllustration(R.drawable.ethos_avatar_profile, size = 86.dp)
-            EthosIllustration(R.drawable.ethos_avatar_profile, size = 86.dp)
-            Column(Modifier.padding(start = 12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                if (hasData) {
-                    Legend("Registrado", EthosAccentGreen)
-                    Legend("Por equilibrar", EthosAccentOrange)
-                    Legend("Pendiente", MaterialTheme.colorScheme.surfaceContainerHighest)
-                } else {
-                    Legend("Sin datos", MaterialTheme.colorScheme.surfaceContainerHighest)
-                    Legend("Pequeño", EthosAccentBlue)
-                    Legend("Moderado", EthosAccentGreen)
-                    Legend("Alto", EthosAccentOrange)
-                }
-            }
-        }
-    }
-}
-
-@Composable
 private fun SessionHistoryCard(sessions: List<WorkoutSession>) {
     Surface(modifier = Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.extraLarge, color = MaterialTheme.colorScheme.surfaceContainerLow, shadowElevation = 0.dp) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -275,15 +264,15 @@ private fun Legend(label: String, color: Color) {
 }
 
 @Composable
-private fun TrackingList() {
+private fun DataTruthCard(state: EthosAppState) {
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Text("Lo que registraremos", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold)
+        Text("Datos conectados", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold)
         Surface(modifier = Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.extraLarge, color = MaterialTheme.colorScheme.surfaceContainerLow, shadowElevation = 0.dp) {
             Column(Modifier.padding(vertical = 8.dp)) {
-                EthosSettingsRow(Icons.Rounded.CalendarMonth, "Constancia", "Entrenamientos por semana")
-                EthosSettingsRow(Icons.Rounded.FitnessCenter, "Volumen", "Series, reps y carga total")
-                EthosSettingsRow(Icons.AutoMirrored.Rounded.ShowChart, "Balance muscular", "Distribución del trabajo")
-                EthosSettingsRow(Icons.AutoMirrored.Rounded.TrendingUp, "Marcas personales", "Tus mejores registros")
+                EthosSettingsRow(Icons.Rounded.CalendarMonth, "Sesiones", "${state.sessions.size} guardadas")
+                EthosSettingsRow(Icons.Rounded.FitnessCenter, "Ejercicios", "${state.sessions.sumOf { it.completedExercises }} completados")
+                EthosSettingsRow(Icons.AutoMirrored.Rounded.ShowChart, "Medidas", "${state.measures.size} registros")
+                EthosSettingsRow(Icons.AutoMirrored.Rounded.TrendingUp, "Detalle", if (state.sessions.any { it.exerciseLogs.isNotEmpty() }) "Series y repeticiones disponibles" else "Se activará con próximas sesiones")
             }
         }
     }
