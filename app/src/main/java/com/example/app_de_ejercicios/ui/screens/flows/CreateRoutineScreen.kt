@@ -1,5 +1,8 @@
 package com.example.app_de_ejercicios.ui.screens.flows
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -12,17 +15,25 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.ArrowForward
+import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.CalendarMonth
 import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.FitnessCenter
+import androidx.compose.material.icons.rounded.KeyboardArrowDown
+import androidx.compose.material.icons.rounded.KeyboardArrowLeft
+import androidx.compose.material.icons.rounded.KeyboardArrowRight
+import androidx.compose.material.icons.rounded.KeyboardArrowUp
+import androidx.compose.material.icons.rounded.Remove
 import androidx.compose.material.icons.rounded.Schedule
-import androidx.compose.material.icons.rounded.SelfImprovement
-import androidx.compose.material.icons.rounded.Spa
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -40,20 +51,21 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.example.app_de_ejercicios.data.BaseExercises
 import com.example.app_de_ejercicios.data.EthosStateCodec
 import com.example.app_de_ejercicios.data.EthosValidators
 import com.example.app_de_ejercicios.data.RoutineExercise
 import com.example.app_de_ejercicios.data.RoutineExerciseSection
+import com.example.app_de_ejercicios.data.RoutineSetPlan
 import com.example.app_de_ejercicios.data.SavedExercise
 import com.example.app_de_ejercicios.data.SavedRoutine
 import com.example.app_de_ejercicios.data.TrackingMode
+import com.example.app_de_ejercicios.data.effectiveSetPlans
+import com.example.app_de_ejercicios.data.estimateRoutineDurationMinutes
 import com.example.app_de_ejercicios.ui.components.EthosExerciseRow
 import com.example.app_de_ejercicios.ui.components.EthosIllustration
 import com.example.app_de_ejercicios.ui.components.EthosPrimaryButton
@@ -68,24 +80,41 @@ import com.example.app_de_ejercicios.ui.theme.EthosAccentViolet
 import com.example.app_de_ejercicios.ui.theme.ethosBlueSurface
 import com.example.app_de_ejercicios.ui.theme.ethosTintedSurface
 import java.time.LocalDate
+import java.time.LocalTime
+import java.time.YearMonth
+import java.time.format.TextStyle
+import java.util.Locale
 
 private object RoutineDraft {
     var name = ""
-    var objective = "Salud"
-    var level = "Principiante"
-    var daysPerWeek = "3"
-    var duration = "45"
-    var trainingDays = setOf(1, 3, 5)
     var dayStates = defaultDayStates()
+    var trainingDays = setOf(1, 3, 5)
     var suggestedTime = "07:30"
     var startDate = ""
-    var startInWeeks = ""
     var endDate = ""
-    var durationWeeks = ""
+    var warmupExercises: List<RoutineExercise> = emptyList()
+    var mainExercises: List<RoutineExercise> = emptyList()
+
+    fun reset() {
+        name = ""
+        dayStates = defaultDayStates()
+        trainingDays = setOf(1, 3, 5)
+        suggestedTime = "07:30"
+        startDate = ""
+        endDate = ""
+        warmupExercises = emptyList()
+        mainExercises = emptyList()
+    }
 }
 
 @Composable
-private fun FlowScaffold(title: String, subtitle: String, step: Int, onBack: () -> Unit, content: androidx.compose.foundation.lazy.LazyListScope.() -> Unit) {
+private fun FlowScaffold(
+    title: String,
+    subtitle: String,
+    section: CreateRoutineSection,
+    onBack: () -> Unit,
+    content: androidx.compose.foundation.lazy.LazyListScope.() -> Unit,
+) {
     LazyColumn(
         modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background),
         contentPadding = PaddingValues(start = 20.dp, top = 44.dp, end = 20.dp, bottom = 28.dp),
@@ -93,16 +122,24 @@ private fun FlowScaffold(title: String, subtitle: String, step: Int, onBack: () 
     ) {
         item {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top) {
-                IconButton(onClick = onBack, modifier = Modifier.size(42.dp).clip(CircleShape).background(MaterialTheme.colorScheme.surface)) {
-                    Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Atrás", tint = MaterialTheme.colorScheme.onSurface)
+                IconButton(
+                    onClick = onBack,
+                    modifier = Modifier.size(42.dp).clip(CircleShape).background(MaterialTheme.colorScheme.surface),
+                ) {
+                    Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Atras", tint = MaterialTheme.colorScheme.onSurface)
                 }
-                Column(Modifier.weight(1f).padding(start = 12.dp)) {
+                Column(
+                    Modifier
+                        .weight(1f)
+                        .padding(start = 12.dp)
+                        .noRippleClickable(onClick = onBack),
+                ) {
                     Text(title, style = MaterialTheme.typography.displaySmall, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold)
                     Text(subtitle, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
         }
-        item { VerticalStepTrail(current = step) }
+        item { SectionTrail(current = section) }
         content()
     }
 }
@@ -110,285 +147,247 @@ private fun FlowScaffold(title: String, subtitle: String, step: Int, onBack: () 
 @Composable
 fun CreateRoutineStep1Screen(onBack: () -> Unit, onNext: () -> Unit) {
     var name by remember { mutableStateOf(RoutineDraft.name) }
-    var objective by remember { mutableStateOf(RoutineDraft.objective) }
-    var level by remember { mutableStateOf(RoutineDraft.level) }
-    var duration by remember { mutableStateOf(RoutineDraft.duration) }
-
-    FlowScaffold("¿Qué quieres\nmejorar?", "Elige tu enfoque principal.", 1, onBack) {
-        item {
-            Surface(modifier = Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.extraLarge, color = MaterialTheme.colorScheme.surfaceContainerLow, shadowElevation = 0.dp) {
-                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Text("Datos de la rutina", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold)
-                    SmallTextField("Nombre", name, Modifier.fillMaxWidth()) { name = it.take(34) }
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        SmallTextField("Nivel", level, Modifier.weight(1f)) { level = it.take(20) }
-                        SmallNumberField("Minutos", duration, Modifier.weight(1f)) { duration = it }
-                    }
-                }
-            }
-        }
-        item {
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
-                GoalCard("Salud", "Más energía y bienestar", Icons.Rounded.Spa, ethosTintedSurface(EthosAccentGreen, darkAlpha = 0.08f), objective == "Salud", Modifier.weight(1f)) { objective = "Salud" }
-                GoalCard("Fuerza", "Más fuerza y rendimiento", Icons.Rounded.FitnessCenter, ethosTintedSurface(EthosAccentOrange, darkAlpha = 0.1f), objective == "Fuerza", Modifier.weight(1f)) { objective = "Fuerza" }
-            }
-            Spacer(Modifier.height(10.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
-                GoalCard("Músculo", "Ganar masa muscular", Icons.Rounded.FitnessCenter, ethosTintedSurface(EthosAccentOrange, darkAlpha = 0.12f), objective == "Músculo", Modifier.weight(1f)) { objective = "Músculo" }
-                GoalCard("Movilidad", "Moverme mejor", Icons.Rounded.SelfImprovement, ethosBlueSurface(), objective == "Movilidad", Modifier.weight(1f)) { objective = "Movilidad" }
-            }
-            Spacer(Modifier.height(10.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
-                GoalCard("Estrés", "Reducir tensión", Icons.Rounded.Spa, ethosTintedSurface(EthosAccentViolet, darkAlpha = 0.1f), objective == "Estrés", Modifier.weight(1f)) { objective = "Estrés" }
-                GoalCard("Rehabilitación", "Prevenir lesiones", Icons.Rounded.Add, ethosTintedSurface(EthosAccentGreen, darkAlpha = 0.08f), objective == "Rehabilitación", Modifier.weight(1f)) { objective = "Rehabilitación" }
-            }
-        }
-        item {
-            Surface(modifier = Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surfaceContainerLow, shadowElevation = 0.dp) {
-                Text(
-                    "Esto ordena sugerencias y métricas, no bloquea nada.",
-                    modifier = Modifier.padding(16.dp),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-        }
-        item {
-            EthosPrimaryButton("Continuar", {
-                RoutineDraft.name = name.ifBlank { "Mi rutina" }
-                RoutineDraft.objective = objective
-                RoutineDraft.level = level.ifBlank { "Principiante" }
-                RoutineDraft.duration = duration.ifBlank { "45" }
-                onNext()
-            }, icon = Icons.AutoMirrored.Rounded.ArrowForward)
-        }
-    }
-}
-
-@Composable
-fun CreateRoutineStep2Screen(onBack: () -> Unit, onNext: () -> Unit) {
     val states = remember { mutableStateListOf<DayColumnState>().apply { addAll(RoutineDraft.dayStates) } }
     var time by remember { mutableStateOf(RoutineDraft.suggestedTime) }
     var startDate by remember { mutableStateOf(RoutineDraft.startDate) }
-    var startInWeeks by remember { mutableStateOf(RoutineDraft.startInWeeks) }
     var endDate by remember { mutableStateOf(RoutineDraft.endDate) }
-    var durationWeeks by remember { mutableStateOf(RoutineDraft.durationWeeks) }
+    var pickerTarget by remember { mutableStateOf<DateTarget?>(null) }
+    var month by remember { mutableStateOf(YearMonth.now()) }
     var error by remember { mutableStateOf("") }
 
-    FlowScaffold("Construir semana", "Elige entreno y recuperación.", 2, onBack) {
+    fun saveDraft() {
+        val trainingDays = states.mapIndexedNotNull { index, state ->
+            if (state == DayColumnState.TRAIN) index + 1 else null
+        }.toSet()
+        RoutineDraft.name = name.trim()
+        RoutineDraft.dayStates = states.toList()
+        RoutineDraft.trainingDays = trainingDays
+        RoutineDraft.suggestedTime = time
+        RoutineDraft.startDate = startDate
+        RoutineDraft.endDate = endDate
+    }
+
+    FlowScaffold("Semana", "Nombre, dias, fechas y hora preferida.", CreateRoutineSection.WEEK, {
+        saveDraft()
+        onBack()
+    }) {
         item {
-            Row(horizontalArrangement = Arrangement.spacedBy(14.dp), modifier = Modifier.fillMaxWidth()) {
-                LegendPill("Entreno", MaterialTheme.colorScheme.primary)
-                LegendPill("Recuperación", EthosAccentViolet)
-            }
-        }
-        item {
-            Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth()) {
-                weekDays.forEachIndexed { index, day ->
-                    WeekColumn(
-                        label = day.first,
-                        subtitle = day.second,
-                        state = states[index],
-                        modifier = Modifier.weight(1f),
-                    ) {
-                        states[index] = states[index].next()
+            Surface(modifier = Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.extraLarge, color = MaterialTheme.colorScheme.surfaceContainerLow, shadowElevation = 0.dp) {
+                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Text("Rutina", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold)
+                    SmallTextField("Nombre", name, Modifier.fillMaxWidth()) {
+                        name = it.take(34)
                         error = ""
                     }
                 }
             }
         }
         item {
-            Surface(modifier = Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.extraLarge, color = ethosTintedSurface(EthosAccentGreen, darkAlpha = 0.08f), shadowElevation = 0.dp) {
-                Text("La recuperación es parte del plan: no cuenta como fallo ni como sesión pendiente.", modifier = Modifier.padding(16.dp), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurface)
+            WeekSelector(states = states, onChange = { index ->
+                states[index] = states[index].next()
+                error = ""
+            })
+        }
+        item {
+            ScheduleRangeCard(
+                startDate = startDate,
+                endDate = endDate,
+                activeTarget = pickerTarget,
+                onPickStart = { pickerTarget = DateTarget.START },
+                onPickEnd = { pickerTarget = DateTarget.END },
+            )
+        }
+        item {
+            AnimatedVisibility(visible = pickerTarget != null) {
+                CalendarRangePicker(
+                    month = month,
+                    startDate = startDate.toIsoDateOrNull(),
+                    endDate = endDate.toIsoDateOrNull(),
+                    target = pickerTarget ?: DateTarget.START,
+                    onMonthChange = { month = it },
+                    onClearEnd = {
+                        endDate = ""
+                        pickerTarget = null
+                    },
+                    onDateSelected = { date ->
+                        when (pickerTarget) {
+                            DateTarget.START -> {
+                                startDate = date.toString()
+                                if (endDate.toIsoDateOrNull()?.isBefore(date) == true) endDate = ""
+                                pickerTarget = DateTarget.END
+                                month = YearMonth.from(date)
+                            }
+                            DateTarget.END -> {
+                                val start = startDate.toIsoDateOrNull()
+                                if (start != null && date.isBefore(start)) {
+                                    startDate = date.toString()
+                                    endDate = ""
+                                    pickerTarget = DateTarget.END
+                                } else {
+                                    endDate = date.toString()
+                                    pickerTarget = null
+                                }
+                            }
+                            null -> Unit
+                        }
+                    },
+                )
             }
         }
         item {
-            Surface(modifier = Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.extraLarge, color = MaterialTheme.colorScheme.surface, shadowElevation = 0.dp) {
-                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Text("Programación opcional", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold)
-                    Text("Déjalo vacío para usarla desde ahora y sin fecha de fin.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        SmallNumberField("Empieza en semanas", startInWeeks, Modifier.weight(1f)) {
-                            startInWeeks = it
-                            if (it.isNotBlank()) startDate = ""
-                        }
-                        SmallTextField("Inicio AAAA-MM-DD", startDate, Modifier.weight(1f)) {
-                            startDate = it.take(10)
-                            if (it.isNotBlank()) startInWeeks = ""
-                        }
-                    }
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        SmallNumberField("Dura semanas", durationWeeks, Modifier.weight(1f)) {
-                            durationWeeks = it
-                            if (it.isNotBlank()) endDate = ""
-                        }
-                        SmallTextField("Fin AAAA-MM-DD", endDate, Modifier.weight(1f)) {
-                            endDate = it.take(10)
-                            if (it.isNotBlank()) durationWeeks = ""
-                        }
-                    }
-                }
-            }
+            TimeWheelCard(value = time, onChange = { time = it })
+        }
+        if (error.isNotBlank()) {
+            item { Text(error, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
         }
         item {
-            Surface(modifier = Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surface, shadowElevation = 1.dp) {
-                Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Icon(Icons.Rounded.Schedule, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
-                    Column(Modifier.weight(1f).padding(start = 12.dp)) {
-                        Text("Hora sugerida", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        Text(time, style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold)
-                    }
-                    OutlinedTextField(value = time, onValueChange = { time = it.take(5) }, modifier = Modifier.weight(0.55f), singleLine = true)
-                }
-            }
-        }
-        item {
-            FlowButtons("Atrás", onBack, "Elegir ejercicios") {
+            EthosPrimaryButton("Continuar", {
                 val trainingDays = states.mapIndexedNotNull { index, state ->
                     if (state == DayColumnState.TRAIN) index + 1 else null
                 }.toSet()
-
-                if (trainingDays.isEmpty()) {
-                    error = "Elige al menos un día de entrenamiento."
-                } else {
-                    RoutineDraft.dayStates = states.toList()
-                    RoutineDraft.trainingDays = trainingDays
-                    RoutineDraft.daysPerWeek = trainingDays.size.toString()
-                    RoutineDraft.suggestedTime = time.ifBlank { "07:30" }
-                    RoutineDraft.startDate = startDate
-                    RoutineDraft.startInWeeks = startInWeeks
-                    RoutineDraft.endDate = endDate
-                    RoutineDraft.durationWeeks = durationWeeks
-                    onNext()
+                when {
+                    name.isBlank() -> error = "Escribe un nombre para la rutina."
+                    trainingDays.isEmpty() -> error = "Elige al menos un dia de entrenamiento."
+                    else -> {
+                        saveDraft()
+                        onNext()
+                    }
                 }
-            }
+            }, icon = Icons.AutoMirrored.Rounded.ArrowForward)
         }
-        if (error.isNotBlank()) item { Text(error, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
     }
 }
 
 @Composable
-fun CreateRoutineStep3Screen(exercises: List<SavedExercise>, onBack: () -> Unit, onCreateExercise: () -> Unit, onSave: (SavedRoutine) -> Unit) {
+fun CreateRoutineStep2Screen(
+    exercises: List<SavedExercise>,
+    onBack: () -> Unit,
+    onSave: (SavedRoutine) -> Unit,
+) {
+    val warmupAdded = remember { mutableStateListOf<RoutineExercise>().apply { addAll(RoutineDraft.warmupExercises) } }
+    val mainAdded = remember { mutableStateListOf<RoutineExercise>().apply { addAll(RoutineDraft.mainExercises) } }
+    var pickerSection by remember { mutableStateOf<RoutineExerciseSection?>(null) }
     var query by remember { mutableStateOf("") }
     var filter by remember { mutableStateOf("Todos") }
-    var targetSection by remember { mutableStateOf(RoutineExerciseSection.MAIN) }
     var error by remember { mutableStateOf("") }
-    val warmupAdded = remember { mutableStateListOf<RoutineExercise>() }
-    val mainAdded = remember { mutableStateListOf<RoutineExercise>() }
     val allExercises = remember(exercises) { (BaseExercises.all + exercises).distinctBy { it.id } }
-    val filters = listOf("Todos", "Piernas", "Pecho", "Espalda", "Core", "Movilidad")
-    val available = allExercises.filter {
-        (query.isBlank() || it.name.contains(query, ignoreCase = true) || it.mainMuscle.contains(query, ignoreCase = true) || it.description.contains(query, ignoreCase = true)) &&
-            (filter == "Todos" || it.mainMuscle.contains(filter, ignoreCase = true) || it.type == filter)
-    }.take(12)
-
-    FlowScaffold("Elegir ejercicios", "Añade movimientos a tu rutina.", 3, onBack) {
-        item { EthosSearchBar(query, { query = it }, "Buscar ejercicio o músculo") }
-        item {
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-                DecisionChip("Calentamiento", targetSection == RoutineExerciseSection.WARMUP, Modifier.weight(1f)) { targetSection = RoutineExerciseSection.WARMUP }
-                DecisionChip("Principal", targetSection == RoutineExerciseSection.MAIN, Modifier.weight(1f)) { targetSection = RoutineExerciseSection.MAIN }
-            }
-        }
-        item {
-            Row(horizontalArrangement = Arrangement.spacedBy(7.dp), modifier = Modifier.fillMaxWidth()) {
-                filters.forEach { option -> DecisionChip(option, filter == option, Modifier.weight(1f)) { filter = option } }
-            }
-        }
-        item {
-            Surface(modifier = Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.extraLarge, color = MaterialTheme.colorScheme.surface, shadowElevation = 1.dp) {
-                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Text("Tu rutina", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold)
-                    if (warmupAdded.isEmpty() && mainAdded.isEmpty()) {
-                        Surface(modifier = Modifier.fillMaxWidth().height(150.dp), shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surfaceContainerLow) {
-                            Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
-                                Surface(shape = CircleShape, color = MaterialTheme.colorScheme.primary) {
-                                    Icon(Icons.Rounded.Add, contentDescription = null, tint = MaterialTheme.colorScheme.onPrimary, modifier = Modifier.padding(18.dp).size(28.dp))
-                                }
-                                Spacer(Modifier.height(10.dp))
-                                Text("Añade tu primer ejercicio", style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold)
-                                Text("Toca + en la biblioteca.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                            }
-                        }
-                    } else {
-                        if (warmupAdded.isNotEmpty()) {
-                            Text("Calentamiento", style = MaterialTheme.typography.labelSmall, color = EthosAccentOrange, fontWeight = FontWeight.Bold)
-                            warmupAdded.forEachIndexed { index, item ->
-                                val exercise = allExercises.firstOrNull { it.id == item.exerciseId }
-                                RoutineExerciseEditor(exercise, item, { warmupAdded[index] = it.copy(section = RoutineExerciseSection.WARMUP) }, { warmupAdded.removeAt(index) })
-                            }
-                        }
-                        Text("Principal", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
-                        if (mainAdded.isEmpty()) {
-                            Text("Añade al menos un ejercicio principal.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        } else {
-                            mainAdded.forEachIndexed { index, item ->
-                                val exercise = allExercises.firstOrNull { it.id == item.exerciseId }
-                                RoutineExerciseEditor(exercise, item, { mainAdded[index] = it.copy(section = RoutineExerciseSection.MAIN) }, { mainAdded.removeAt(index) })
-                            }
-                        }
-                    }
+    val filters = listOf("Todos", "Piernas", "Pecho", "Espalda", "Core", "Movilidad", "Sin equipo")
+    val available = remember(query, filter, allExercises) {
+        allExercises
+            .filter { exercise ->
+                val matchesQuery = query.isBlank() ||
+                    exercise.name.contains(query, ignoreCase = true) ||
+                    exercise.mainMuscle.contains(query, ignoreCase = true) ||
+                    exercise.secondaryMuscles.contains(query, ignoreCase = true) ||
+                    exercise.description.contains(query, ignoreCase = true)
+                val matchesFilter = when (filter) {
+                    "Todos" -> true
+                    "Sin equipo" -> exercise.equipment.equals("Sin equipo", ignoreCase = true)
+                    else -> exercise.mainMuscle.contains(filter, ignoreCase = true) || exercise.type.equals(filter, ignoreCase = true)
                 }
+                matchesQuery && matchesFilter
             }
+            .take(16)
+    }
+
+    fun saveDraft() {
+        RoutineDraft.warmupExercises = warmupAdded.toList()
+        RoutineDraft.mainExercises = mainAdded.toList()
+    }
+
+    FlowScaffold("Ejercicios", "Arma la plantilla que vas a entrenar.", CreateRoutineSection.EXERCISES, {
+        saveDraft()
+        onBack()
+    }) {
+        item {
+            RoutineExerciseSectionCard(
+                title = "Calentamiento",
+                emptyText = "Sin calentamiento. Puedes dejarlo asi.",
+                accent = EthosAccentOrange,
+                exercises = warmupAdded,
+                allExercises = allExercises,
+                onAdd = { pickerSection = RoutineExerciseSection.WARMUP },
+                onUpdate = { index, item -> warmupAdded[index] = item.copy(section = RoutineExerciseSection.WARMUP) },
+                onRemove = { index -> warmupAdded.removeAt(index) },
+            )
         }
         item {
-            Text("Base", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold)
-            Spacer(Modifier.height(8.dp))
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                available.forEach { exercise ->
-                    val selected = (warmupAdded + mainAdded).any { it.exerciseId == exercise.id && it.section == targetSection }
-                    ExerciseAddRow(exercise = exercise, selected = selected, targetSection = targetSection) {
-                        val item = RoutineExercise(exercise.id, exercise.restSeconds, exercise.defaultSets, exercise.defaultReps, exercise.durationSeconds, targetSection)
-                        if (targetSection == RoutineExerciseSection.WARMUP) {
-                            if (warmupAdded.none { it.exerciseId == exercise.id }) warmupAdded.add(item)
+            RoutineExerciseSectionCard(
+                title = "Principal",
+                emptyText = "Aun no hay ejercicios principales.",
+                accent = MaterialTheme.colorScheme.primary,
+                exercises = mainAdded,
+                allExercises = allExercises,
+                onAdd = { pickerSection = RoutineExerciseSection.MAIN },
+                onUpdate = { index, item ->
+                    mainAdded[index] = item.copy(section = RoutineExerciseSection.MAIN)
+                    error = ""
+                },
+                onRemove = { index -> mainAdded.removeAt(index) },
+            )
+        }
+        item {
+            AnimatedVisibility(visible = pickerSection != null) {
+                ExercisePickerPanel(
+                    targetSection = pickerSection ?: RoutineExerciseSection.MAIN,
+                    query = query,
+                    onQueryChange = { query = it },
+                    filter = filter,
+                    filters = filters,
+                    onFilterChange = { filter = it },
+                    available = available,
+                    selectedIds = (warmupAdded + mainAdded)
+                        .filter { it.section == (pickerSection ?: RoutineExerciseSection.MAIN) }
+                        .map { it.exerciseId }
+                        .toSet(),
+                    onClose = { pickerSection = null },
+                    onSelect = { exercise ->
+                        val target = pickerSection ?: RoutineExerciseSection.MAIN
+                        val item = exercise.toRoutineExercise(target)
+                        if (target == RoutineExerciseSection.WARMUP) {
+                            if (warmupAdded.none { it.exerciseId == item.exerciseId }) warmupAdded.add(item)
                         } else {
-                            if (mainAdded.none { it.exerciseId == exercise.id }) mainAdded.add(item)
+                            if (mainAdded.none { it.exerciseId == item.exerciseId }) mainAdded.add(item)
                             error = ""
                         }
-                    }
-                }
-            }
-            if (available.isEmpty()) {
-                Text("No encontramos ejercicios con ese filtro.", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
+                        saveDraft()
+                    },
+                )
             }
         }
-        item {
-            Surface(modifier = Modifier.fillMaxWidth().noRippleClickable(onClick = onCreateExercise), shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surfaceContainerLow) {
-                Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Icon(Icons.Rounded.Add, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
-                    Text("Crear ejercicio personalizado", modifier = Modifier.padding(start = 10.dp), style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold)
-                }
-            }
+        if (error.isNotBlank()) {
+            item { Text(error, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
         }
-        if (error.isNotBlank()) item { Text(error, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
         item {
-            FlowButtons("Atrás", onBack, "Guardar rutina") {
-                val startDate = resolveRoutineStartDate(RoutineDraft.startDate, RoutineDraft.startInWeeks)
-                val endDate = resolveRoutineEndDate(startDate, RoutineDraft.endDate, RoutineDraft.durationWeeks)
-                val routine = SavedRoutine(
+            FlowButtons(
+                backText = "Atras",
+                onBack = {
+                    saveDraft()
+                    onBack()
+                },
+                nextText = "Guardar rutina",
+                nextVisible = mainAdded.isNotEmpty(),
+            ) {
+                saveDraft()
+                val draftRoutine = SavedRoutine(
                     id = EthosStateCodec.newId("routine"),
-                    name = RoutineDraft.name.ifBlank { "Mi primera rutina" },
-                    objective = RoutineDraft.objective,
-                    level = RoutineDraft.level,
-                    daysPerWeek = RoutineDraft.daysPerWeek.toIntOrNull() ?: RoutineDraft.trainingDays.size,
-                    durationMinutes = RoutineDraft.duration.toIntOrNull() ?: 45,
+                    name = RoutineDraft.name.ifBlank { "Mi rutina" },
+                    objective = "",
+                    level = "",
+                    daysPerWeek = RoutineDraft.trainingDays.size,
+                    durationMinutes = 0,
                     trainingDays = RoutineDraft.trainingDays,
                     suggestedTime = RoutineDraft.suggestedTime,
-                    exercises = (warmupAdded + mainAdded).toList(),
+                    exercises = warmupAdded.toList() + mainAdded.toList(),
                     restSeconds = mainAdded.firstOrNull()?.restSeconds ?: warmupAdded.firstOrNull()?.restSeconds ?: 60,
-                    startDate = startDate,
-                    endDate = endDate,
+                    startDate = RoutineDraft.startDate,
+                    endDate = RoutineDraft.endDate,
                 )
+                val routine = draftRoutine.copy(durationMinutes = estimateRoutineDurationMinutes(draftRoutine, allExercises))
                 val validation = EthosValidators.validateRoutine(routine)
                 if (validation == null) {
                     onSave(routine)
-                    RoutineDraft.name = ""
-                    RoutineDraft.trainingDays = setOf(1, 3, 5)
-                    RoutineDraft.dayStates = defaultDayStates()
-                    RoutineDraft.startDate = ""
-                    RoutineDraft.startInWeeks = ""
-                    RoutineDraft.endDate = ""
-                    RoutineDraft.durationWeeks = ""
+                    RoutineDraft.reset()
                 } else {
                     error = validation
                 }
@@ -398,96 +397,31 @@ fun CreateRoutineStep3Screen(exercises: List<SavedExercise>, onBack: () -> Unit,
 }
 
 @Composable
-private fun VerticalStepTrail(current: Int) {
+fun CreateRoutineStep3Screen(
+    exercises: List<SavedExercise>,
+    onBack: () -> Unit,
+    onCreateExercise: () -> Unit,
+    onSave: (SavedRoutine) -> Unit,
+) {
+    CreateRoutineStep2Screen(exercises = exercises, onBack = onBack, onSave = onSave)
+}
+
+@Composable
+private fun SectionTrail(current: CreateRoutineSection) {
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        listOf("Objetivo", "Semana", "Ejercicios").forEachIndexed { index, label ->
-            val step = index + 1
-            Surface(modifier = Modifier.weight(1f).height(44.dp), shape = CircleShape, color = if (step == current) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surface) {
-                Row(horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
-                    Text("$step", style = MaterialTheme.typography.labelSmall, color = if (step == current) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold)
-                    Text(" $label", style = MaterialTheme.typography.labelSmall, color = if (step == current) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant)
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun GoalCard(title: String, subtitle: String, icon: ImageVector, color: Color, selected: Boolean, modifier: Modifier, onClick: () -> Unit) {
-    Surface(modifier = modifier.height(156.dp).noRippleClickable(onClick = onClick), shape = MaterialTheme.shapes.extraLarge, color = color, shadowElevation = if (selected) 3.dp else 0.dp) {
-        Box(Modifier.padding(14.dp)) {
-            Column(verticalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxSize()) {
-                Surface(shape = CircleShape, color = MaterialTheme.colorScheme.surface.copy(alpha = 0.75f)) {
-                    Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(13.dp).size(26.dp))
-                }
-                Column {
-                    Text(title, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold)
-                    Text(subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
-            }
-            if (selected) {
-                Surface(modifier = Modifier.align(Alignment.TopEnd), shape = CircleShape, color = MaterialTheme.colorScheme.primary) {
-                    Icon(Icons.Rounded.Check, contentDescription = null, tint = MaterialTheme.colorScheme.onPrimary, modifier = Modifier.padding(4.dp).size(15.dp))
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun LegendPill(label: String, color: Color) {
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        Box(Modifier.size(12.dp).clip(CircleShape).background(color))
-        Text(label, modifier = Modifier.padding(start = 6.dp), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurface)
-    }
-}
-
-private val weekDays = listOf("L" to "Lun", "M" to "Mar", "X" to "Mié", "J" to "Jue", "V" to "Vie", "S" to "Sáb", "D" to "Dom")
-private enum class DayColumnState { TRAIN, REST }
-private fun defaultDayStates(): List<DayColumnState> = listOf(
-    DayColumnState.TRAIN,
-    DayColumnState.REST,
-    DayColumnState.TRAIN,
-    DayColumnState.REST,
-    DayColumnState.TRAIN,
-    DayColumnState.REST,
-    DayColumnState.REST,
-)
-
-private fun DayColumnState.next(): DayColumnState = when (this) {
-    DayColumnState.TRAIN -> DayColumnState.REST
-    DayColumnState.REST -> DayColumnState.TRAIN
-}
-
-@Composable
-private fun WeekColumn(label: String, subtitle: String, state: DayColumnState, modifier: Modifier, onClick: () -> Unit) {
-    val color = when (state) {
-        DayColumnState.TRAIN -> MaterialTheme.colorScheme.primary
-        DayColumnState.REST -> ethosTintedSurface(EthosAccentViolet, darkAlpha = 0.12f)
-    }
-    val text = when (state) {
-        DayColumnState.TRAIN -> "Entreno"
-        DayColumnState.REST -> "Recupera"
-    }
-    Surface(modifier = modifier.height(236.dp).noRippleClickable(onClick = onClick), shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surface, shadowElevation = 1.dp) {
-        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxSize().padding(vertical = 10.dp)) {
-            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Text(label, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold)
-                Text(subtitle, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
-            Surface(modifier = Modifier.fillMaxWidth().height(if (state == DayColumnState.TRAIN) 108.dp else 82.dp), shape = MaterialTheme.shapes.large, color = color) {
-                Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center, modifier = Modifier.padding(horizontal = 1.dp)) {
-                    Icon(if (state == DayColumnState.TRAIN) Icons.Rounded.FitnessCenter else Icons.Rounded.Spa, contentDescription = null, tint = if (state == DayColumnState.TRAIN) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.primary, modifier = Modifier.size(18.dp))
+        CreateRoutineSection.entries.forEach { section ->
+            val selected = current == section
+            Surface(
+                modifier = Modifier.weight(1f).height(44.dp),
+                shape = CircleShape,
+                color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surface,
+            ) {
+                Box(contentAlignment = Alignment.Center) {
                     Text(
-                        text,
-                        style = MaterialTheme.typography.labelSmall,
-                        color = if (state == DayColumnState.TRAIN) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface,
-                        fontSize = 8.sp,
+                        section.label,
+                        style = MaterialTheme.typography.labelMedium,
+                        color = if (selected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
                         fontWeight = FontWeight.Bold,
-                        maxLines = 1,
-                        overflow = TextOverflow.Clip,
-                        softWrap = false,
-                        textAlign = TextAlign.Center,
                     )
                 }
             }
@@ -496,35 +430,342 @@ private fun WeekColumn(label: String, subtitle: String, state: DayColumnState, m
 }
 
 @Composable
-private fun DecisionChip(label: String, selected: Boolean, modifier: Modifier, onClick: () -> Unit) {
-    Surface(modifier = modifier.height(40.dp).noRippleClickable(onClick = onClick), shape = CircleShape, color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceContainerLow) {
+private fun WeekSelector(states: MutableList<DayColumnState>, onChange: (Int) -> Unit) {
+    Surface(modifier = Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.extraLarge, color = MaterialTheme.colorScheme.surfaceContainerLow, shadowElevation = 0.dp) {
+        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text("Dias de la semana", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold)
+                    Text("Toca para alternar entreno y recuperacion.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+                LegendPill("Entreno", MaterialTheme.colorScheme.primary)
+                Spacer(Modifier.width(8.dp))
+                LegendPill("Recuperacion", EthosAccentViolet)
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth()) {
+                weekDays.forEachIndexed { index, day ->
+                    DayToggle(
+                        label = day.first,
+                        subtitle = day.second,
+                        state = states[index],
+                        modifier = Modifier.weight(1f),
+                        onClick = { onChange(index) },
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun DayToggle(label: String, subtitle: String, state: DayColumnState, modifier: Modifier, onClick: () -> Unit) {
+    val targetColor = when (state) {
+        DayColumnState.TRAIN -> MaterialTheme.colorScheme.primary
+        DayColumnState.REST -> ethosTintedSurface(EthosAccentViolet, darkAlpha = 0.16f)
+    }
+    val color by animateColorAsState(targetValue = targetColor, label = "day-toggle-color")
+    Surface(
+        modifier = modifier.height(76.dp).noRippleClickable(onClick = onClick).animateContentSize(),
+        shape = MaterialTheme.shapes.large,
+        color = color,
+        shadowElevation = 0.dp,
+    ) {
+        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center, modifier = Modifier.padding(horizontal = 2.dp)) {
+            Text(label, style = MaterialTheme.typography.titleSmall, color = if (state == DayColumnState.TRAIN) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold)
+            Text(subtitle, style = MaterialTheme.typography.labelSmall, color = if (state == DayColumnState.TRAIN) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
+            Text(if (state == DayColumnState.TRAIN) "Entreno" else "Recup.", style = MaterialTheme.typography.labelSmall, color = if (state == DayColumnState.TRAIN) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.primary, maxLines = 1)
+        }
+    }
+}
+
+@Composable
+private fun LegendPill(label: String, color: Color) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Box(Modifier.size(10.dp).clip(CircleShape).background(color))
+        Text(label, modifier = Modifier.padding(start = 5.dp), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+}
+
+@Composable
+private fun ScheduleRangeCard(
+    startDate: String,
+    endDate: String,
+    activeTarget: DateTarget?,
+    onPickStart: () -> Unit,
+    onPickEnd: () -> Unit,
+) {
+    Surface(modifier = Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.extraLarge, color = MaterialTheme.colorScheme.surface, shadowElevation = 0.dp) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Text("Programacion", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold)
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                DateBox("Inicio", startDate.ifBlank { "Sin fecha" }, activeTarget == DateTarget.START, Modifier.weight(1f), onPickStart)
+                DateBox("Fin", endDate.ifBlank { "Opcional" }, activeTarget == DateTarget.END, Modifier.weight(1f), onPickEnd)
+            }
+        }
+    }
+}
+
+@Composable
+private fun DateBox(label: String, value: String, selected: Boolean, modifier: Modifier, onClick: () -> Unit) {
+    Surface(
+        modifier = modifier.height(72.dp).noRippleClickable(onClick = onClick),
+        shape = MaterialTheme.shapes.large,
+        color = if (selected) ethosTintedSurface(MaterialTheme.colorScheme.primary, darkAlpha = 0.16f) else MaterialTheme.colorScheme.surfaceContainerLow,
+    ) {
+        Row(Modifier.padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+            Icon(Icons.Rounded.CalendarMonth, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp))
+            Column(Modifier.padding(start = 8.dp)) {
+                Text(label, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(value, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+        }
+    }
+}
+
+@Composable
+private fun CalendarRangePicker(
+    month: YearMonth,
+    startDate: LocalDate?,
+    endDate: LocalDate?,
+    target: DateTarget,
+    onMonthChange: (YearMonth) -> Unit,
+    onClearEnd: () -> Unit,
+    onDateSelected: (LocalDate) -> Unit,
+) {
+    Surface(modifier = Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.extraLarge, color = MaterialTheme.colorScheme.surfaceContainerLow, shadowElevation = 0.dp) {
+        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                IconButton(onClick = { onMonthChange(month.minusMonths(1)) }) {
+                    Icon(Icons.Rounded.KeyboardArrowLeft, contentDescription = "Mes anterior")
+                }
+                Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text(
+                        month.month.getDisplayName(TextStyle.FULL, Locale("es")).replaceFirstChar { it.uppercase() },
+                        style = MaterialTheme.typography.titleMedium,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        fontWeight = FontWeight.Bold,
+                    )
+                    Text(month.year.toString(), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+                IconButton(onClick = { onMonthChange(month.plusMonths(1)) }) {
+                    Icon(Icons.Rounded.KeyboardArrowRight, contentDescription = "Mes siguiente")
+                }
+            }
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                weekDays.forEach { day ->
+                    Text(day.first, modifier = Modifier.weight(1f), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
+                }
+            }
+            val firstGridDate = month.atDay(1).minusDays((month.atDay(1).dayOfWeek.value - 1).toLong())
+            repeat(6) { week ->
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                    repeat(7) { dayIndex ->
+                        val date = firstGridDate.plusDays((week * 7 + dayIndex).toLong())
+                        CalendarDay(
+                            date = date,
+                            inCurrentMonth = date.month == month.month,
+                            selected = date == startDate || date == endDate,
+                            inRange = startDate != null && endDate != null && !date.isBefore(startDate) && !date.isAfter(endDate),
+                            onClick = { onDateSelected(date) },
+                            modifier = Modifier.weight(1f),
+                        )
+                    }
+                }
+            }
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    if (target == DateTarget.START) "Elige el inicio. Despues pasas al fin." else "El fin es opcional.",
+                    modifier = Modifier.weight(1f),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                if (target == DateTarget.END) EthosSecondaryButton("Sin fin", onClearEnd)
+            }
+        }
+    }
+}
+
+@Composable
+private fun CalendarDay(date: LocalDate, inCurrentMonth: Boolean, selected: Boolean, inRange: Boolean, onClick: () -> Unit, modifier: Modifier) {
+    val color = when {
+        selected -> MaterialTheme.colorScheme.primary
+        inRange -> ethosTintedSurface(EthosAccentGreen, darkAlpha = 0.18f)
+        else -> MaterialTheme.colorScheme.surface
+    }
+    Surface(modifier = modifier.height(40.dp).noRippleClickable(onClick = onClick), shape = CircleShape, color = color, shadowElevation = 0.dp) {
         Box(contentAlignment = Alignment.Center) {
-            Text(label, style = MaterialTheme.typography.labelSmall, color = if (selected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(
+                date.dayOfMonth.toString(),
+                style = MaterialTheme.typography.labelMedium,
+                color = when {
+                    selected -> MaterialTheme.colorScheme.onPrimary
+                    inCurrentMonth -> MaterialTheme.colorScheme.onSurface
+                    else -> MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.45f)
+                },
+                fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
+            )
+        }
+    }
+}
+
+@Composable
+private fun TimeWheelCard(value: String, onChange: (String) -> Unit) {
+    val time = value.toLocalTimeOrDefault()
+    val hour12 = time.hour.to12Hour()
+    val minute = time.minute
+    val isPm = time.hour >= 12
+
+    fun commit(nextHour12: Int = hour12, nextMinute: Int = minute, nextIsPm: Boolean = isPm) {
+        val normalizedHour = when {
+            nextIsPm && nextHour12 < 12 -> nextHour12 + 12
+            !nextIsPm && nextHour12 == 12 -> 0
+            else -> nextHour12
+        }
+        onChange("%02d:%02d".format(normalizedHour, nextMinute))
+    }
+
+    Surface(modifier = Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.extraLarge, color = MaterialTheme.colorScheme.surface, shadowElevation = 0.dp) {
+        Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+            Icon(Icons.Rounded.Schedule, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(24.dp))
+            Column(Modifier.weight(1f).padding(start = 12.dp)) {
+                Text("Hora preferida", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold)
+                Text("Solo orienta el recordatorio; no cambia los dias.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            TimeWheelColumn("%02d".format(hour12), { commit(nextHour12 = if (hour12 == 12) 1 else hour12 + 1) }, { commit(nextHour12 = if (hour12 == 1) 12 else hour12 - 1) })
+            Text(":", modifier = Modifier.padding(horizontal = 4.dp), style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold)
+            TimeWheelColumn("%02d".format(minute), { commit(nextMinute = (minute + 5) % 60) }, { commit(nextMinute = (minute + 55) % 60) })
+            Surface(
+                modifier = Modifier.padding(start = 8.dp).height(76.dp).width(52.dp).noRippleClickable { commit(nextIsPm = !isPm) },
+                shape = MaterialTheme.shapes.large,
+                color = ethosTintedSurface(EthosAccentViolet, darkAlpha = 0.14f),
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    Text(if (isPm) "PM" else "AM", style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun TimeWheelColumn(value: String, onUp: () -> Unit, onDown: () -> Unit) {
+    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+        IconButton(onClick = onUp, modifier = Modifier.size(28.dp)) {
+            Icon(Icons.Rounded.KeyboardArrowUp, contentDescription = "Subir", tint = MaterialTheme.colorScheme.primary)
+        }
+        Text(value, style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold)
+        IconButton(onClick = onDown, modifier = Modifier.size(28.dp)) {
+            Icon(Icons.Rounded.KeyboardArrowDown, contentDescription = "Bajar", tint = MaterialTheme.colorScheme.primary)
+        }
+    }
+}
+
+@Composable
+private fun RoutineExerciseSectionCard(
+    title: String,
+    emptyText: String,
+    accent: Color,
+    exercises: List<RoutineExercise>,
+    allExercises: List<SavedExercise>,
+    onAdd: () -> Unit,
+    onUpdate: (Int, RoutineExercise) -> Unit,
+    onRemove: (Int) -> Unit,
+) {
+    Surface(modifier = Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.extraLarge, color = MaterialTheme.colorScheme.surfaceContainerLow, shadowElevation = 0.dp) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text(title, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold)
+                    Text("${exercises.size} ejercicios", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+                Surface(modifier = Modifier.height(38.dp).noRippleClickable(onClick = onAdd), shape = CircleShape, color = accent) {
+                    Row(Modifier.padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Icon(Icons.Rounded.Add, contentDescription = null, tint = MaterialTheme.colorScheme.onPrimary, modifier = Modifier.size(18.dp))
+                        Text("Anadir", modifier = Modifier.padding(start = 6.dp), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onPrimary, fontWeight = FontWeight.Bold)
+                    }
+                }
+            }
+            if (exercises.isEmpty()) {
+                Surface(modifier = Modifier.fillMaxWidth().height(112.dp), shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surface) {
+                    Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(18.dp)) {
+                        Text(emptyText, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
+                    }
+                }
+            } else {
+                exercises.forEachIndexed { index, item ->
+                    RoutineExerciseEditor(
+                        exercise = allExercises.firstOrNull { it.id == item.exerciseId },
+                        item = item,
+                        onChange = { onUpdate(index, it) },
+                        onRemove = { onRemove(index) },
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ExercisePickerPanel(
+    targetSection: RoutineExerciseSection,
+    query: String,
+    onQueryChange: (String) -> Unit,
+    filter: String,
+    filters: List<String>,
+    onFilterChange: (String) -> Unit,
+    available: List<SavedExercise>,
+    selectedIds: Set<String>,
+    onClose: () -> Unit,
+    onSelect: (SavedExercise) -> Unit,
+) {
+    Surface(modifier = Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.extraLarge, color = MaterialTheme.colorScheme.surface, shadowElevation = 0.dp) {
+        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text(if (targetSection == RoutineExerciseSection.WARMUP) "Anadir calentamiento" else "Anadir principal", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold)
+                    Text("El ejercicio queda marcado en su lugar.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+                IconButton(onClick = onClose) {
+                    Icon(Icons.Rounded.Close, contentDescription = "Cerrar", tint = MaterialTheme.colorScheme.primary)
+                }
+            }
+            EthosSearchBar(query, onQueryChange, "Buscar ejercicio o musculo")
+            LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                items(filters) { option ->
+                    DecisionChip(option, filter == option) { onFilterChange(option) }
+                }
+            }
+            if (available.isEmpty()) {
+                Text("No encontramos ejercicios con ese filtro.", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
+            } else {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    available.forEach { exercise ->
+                        ExerciseAddRow(
+                            exercise = exercise,
+                            selected = exercise.id in selectedIds,
+                            targetSection = targetSection,
+                            onClick = { onSelect(exercise) },
+                        )
+                    }
+                }
+            }
         }
     }
 }
 
 @Composable
 private fun ExerciseAddRow(exercise: SavedExercise, selected: Boolean, targetSection: RoutineExerciseSection, onClick: () -> Unit) {
-    Surface(modifier = Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surface, shadowElevation = 1.dp) {
+    Surface(modifier = Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surfaceContainerLow, shadowElevation = 0.dp) {
         Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
-            Surface(modifier = Modifier.size(64.dp), shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surfaceContainerLow) {
-                Box(contentAlignment = Alignment.Center) {
-                    if (hasEthosIllustration(exercise.illustration)) {
-                        EthosIllustration(ethosIllustrationRes(exercise.illustration), size = 60.dp)
-                    } else {
-                        Icon(Icons.Rounded.FitnessCenter, contentDescription = null, tint = EthosAccentViolet, modifier = Modifier.size(26.dp))
-                    }
-                }
-            }
+            ExerciseThumb(exercise)
             Column(Modifier.weight(1f).padding(start = 12.dp)) {
-                Text(exercise.name, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold)
-                Text("${exercise.mainMuscle} · ${exercise.equipment}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                Text("${exercise.registerMethod} · Descanso ${exercise.restSeconds}s", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(exercise.name, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text("${exercise.mainMuscle} · ${exercise.equipment}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text("${exercise.registerMethod} · ${if (targetSection == RoutineExerciseSection.WARMUP) "Calentamiento" else "Principal"}", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
-            Surface(modifier = Modifier.size(38.dp).noRippleClickable(onClick = onClick), shape = CircleShape, color = if (selected) ethosTintedSurface(EthosAccentGreen, darkAlpha = 0.12f) else MaterialTheme.colorScheme.primary) {
+            Surface(modifier = Modifier.size(38.dp).noRippleClickable(onClick = onClick), shape = CircleShape, color = if (selected) ethosTintedSurface(EthosAccentGreen, darkAlpha = 0.14f) else MaterialTheme.colorScheme.primary) {
                 Box(contentAlignment = Alignment.Center) {
-                    Icon(if (selected) Icons.Rounded.Check else Icons.Rounded.Add, contentDescription = if (targetSection == RoutineExerciseSection.WARMUP) "Añadir al calentamiento" else "Añadir a principal", tint = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onPrimary)
+                    Icon(if (selected) Icons.Rounded.Check else Icons.Rounded.Add, contentDescription = "Anadir", tint = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onPrimary)
                 }
             }
         }
@@ -533,44 +774,115 @@ private fun ExerciseAddRow(exercise: SavedExercise, selected: Boolean, targetSec
 
 @Composable
 private fun RoutineExerciseEditor(exercise: SavedExercise?, item: RoutineExercise, onChange: (RoutineExercise) -> Unit, onRemove: () -> Unit) {
-    val mode = exercise?.trackingMode ?: TrackingMode.REPS
-    Column {
-        if (exercise != null && hasEthosIllustration(exercise.illustration)) {
-            EthosExerciseRow(
-                illustration = ethosIllustrationRes(exercise.illustration),
-                title = exercise.name,
-                subtitle = "${exercise.type} · Descanso ${item.restSeconds}s",
-                trailing = "Quitar",
-                modifier = Modifier.noRippleClickable(onClick = onRemove),
-            )
-        } else {
-            Row(Modifier.fillMaxWidth().noRippleClickable(onClick = onRemove), verticalAlignment = Alignment.CenterVertically) {
-                Box(Modifier.size(48.dp).clip(CircleShape).background(ethosTintedSurface(EthosAccentViolet, darkAlpha = 0.12f)), contentAlignment = Alignment.Center) {
-                    Icon(Icons.Rounded.FitnessCenter, contentDescription = null, tint = EthosAccentViolet, modifier = Modifier.size(22.dp))
+    Surface(modifier = Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surface, shadowElevation = 0.dp) {
+        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            if (exercise != null && hasEthosIllustration(exercise.illustration)) {
+                EthosExerciseRow(
+                    illustration = ethosIllustrationRes(exercise.illustration),
+                    title = exercise.name,
+                    subtitle = "${sectionLabel(item.section)} · ${exercise.registerMethod}",
+                    trailing = "Quitar",
+                    modifier = Modifier.noRippleClickable(onClick = onRemove),
+                )
+            } else {
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Box(Modifier.size(48.dp).clip(CircleShape).background(ethosTintedSurface(EthosAccentViolet, darkAlpha = 0.12f)), contentAlignment = Alignment.Center) {
+                        Icon(Icons.Rounded.FitnessCenter, contentDescription = null, tint = EthosAccentViolet, modifier = Modifier.size(22.dp))
+                    }
+                    Column(Modifier.weight(1f).padding(start = 12.dp)) {
+                        Text(exercise?.name ?: "Ejercicio", style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold)
+                        Text(sectionLabel(item.section), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                    Text("Quitar", modifier = Modifier.noRippleClickable(onClick = onRemove), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
                 }
-                Column(Modifier.weight(1f).padding(start = 12.dp)) {
-                    Text(exercise?.name ?: "Ejercicio", style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold)
-                    Text("${exercise?.type ?: "Rutina"} · Descanso ${item.restSeconds}s", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            item.effectiveSetPlans().forEachIndexed { index, plan ->
+                SetPlanEditor(
+                    exercise = exercise,
+                    plan = plan,
+                    onChange = { changed -> onChange(item.withUpdatedPlan(index, changed)) },
+                    onRemove = {
+                        val next = item.effectiveSetPlans().toMutableList().also { if (it.size > 1) it.removeAt(index) }
+                        onChange(item.withPlans(next))
+                    },
+                )
+            }
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                SessionMiniButton("Agregar serie", Icons.Rounded.Add, Modifier.weight(1f)) {
+                    val plans = item.effectiveSetPlans()
+                    val last = plans.lastOrNull() ?: RoutineSetPlan(restSeconds = item.restSeconds)
+                    onChange(item.withPlans(plans + last.copy(setNumber = plans.size + 1)))
                 }
-                Text("Quitar", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, fontWeight = FontWeight.Bold)
+                SessionMiniButton("Quitar ultima", Icons.Rounded.Remove, Modifier.weight(1f)) {
+                    val plans = item.effectiveSetPlans()
+                    if (plans.size > 1) onChange(item.withPlans(plans.dropLast(1)))
+                }
             }
         }
-        Spacer(Modifier.height(8.dp))
+    }
+}
+
+@Composable
+private fun SetPlanEditor(exercise: SavedExercise?, plan: RoutineSetPlan, onChange: (RoutineSetPlan) -> Unit, onRemove: () -> Unit) {
+    val mode = exercise?.trackingMode ?: TrackingMode.REPS
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Text("Serie ${plan.setNumber}", modifier = Modifier.weight(1f), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold)
+            Text("Quitar", modifier = Modifier.noRippleClickable(onClick = onRemove), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            SmallNumberField("Series", item.sets.toString(), Modifier.weight(1f)) { onChange(item.copy(sets = it.toIntOrNull()?.coerceAtLeast(1) ?: item.sets)) }
             if (mode == TrackingMode.TIME) {
-                SmallNumberField("Tiempo", item.durationSeconds.toString(), Modifier.weight(1f)) { onChange(item.copy(durationSeconds = it.toIntOrNull()?.coerceAtLeast(5) ?: item.durationSeconds)) }
+                SmallNumberField("Tiempo", plan.durationSeconds.toString(), Modifier.weight(1f)) {
+                    onChange(plan.copy(durationSeconds = it.toIntOrNull()?.coerceAtLeast(5) ?: plan.durationSeconds))
+                }
             } else {
-                SmallTextField("Reps", item.reps, Modifier.weight(1f)) { onChange(item.copy(reps = it.take(8))) }
+                SmallTextField("Reps", plan.reps, Modifier.weight(1f)) { onChange(plan.copy(reps = it.take(8))) }
             }
-            SmallNumberField("Descanso", item.restSeconds.toString(), Modifier.weight(1f)) { onChange(item.copy(restSeconds = it.toIntOrNull()?.coerceAtLeast(0) ?: item.restSeconds)) }
+            SmallTextField(if (mode == TrackingMode.RESISTANCE) "Resistencia" else "Peso", plan.weightText, Modifier.weight(1f)) {
+                onChange(plan.copy(weightText = it.take(12)))
+            }
+            SmallNumberField("Descanso", plan.restSeconds.toString(), Modifier.weight(1f)) {
+                onChange(plan.copy(restSeconds = it.toIntOrNull()?.coerceAtLeast(0) ?: plan.restSeconds))
+            }
+        }
+    }
+}
+
+@Composable
+private fun SessionMiniButton(text: String, icon: androidx.compose.ui.graphics.vector.ImageVector, modifier: Modifier, onClick: () -> Unit) {
+    Surface(modifier = modifier.height(42.dp).noRippleClickable(onClick = onClick), shape = CircleShape, color = MaterialTheme.colorScheme.surfaceContainerHigh, shadowElevation = 0.dp) {
+        Row(horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
+            Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(16.dp))
+            Text(text, modifier = Modifier.padding(start = 6.dp), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold, maxLines = 1)
+        }
+    }
+}
+
+@Composable
+private fun ExerciseThumb(exercise: SavedExercise) {
+    Surface(modifier = Modifier.size(58.dp), shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surface, shadowElevation = 0.dp) {
+        Box(contentAlignment = Alignment.Center) {
+            if (hasEthosIllustration(exercise.illustration)) {
+                EthosIllustration(ethosIllustrationRes(exercise.illustration), size = 54.dp)
+            } else {
+                Icon(Icons.Rounded.FitnessCenter, contentDescription = null, tint = EthosAccentViolet, modifier = Modifier.size(26.dp))
+            }
+        }
+    }
+}
+
+@Composable
+private fun DecisionChip(label: String, selected: Boolean, onClick: () -> Unit) {
+    Surface(modifier = Modifier.height(38.dp).noRippleClickable(onClick = onClick), shape = CircleShape, color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceContainerLow) {
+        Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(horizontal = 14.dp)) {
+            Text(label, style = MaterialTheme.typography.labelSmall, color = if (selected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant, fontWeight = FontWeight.Bold, maxLines = 1)
         }
     }
 }
 
 @Composable
 private fun SmallNumberField(label: String, value: String, modifier: Modifier, onValueChange: (String) -> Unit) {
-    SmallTextField(label, value, modifier) { onValueChange(it.filter(Char::isDigit).take(3)) }
+    SmallTextField(label, value, modifier) { onValueChange(it.filter(Char::isDigit).take(4)) }
 }
 
 @Composable
@@ -592,25 +904,90 @@ private fun SmallTextField(label: String, value: String, modifier: Modifier, onV
 }
 
 @Composable
-private fun FlowButtons(backText: String, onBack: () -> Unit, nextText: String, onNext: () -> Unit) {
+private fun FlowButtons(backText: String, onBack: () -> Unit, nextText: String, nextVisible: Boolean = true, onNext: () -> Unit) {
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         EthosSecondaryButton(backText, onBack, Modifier.weight(0.45f))
-        EthosPrimaryButton(nextText, onNext, Modifier.weight(1f), icon = Icons.AutoMirrored.Rounded.ArrowForward)
+        if (nextVisible) {
+            EthosPrimaryButton(nextText, onNext, Modifier.weight(1f), icon = Icons.AutoMirrored.Rounded.ArrowForward)
+        } else {
+            Surface(modifier = Modifier.weight(1f).height(52.dp), shape = CircleShape, color = ethosBlueSurface(), shadowElevation = 0.dp) {
+                Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(horizontal = 12.dp)) {
+                    Text("Elige un ejercicio principal para guardar", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
+                }
+            }
+        }
     }
 }
 
-private fun resolveRoutineStartDate(startDate: String, startInWeeks: String): String {
-    val explicit = startDate.trim()
-    if (explicit.isNotBlank()) return explicit
-    val weeks = startInWeeks.toIntOrNull()?.coerceAtLeast(0) ?: return ""
-    return LocalDate.now().plusWeeks(weeks.toLong()).toString()
+private val weekDays = listOf("L" to "Lun", "M" to "Mar", "X" to "Mie", "J" to "Jue", "V" to "Vie", "S" to "Sab", "D" to "Dom")
+private enum class DayColumnState { TRAIN, REST }
+private enum class DateTarget { START, END }
+private enum class CreateRoutineSection(val label: String) { WEEK("Semana"), EXERCISES("Ejercicios") }
+
+private fun defaultDayStates(): List<DayColumnState> = listOf(
+    DayColumnState.TRAIN,
+    DayColumnState.REST,
+    DayColumnState.TRAIN,
+    DayColumnState.REST,
+    DayColumnState.TRAIN,
+    DayColumnState.REST,
+    DayColumnState.REST,
+)
+
+private fun DayColumnState.next(): DayColumnState = when (this) {
+    DayColumnState.TRAIN -> DayColumnState.REST
+    DayColumnState.REST -> DayColumnState.TRAIN
 }
 
-private fun resolveRoutineEndDate(startDate: String, endDate: String, durationWeeks: String): String {
-    val explicit = endDate.trim()
-    if (explicit.isNotBlank()) return explicit
-    val weeks = durationWeeks.toIntOrNull()?.coerceAtLeast(1) ?: return ""
-    val base = startDate.ifBlank { LocalDate.now().toString() }
-    val start = runCatching { LocalDate.parse(base) }.getOrNull() ?: return ""
-    return start.plusWeeks(weeks.toLong()).minusDays(1).toString()
+private fun SavedExercise.toRoutineExercise(section: RoutineExerciseSection): RoutineExercise {
+    val plans = (1..defaultSets.coerceAtLeast(1)).map { number ->
+        RoutineSetPlan(
+            setNumber = number,
+            reps = if (trackingMode == TrackingMode.TIME) "" else defaultReps.ifBlank { "12" },
+            durationSeconds = durationSeconds,
+            restSeconds = restSeconds,
+        )
+    }
+    return RoutineExercise(
+        exerciseId = id,
+        restSeconds = restSeconds,
+        sets = plans.size,
+        reps = plans.firstOrNull()?.reps.orEmpty(),
+        durationSeconds = durationSeconds,
+        section = section,
+        setPlans = plans,
+    )
+}
+
+private fun RoutineExercise.withUpdatedPlan(index: Int, plan: RoutineSetPlan): RoutineExercise {
+    val plans = effectiveSetPlans().toMutableList().also { it[index] = plan.copy(setNumber = index + 1) }
+    return withPlans(plans)
+}
+
+private fun RoutineExercise.withPlans(plans: List<RoutineSetPlan>): RoutineExercise {
+    val normalized = plans.mapIndexed { index, plan -> plan.copy(setNumber = index + 1) }
+    return copy(
+        sets = normalized.size,
+        reps = normalized.firstOrNull()?.reps.orEmpty(),
+        durationSeconds = normalized.firstOrNull()?.durationSeconds ?: durationSeconds,
+        restSeconds = normalized.firstOrNull()?.restSeconds ?: restSeconds,
+        setPlans = normalized,
+    )
+}
+
+private fun sectionLabel(section: RoutineExerciseSection): String = when (section) {
+    RoutineExerciseSection.WARMUP -> "Calentamiento"
+    RoutineExerciseSection.MAIN -> "Principal"
+}
+
+private fun String.toIsoDateOrNull(): LocalDate? = runCatching {
+    if (isBlank()) null else LocalDate.parse(this)
+}.getOrNull()
+
+private fun String.toLocalTimeOrDefault(): LocalTime =
+    runCatching { LocalTime.parse(this) }.getOrDefault(LocalTime.of(7, 30))
+
+private fun Int.to12Hour(): Int {
+    val value = this % 12
+    return if (value == 0) 12 else value
 }

@@ -8,14 +8,14 @@
 | Hecho | Extender modelos de rutina/sesion por serie | `RoutineSetPlan`, `RoutineExercise.setPlans`, `WorkoutSetLog`, `WorkoutExerciseLog.setLogs` |
 | Hecho | Agregar duracion estimada calculada desde ejercicios | `RoutineDuration.kt` |
 | En curso | Cubrir codec, validadores, duracion y logs con unit tests | `:app:testDebugUnitTest` paso tras primera tanda |
-| Pendiente | Redisenar creacion de rutina en secciones Semana y Ejercicios |  |
-| Pendiente | Compactar selector semanal con animacion Entreno/Recuperacion |  |
-| Pendiente | Implementar programacion Inicio/Fin con calendario interno y rango visible |  |
-| Pendiente | Cambiar hora a Hora preferida con selector tipo rueda y AM/PM |  |
-| Pendiente | Hacer que ejercicios empiece vacio y se agregue desde boton dedicado |  |
-| Pendiente | Ocultar Guardar rutina hasta tener ejercicio principal |  |
-| Pendiente | Conservar draft al retroceder y permitir volver tocando titulo superior |  |
-| Pendiente | Actualizar detalle de rutina con secciones, orden, series y valores |  |
+| Hecho | Redisenar creacion de rutina en secciones Semana y Ejercicios | `CreateRoutineScreen.kt`; `compileDebugKotlin` paso |
+| Hecho | Compactar selector semanal con animacion Entreno/Recuperacion | Selector corto con `animateColorAsState` |
+| Hecho | Implementar programacion Inicio/Fin con calendario interno y rango visible | Creacion y detalle usan calendario inline |
+| Hecho | Cambiar hora a Hora preferida con selector tipo rueda y AM/PM | `TimeWheelCard` |
+| Hecho | Hacer que ejercicios empiece vacio y se agregue desde boton dedicado | Calentamiento/Principal vacios + boton `Anadir` |
+| Hecho | Ocultar Guardar rutina hasta tener ejercicio principal | Boton reemplazado por aviso hasta que haya principal |
+| Hecho | Conservar draft al retroceder y permitir volver tocando titulo superior | `RoutineDraft` y header clicable |
+| Hecho | Actualizar detalle de rutina con secciones, orden, series y valores | `RoutineDetailScreen.kt` |
 | Pendiente | Reorganizar sesion activa con cronometro total y temporizadores por ejercicio |  |
 | Pendiente | Registrar series reales del dia sin modificar rutina base |  |
 | Pendiente | Confirmar salida/cancelacion tras iniciar rutina |  |
@@ -31,6 +31,7 @@
 | Estado | Fuente | Error / Sintoma | Correccion |
 | --- | --- | --- | --- |
 | Cerrado | Plan inicial | Aun no se ejecuto verificacion despues de cambios | `:app:testDebugUnitTest` paso tras modelo/duracion |
+| Cerrado | Compilacion UI crear/detalle | Riesgo de errores por firma de navegacion y Compose | `:app:compileDebugKotlin` paso despues de creacion/detalle |
 
 ## Notas De Ejecucion
 

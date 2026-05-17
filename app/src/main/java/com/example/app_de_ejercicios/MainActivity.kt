@@ -297,8 +297,12 @@ fun EthosApp(repo: EthosRepository) {
             }
             composable(AppRoute.CREAR_RUTINA_2) {
                 CreateRoutineStep2Screen(
+                    exercises = appState.customExercises,
                     onBack = { navController.popBackStack() },
-                    onNext = { navController.navigate(AppRoute.CREAR_RUTINA_3) },
+                    onSave = {
+                        repo.saveRoutine(it)
+                        finishFlowToTab(AppTab.ENTRENAR.route)
+                    },
                 )
             }
             composable(AppRoute.CREAR_RUTINA_3) {
