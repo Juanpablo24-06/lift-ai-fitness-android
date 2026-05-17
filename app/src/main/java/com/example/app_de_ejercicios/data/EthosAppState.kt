@@ -54,6 +54,15 @@ data class RoutineExercise(
     val reps: String = "12",
     val durationSeconds: Int = 45,
     val section: RoutineExerciseSection = RoutineExerciseSection.MAIN,
+    val setPlans: List<RoutineSetPlan> = emptyList(),
+)
+
+data class RoutineSetPlan(
+    val setNumber: Int = 1,
+    val reps: String = "12",
+    val durationSeconds: Int = 45,
+    val weightText: String = "",
+    val restSeconds: Int = 60,
 )
 
 data class SavedRoutine(
@@ -109,6 +118,16 @@ data class WorkoutExerciseLog(
     val repsCompleted: Int = 0,
     val durationSeconds: Int = 0,
     val weightText: String = "",
+    val setLogs: List<WorkoutSetLog> = emptyList(),
+)
+
+data class WorkoutSetLog(
+    val setNumber: Int = 1,
+    val repsCompleted: Int = 0,
+    val durationSeconds: Int = 0,
+    val weightText: String = "",
+    val restSeconds: Int = 0,
+    val completed: Boolean = true,
 )
 
 data class EthosAppState(
@@ -259,6 +278,41 @@ object EthosValidators {
         }
     }
 }
+
+fun RoutineExercise.effectiveSetPlans(): List<RoutineSetPlan> =
+    setPlans
+        .takeIf { it.isNotEmpty() }
+        ?.sortedBy { it.setNumber }
+        ?: (1..sets.coerceAtLeast(1)).map { number ->
+            RoutineSetPlan(
+                setNumber = number,
+                reps = reps,
+                durationSeconds = durationSeconds,
+                restSeconds = restSeconds,
+            )
+        }
+
+fun WorkoutExerciseLog.effectiveSetLogs(): List<WorkoutSetLog> =
+    setLogs
+        .takeIf { it.isNotEmpty() }
+        ?.sortedBy { it.setNumber }
+        ?: (1..setsCompleted.coerceAtLeast(0)).map { number ->
+            WorkoutSetLog(
+                setNumber = number,
+                repsCompleted = if (setsCompleted > 0) repsCompleted / setsCompleted else repsCompleted,
+                durationSeconds = if (setsCompleted > 0) durationSeconds / setsCompleted else durationSeconds,
+                weightText = weightText,
+            )
+        }
+
+fun WorkoutExerciseLog.completedSetCount(): Int =
+    setLogs.takeIf { it.isNotEmpty() }?.count { it.completed } ?: setsCompleted
+
+fun WorkoutExerciseLog.completedRepCount(): Int =
+    setLogs.takeIf { it.isNotEmpty() }?.sumOf { it.repsCompleted } ?: repsCompleted
+
+fun WorkoutExerciseLog.completedDurationSeconds(): Int =
+    setLogs.takeIf { it.isNotEmpty() }?.sumOf { it.durationSeconds } ?: durationSeconds
 
 fun String.toIsoDateOrNull(): LocalDate? = runCatching {
     if (isBlank()) null else LocalDate.parse(this)

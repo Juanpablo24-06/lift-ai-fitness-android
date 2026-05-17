@@ -34,8 +34,28 @@ class EthosStateCodecTest {
                     trainingDays = setOf(1, 3, 5),
                     suggestedTime = "07:30",
                     exercises = listOf(
-                        RoutineExercise("base_sentadilla_goblet", restSeconds = 75, sets = 4, reps = "10"),
-                        RoutineExercise("custom_1", restSeconds = 30, sets = 2, durationSeconds = 45),
+                        RoutineExercise(
+                            "base_sentadilla_goblet",
+                            restSeconds = 75,
+                            sets = 4,
+                            reps = "10",
+                            setPlans = listOf(
+                                RoutineSetPlan(1, reps = "10", weightText = "12 kg", restSeconds = 75),
+                                RoutineSetPlan(2, reps = "10", weightText = "12 kg", restSeconds = 75),
+                                RoutineSetPlan(3, reps = "8", weightText = "14 kg", restSeconds = 90),
+                                RoutineSetPlan(4, reps = "8", weightText = "14 kg", restSeconds = 90),
+                            ),
+                        ),
+                        RoutineExercise(
+                            "custom_1",
+                            restSeconds = 30,
+                            sets = 2,
+                            durationSeconds = 45,
+                            setPlans = listOf(
+                                RoutineSetPlan(1, reps = "", durationSeconds = 45, restSeconds = 30),
+                                RoutineSetPlan(2, reps = "", durationSeconds = 45, restSeconds = 30),
+                            ),
+                        ),
                     ),
                     restSeconds = 60,
                     startDate = "2026-05-04",
@@ -50,7 +70,16 @@ class EthosStateCodecTest {
                     durationMinutes = 25,
                     trainingDays = setOf(2, 5),
                     suggestedTime = "19:00",
-                    exercises = listOf(RoutineExercise("base_wall_slides")),
+                    exercises = listOf(
+                        RoutineExercise(
+                            "base_wall_slides",
+                            setPlans = listOf(
+                                RoutineSetPlan(1, reps = "12"),
+                                RoutineSetPlan(2, reps = "12"),
+                                RoutineSetPlan(3, reps = "12"),
+                            ),
+                        ),
+                    ),
                     restSeconds = 45,
                     isEnabled = false,
                 ),
@@ -75,7 +104,29 @@ class EthosStateCodecTest {
                 ),
             ),
             measures = listOf(BodyMeasure(id = "m1", date = "2026-04-26", weight = "72.4", waist = "80", note = "Inicio")),
-            sessions = listOf(WorkoutSession(id = "s1", routineId = "r1", date = "2026-04-26", minutes = 38, completedExercises = 2)),
+            sessions = listOf(
+                WorkoutSession(
+                    id = "s1",
+                    routineId = "r1",
+                    date = "2026-04-26",
+                    minutes = 38,
+                    completedExercises = 2,
+                    completedSets = 2,
+                    completedReps = 20,
+                    exerciseLogs = listOf(
+                        WorkoutExerciseLog(
+                            exerciseId = "base_sentadilla_goblet",
+                            setsCompleted = 2,
+                            repsCompleted = 20,
+                            weightText = "12 kg",
+                            setLogs = listOf(
+                                WorkoutSetLog(1, repsCompleted = 10, weightText = "12 kg", restSeconds = 75),
+                                WorkoutSetLog(2, repsCompleted = 10, weightText = "12 kg", restSeconds = 75),
+                            ),
+                        ),
+                    ),
+                ),
+            ),
         )
 
         val decoded = EthosStateCodec.decode(EthosStateCodec.encode(state))
@@ -254,6 +305,60 @@ class EthosStateCodecTest {
     }
 
     @Test
+    fun durationEstimateUsesTimeRepsRestAndTransitions() {
+        val strength = SavedExercise(
+            id = "strength",
+            name = "Fuerza",
+            type = "Fuerza",
+            mainMuscle = "Piernas",
+            equipment = "Sin equipo",
+            registerMethod = "Repeticiones",
+            restSeconds = 60,
+        )
+        val timed = strength.copy(
+            id = "timed",
+            name = "Plancha",
+            registerMethod = "Tiempo",
+            trackingMode = TrackingMode.TIME,
+            durationSeconds = 30,
+        )
+        val routine = SavedRoutine(
+            id = "r1",
+            name = "Base",
+            objective = "",
+            level = "",
+            daysPerWeek = 1,
+            durationMinutes = 0,
+            trainingDays = setOf(1),
+            suggestedTime = "07:30",
+            exercises = listOf(
+                RoutineExercise(
+                    exerciseId = "strength",
+                    restSeconds = 60,
+                    sets = 2,
+                    reps = "10",
+                    setPlans = listOf(
+                        RoutineSetPlan(1, reps = "10", restSeconds = 60),
+                        RoutineSetPlan(2, reps = "8", restSeconds = 60),
+                    ),
+                ),
+                RoutineExercise(
+                    exerciseId = "timed",
+                    sets = 1,
+                    durationSeconds = 30,
+                    setPlans = listOf(RoutineSetPlan(1, reps = "", durationSeconds = 30)),
+                ),
+            ),
+            restSeconds = 60,
+        )
+
+        val seconds = estimateRoutineDurationSeconds(routine) { id -> listOf(strength, timed).firstOrNull { it.id == id } }
+
+        assertEquals(177, seconds)
+        assertEquals(3, estimateRoutineDurationMinutes(routine, listOf(strength, timed)))
+    }
+
+    @Test
     fun baseExerciseCatalogUsesLargeOfflineLibraryAndDescriptions() {
         assertTrue(BaseExercises.all.size >= 100)
         assertEquals(BaseExercises.all.size, BaseExercises.all.map { it.id }.toSet().size)
@@ -262,4 +367,5 @@ class EthosStateCodecTest {
         assertTrue(BaseExercises.all.any { it.equipment == "Sin equipo" })
         assertTrue(BaseExercises.all.any { it.type == "Movilidad" || it.type == "Estiramiento" })
     }
+
 }

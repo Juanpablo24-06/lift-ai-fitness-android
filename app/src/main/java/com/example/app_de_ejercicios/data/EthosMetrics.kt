@@ -72,10 +72,10 @@ fun progressSummary(
         currentStreak = currentTrainingStreak(sessionsWithDate.map { it.first }),
         completedExercises = state.sessions.sumOf { it.completedExercises },
         completedSets = state.sessions.sumOf { session ->
-            session.completedSets.takeIf { it > 0 } ?: session.exerciseLogs.sumOf { it.setsCompleted }
+            session.completedSets.takeIf { it > 0 } ?: session.exerciseLogs.sumOf { it.completedSetCount() }
         },
         completedReps = state.sessions.sumOf { session ->
-            session.completedReps.takeIf { it > 0 } ?: session.exerciseLogs.sumOf { it.repsCompleted }
+            session.completedReps.takeIf { it > 0 } ?: session.exerciseLogs.sumOf { it.completedRepCount() }
         },
         lastSession = lastSession,
     )

@@ -5,9 +5,9 @@
 | Estado | Tarea | Evidencia |
 | --- | --- | --- |
 | En curso | Crear documento de control y registrar estado inicial | `git status --short` limpio; telefono ADB conectado |
-| Pendiente | Extender modelos de rutina/sesion por serie sin romper datos viejos |  |
-| Pendiente | Agregar duracion estimada calculada desde ejercicios |  |
-| Pendiente | Cubrir codec, validadores, duracion y logs con unit tests |  |
+| Hecho | Extender modelos de rutina/sesion por serie | `RoutineSetPlan`, `RoutineExercise.setPlans`, `WorkoutSetLog`, `WorkoutExerciseLog.setLogs` |
+| Hecho | Agregar duracion estimada calculada desde ejercicios | `RoutineDuration.kt` |
+| En curso | Cubrir codec, validadores, duracion y logs con unit tests | `:app:testDebugUnitTest` paso tras primera tanda |
 | Pendiente | Redisenar creacion de rutina en secciones Semana y Ejercicios |  |
 | Pendiente | Compactar selector semanal con animacion Entreno/Recuperacion |  |
 | Pendiente | Implementar programacion Inicio/Fin con calendario interno y rango visible |  |
@@ -30,10 +30,11 @@
 
 | Estado | Fuente | Error / Sintoma | Correccion |
 | --- | --- | --- | --- |
-| Abierto | Plan inicial | Aun no se ejecuto verificacion despues de cambios | Pendiente de implementar primera tanda |
+| Cerrado | Plan inicial | Aun no se ejecuto verificacion despues de cambios | `:app:testDebugUnitTest` paso tras modelo/duracion |
 
 ## Notas De Ejecucion
 
 - Estado inicial: workspace limpio antes de crear este documento.
 - Telefono detectado por ADB: `22021211RG`.
 - La maquina tiene margen razonable al inicio; evitar emulador y builds innecesarios.
+- Ajuste de alcance del usuario: no hace falta preservar rutinas creadas en versiones anteriores; se puede priorizar el nuevo modelo y borrar datos viejos si hace falta.

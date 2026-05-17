@@ -15,7 +15,7 @@ object EthosStateCodec {
             line("profile", name, avatar.name, objective, equipment.joinToString(","), units.name, theme.name, notificationsEnabled.toString(), reminderTime, reminderDays.joinToString(","), dynamicColorEnabled.toString(), colorTheme.name)
         }
         state.routines.forEach {
-            line("routine", it.id, it.name, it.objective, it.level, it.daysPerWeek.toString(), it.durationMinutes.toString(), it.trainingDays.joinToString(","), it.suggestedTime, it.exercises.joinToString(";") { item -> listOf(item.exerciseId, item.restSeconds, item.sets, item.reps, item.durationSeconds, item.section.name).joinToString(",") }, it.restSeconds.toString(), it.isEnabled.toString(), it.startDate, it.endDate)
+            line("routine", it.id, it.name, it.objective, it.level, it.daysPerWeek.toString(), it.durationMinutes.toString(), it.trainingDays.joinToString(","), it.suggestedTime, encodeRoutineExercises(it.exercises), it.restSeconds.toString(), it.isEnabled.toString(), it.startDate, it.endDate)
         }
         state.customExercises.forEach {
             line("exercise", it.id, it.name, it.type, it.mainMuscle, it.secondaryMuscles, it.equipment, it.registerMethod, it.restSeconds.toString(), it.illustration, it.isCustom.toString(), it.defaultSets.toString(), it.defaultReps, it.durationSeconds.toString(), it.trackingMode.name, it.description, it.difficulty, it.instructions.joinToString("\n"))
@@ -182,22 +182,64 @@ object EthosStateCodec {
     private fun String.splitCsvSet(): Set<String> = splitCsvList().toSet()
     private fun String.splitCsvInts(): Set<Int> = splitCsvList().mapNotNull { it.toIntOrNull() }.toSet()
 
+    private fun encodeRoutineExercises(items: List<RoutineExercise>): String = items.joinToString(";") { item ->
+        listOf(
+            item.exerciseId,
+            item.restSeconds.toString(),
+            item.sets.toString(),
+            item.reps,
+            item.durationSeconds.toString(),
+            item.section.name,
+            encodeSetPlans(item.effectiveSetPlans()),
+        ).joinToString(",")
+    }
+
     private fun decodeRoutineExercises(value: String, defaultRest: Int): List<RoutineExercise> {
         if (value.isBlank()) return emptyList()
         if (!value.contains(';') && value.split(',').all { !it.trim().matches(Regex("\\d+")) }) {
-            return value.splitCsvList().map { RoutineExercise(exerciseId = it, restSeconds = defaultRest) }
+            return value.splitCsvList().map {
+                val legacy = RoutineExercise(exerciseId = it, restSeconds = defaultRest)
+                legacy.copy(setPlans = legacy.effectiveSetPlans())
+            }
         }
         return value.split(';')
             .map { raw -> raw.split(',') }
             .filter { it.firstOrNull()?.isNotBlank() == true }
             .map {
-                RoutineExercise(
+                val legacy = RoutineExercise(
                     exerciseId = it.getOrElse(0) { "" },
                     restSeconds = it.getOrElse(1) { defaultRest.toString() }.toIntOrNull() ?: defaultRest,
                     sets = it.getOrElse(2) { "3" }.toIntOrNull() ?: 3,
                     reps = it.getOrElse(3) { "12" },
                     durationSeconds = it.getOrElse(4) { "45" }.toIntOrNull() ?: 45,
                     section = enumValue(it.getOrNull(5), RoutineExerciseSection.MAIN),
+                )
+                legacy.copy(setPlans = it.getOrNull(6)?.let(::decodeSetPlans).orEmpty().ifEmpty { legacy.effectiveSetPlans() })
+            }
+    }
+
+    private fun encodeSetPlans(plans: List<RoutineSetPlan>): String = plans.joinToString("~") { plan ->
+        listOf(
+            plan.setNumber.toString(),
+            pack(plan.reps),
+            plan.durationSeconds.toString(),
+            pack(plan.weightText),
+            plan.restSeconds.toString(),
+        ).joinToString("^")
+    }
+
+    private fun decodeSetPlans(value: String): List<RoutineSetPlan> {
+        if (value.isBlank()) return emptyList()
+        return value.split('~')
+            .map { raw -> raw.split('^') }
+            .filter { it.firstOrNull()?.isNotBlank() == true }
+            .map {
+                RoutineSetPlan(
+                    setNumber = it.getOrElse(0) { "1" }.toIntOrNull()?.coerceAtLeast(1) ?: 1,
+                    reps = it.getOrNull(1)?.let(::safeUnpack).orEmpty(),
+                    durationSeconds = it.getOrElse(2) { "45" }.toIntOrNull() ?: 45,
+                    weightText = it.getOrNull(3)?.let(::safeUnpack).orEmpty(),
+                    restSeconds = it.getOrElse(4) { "60" }.toIntOrNull() ?: 60,
                 )
             }
     }
@@ -210,6 +252,7 @@ object EthosStateCodec {
             log.repsCompleted.toString(),
             log.durationSeconds.toString(),
             log.weightText,
+            encodeWorkoutSetLogs(log.effectiveSetLogs()),
         ).joinToString(",")
     }
 
@@ -219,13 +262,42 @@ object EthosStateCodec {
             .map { raw -> raw.split(',') }
             .filter { it.firstOrNull()?.isNotBlank() == true }
             .map {
-                WorkoutExerciseLog(
+                val legacy = WorkoutExerciseLog(
                     exerciseId = it.getOrElse(0) { "" },
                     section = enumValue(it.getOrNull(1), RoutineExerciseSection.MAIN),
                     setsCompleted = it.getOrElse(2) { "0" }.toIntOrNull() ?: 0,
                     repsCompleted = it.getOrElse(3) { "0" }.toIntOrNull() ?: 0,
                     durationSeconds = it.getOrElse(4) { "0" }.toIntOrNull() ?: 0,
                     weightText = it.getOrElse(5) { "" },
+                )
+                legacy.copy(setLogs = it.getOrNull(6)?.let(::decodeWorkoutSetLogs).orEmpty())
+            }
+    }
+
+    private fun encodeWorkoutSetLogs(logs: List<WorkoutSetLog>): String = logs.joinToString("~") { log ->
+        listOf(
+            log.setNumber.toString(),
+            log.repsCompleted.toString(),
+            log.durationSeconds.toString(),
+            pack(log.weightText),
+            log.restSeconds.toString(),
+            log.completed.toString(),
+        ).joinToString("^")
+    }
+
+    private fun decodeWorkoutSetLogs(value: String): List<WorkoutSetLog> {
+        if (value.isBlank()) return emptyList()
+        return value.split('~')
+            .map { raw -> raw.split('^') }
+            .filter { it.firstOrNull()?.isNotBlank() == true }
+            .map {
+                WorkoutSetLog(
+                    setNumber = it.getOrElse(0) { "1" }.toIntOrNull()?.coerceAtLeast(1) ?: 1,
+                    repsCompleted = it.getOrElse(1) { "0" }.toIntOrNull() ?: 0,
+                    durationSeconds = it.getOrElse(2) { "0" }.toIntOrNull() ?: 0,
+                    weightText = it.getOrNull(3)?.let(::safeUnpack).orEmpty(),
+                    restSeconds = it.getOrElse(4) { "0" }.toIntOrNull() ?: 0,
+                    completed = it.getOrElse(5) { "true" }.toBoolean(),
                 )
             }
     }
