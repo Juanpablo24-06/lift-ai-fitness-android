@@ -43,6 +43,36 @@ class EthosMetricsTest {
         assertEquals(2, summary.currentStreak)
     }
 
+    @Test
+    fun sessionBuilderAggregatesSetLogsWithoutChangingRoutineTemplate() {
+        val session = buildWorkoutSessionFromLogs(
+            routineId = "r1",
+            date = "2026-05-11",
+            minutes = 22,
+            rawLogs = listOf(
+                WorkoutExerciseLog(
+                    exerciseId = "push",
+                    setLogs = listOf(WorkoutSetLog(1, repsCompleted = 10, weightText = "8 kg", restSeconds = 60)),
+                ),
+                WorkoutExerciseLog(
+                    exerciseId = "push",
+                    setLogs = listOf(WorkoutSetLog(2, repsCompleted = 8, weightText = "9 kg", restSeconds = 75)),
+                ),
+                WorkoutExerciseLog(
+                    exerciseId = "plank",
+                    section = RoutineExerciseSection.WARMUP,
+                    setLogs = listOf(WorkoutSetLog(1, durationSeconds = 45, restSeconds = 20)),
+                ),
+            ),
+        )
+
+        assertEquals(2, session.completedExercises)
+        assertEquals(3, session.completedSets)
+        assertEquals(18, session.completedReps)
+        assertEquals(2, session.exerciseLogs.first { it.exerciseId == "push" }.setLogs.size)
+        assertEquals(45, session.exerciseLogs.first { it.exerciseId == "plank" }.durationSeconds)
+    }
+
     private fun routine(trainingDays: Set<Int>) = SavedRoutine(
         id = "r1",
         name = "Base",

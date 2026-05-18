@@ -1,8 +1,13 @@
 package com.example.app_de_ejercicios.ui.screens.train
 
+import android.Manifest
 import android.app.Activity
+import android.content.pm.PackageManager
+import android.os.Build
 import android.view.WindowManager
 import androidx.activity.compose.BackHandler
+import androidx.core.app.ActivityCompat
+import androidx.core.content.ContextCompat
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.tween
@@ -73,10 +78,16 @@ import com.example.app_de_ejercicios.data.EthosAppState
 import com.example.app_de_ejercicios.data.EthosRepository
 import com.example.app_de_ejercicios.data.EthosStateCodec
 import com.example.app_de_ejercicios.data.RoutineExercise
+import com.example.app_de_ejercicios.data.RoutineSetPlan
 import com.example.app_de_ejercicios.data.SavedExercise
 import com.example.app_de_ejercicios.data.TrackingMode
 import com.example.app_de_ejercicios.data.WorkoutExerciseLog
+import com.example.app_de_ejercicios.data.WorkoutSetLog
 import com.example.app_de_ejercicios.data.WorkoutSession
+import com.example.app_de_ejercicios.data.buildWorkoutSessionFromLogs
+import com.example.app_de_ejercicios.data.completedSetCount
+import com.example.app_de_ejercicios.data.effectiveSetPlans
+import com.example.app_de_ejercicios.training.TrainingSessionNotificationService
 import com.example.app_de_ejercicios.ui.components.EthosCard
 import com.example.app_de_ejercicios.ui.components.EthosExerciseRow
 import com.example.app_de_ejercicios.ui.components.EthosFilterChip
@@ -435,44 +446,112 @@ private fun LastSessionsCard(state: EthosAppState) {
 @Composable
 fun ActiveSessionScreen(state: EthosAppState, onBack: () -> Unit, onFinish: (WorkoutSession) -> Unit) {
     KeepScreenOn()
+    val context = LocalContext.current
     val routine = state.activeRoutine
     val exercises = BaseExercises.all + state.customExercises
     val items = routine?.exercises.orEmpty()
     var exerciseIndex by remember { mutableIntStateOf(0) }
     var setIndex by remember { mutableIntStateOf(1) }
     var restRemaining by remember { mutableIntStateOf(0) }
+    var restWasRunning by remember { mutableStateOf(false) }
     var timerSeconds by remember { mutableIntStateOf(0) }
     var timerRunning by remember { mutableStateOf(false) }
     var repsInput by remember { mutableStateOf("") }
+    var durationInput by remember { mutableStateOf("") }
     var weightInput by remember { mutableStateOf("") }
     var resistanceInput by remember { mutableStateOf("") }
     var finished by remember { mutableStateOf(false) }
+    var showCancelConfirm by remember { mutableStateOf(false) }
+    var alertedTimerDone by remember { mutableStateOf(false) }
+    var elapsedSeconds by remember { mutableIntStateOf(0) }
     val completedLogs = remember { mutableStateListOf<WorkoutExerciseLog>() }
     val startedAt = remember { System.currentTimeMillis() }
 
     val item = items.getOrNull(exerciseIndex)
     val exercise = item?.let { configured -> exercises.firstOrNull { it.id == configured.exerciseId } }
+    val plans = item?.effectiveSetPlans().orEmpty()
+    val plan = plans.getOrNull(setIndex - 1)
 
-    LaunchedEffect(exerciseIndex, item?.durationSeconds) {
-        timerSeconds = item?.durationSeconds ?: exercise?.durationSeconds ?: 45
-        repsInput = item?.reps.orEmpty()
+    BackHandler(enabled = routine != null && !finished) { showCancelConfirm = true }
+
+    LaunchedEffect(Unit) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+            ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+        ) {
+            (context as? Activity)?.let {
+                ActivityCompat.requestPermissions(it, arrayOf(Manifest.permission.POST_NOTIFICATIONS), 4101)
+            }
+        }
+    }
+
+    LaunchedEffect(finished) {
+        while (!finished) {
+            delay(1000)
+            elapsedSeconds += 1
+        }
+    }
+
+    DisposableEffect(routine?.id) {
+        if (routine != null) {
+            TrainingSessionNotificationService.startOrUpdate(
+                context = context,
+                routineName = routine.name,
+                startedAt = startedAt,
+                phase = "Entrenando",
+            )
+        }
+        onDispose {
+            if (routine != null) TrainingSessionNotificationService.stop(context)
+        }
+    }
+
+    LaunchedEffect(routine?.id, exercise?.name, restRemaining, timerSeconds, timerRunning, setIndex, exerciseIndex, finished) {
+        if (routine != null && !finished) {
+            val phase = when {
+                restRemaining > 0 -> "Descanso"
+                exercise != null -> "${exercise.name} · serie $setIndex/${plans.size.coerceAtLeast(1)}"
+                else -> "Entrenando"
+            }
+            val remaining = when {
+                restRemaining > 0 -> restRemaining
+                exercise?.trackingMode == TrackingMode.TIME -> timerSeconds
+                else -> 0
+            }
+            TrainingSessionNotificationService.startOrUpdate(context, routine.name, startedAt, phase, remaining)
+        }
+    }
+
+    LaunchedEffect(exerciseIndex, setIndex, plan?.durationSeconds) {
+        val currentPlan = plan ?: RoutineSetPlan(durationSeconds = item?.durationSeconds ?: exercise?.durationSeconds ?: 45)
+        timerSeconds = currentPlan.durationSeconds
+        durationInput = currentPlan.durationSeconds.toString()
+        repsInput = currentPlan.reps
         weightInput = ""
         resistanceInput = ""
-        setIndex = 1
         timerRunning = false
+        alertedTimerDone = false
     }
     LaunchedEffect(timerRunning, timerSeconds) {
         if (timerRunning && timerSeconds > 0) {
             delay(1000)
             timerSeconds -= 1
-        } else if (timerSeconds == 0) {
+        } else if (timerSeconds == 0 && timerRunning) {
             timerRunning = false
+        }
+    }
+    LaunchedEffect(timerSeconds, exercise?.trackingMode, alertedTimerDone) {
+        if (exercise?.trackingMode == TrackingMode.TIME && timerSeconds == 0 && !alertedTimerDone) {
+            alertedTimerDone = true
+            TrainingSessionNotificationService.alert(context, "Tiempo terminado. Pasa al registro o al descanso.")
         }
     }
     LaunchedEffect(restRemaining) {
         if (restRemaining > 0) {
             delay(1000)
             restRemaining -= 1
+        } else if (restWasRunning) {
+            restWasRunning = false
+            TrainingSessionNotificationService.alert(context, "Descanso terminado. Siguiente serie lista.")
         }
     }
     LaunchedEffect(restRemaining, finished) {
@@ -488,10 +567,24 @@ fun ActiveSessionScreen(state: EthosAppState, onBack: () -> Unit, onFinish: (Wor
     ) {
         item {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                IconButton(onClick = onBack, modifier = Modifier.clip(CircleShape).background(MaterialTheme.colorScheme.surface)) {
+                IconButton(onClick = { if (routine == null || finished) onBack() else showCancelConfirm = true }, modifier = Modifier.clip(CircleShape).background(MaterialTheme.colorScheme.surface)) {
                     Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Atrás")
                 }
-                Text("Sesión activa", Modifier.weight(1f), style = MaterialTheme.typography.headlineMedium, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold)
+                Column(Modifier.weight(1f).padding(start = 12.dp)) {
+                    Text("Sesion activa", style = MaterialTheme.typography.headlineMedium, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold)
+                    Text("Tiempo total ${formatSeconds(elapsedSeconds)}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
+        }
+        if (showCancelConfirm) {
+            item {
+                CancelSessionCard(
+                    onKeepTraining = { showCancelConfirm = false },
+                    onCancel = {
+                        TrainingSessionNotificationService.stop(context)
+                        onBack()
+                    },
+                )
             }
         }
         if (routine != null && item != null && exercise != null && !finished) {
@@ -500,7 +593,7 @@ fun ActiveSessionScreen(state: EthosAppState, onBack: () -> Unit, onFinish: (Wor
                     routineName = routine.name,
                     exerciseIndex = exerciseIndex,
                     totalExercises = items.size,
-                    completedSets = completedLogs.size,
+                    completedSets = completedLogs.sumOf { it.completedSetCount() },
                 )
             }
         }
@@ -529,7 +622,8 @@ fun ActiveSessionScreen(state: EthosAppState, onBack: () -> Unit, onFinish: (Wor
                     Text("${routine.name} · ${completedLogs.map { it.exerciseId }.toSet().size} ejercicios registrados", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     Spacer(Modifier.height(14.dp))
                     EthosPrimaryButton("Guardar sesión", onClick = {
-                        onFinish(routineSessionLog(routine.id, elapsedMinutes(startedAt), completedLogs))
+                        TrainingSessionNotificationService.stop(context)
+                        onFinish(buildWorkoutSessionFromLogs(routine.id, EthosRepository.todayIso(), elapsedMinutes(startedAt), completedLogs))
                     })
                 }
             }
@@ -542,6 +636,7 @@ fun ActiveSessionScreen(state: EthosAppState, onBack: () -> Unit, onFinish: (Wor
                         exerciseNumber = exerciseIndex + 1,
                         totalExercises = items.size,
                         setIndex = setIndex,
+                        totalSets = plans.size.coerceAtLeast(item.sets.coerceAtLeast(1)),
                     )
                 }
             }
@@ -560,14 +655,20 @@ fun ActiveSessionScreen(state: EthosAppState, onBack: () -> Unit, onFinish: (Wor
                     ExerciseTrackingCard(
                         exercise = exercise,
                         item = item,
+                        plan = plan ?: RoutineSetPlan(durationSeconds = item.durationSeconds, reps = item.reps, restSeconds = item.restSeconds),
                         timerSeconds = timerSeconds,
                         timerRunning = timerRunning,
                         repsInput = repsInput,
+                        durationInput = durationInput,
                         weightInput = weightInput,
                         resistanceInput = resistanceInput,
                         onTimerToggle = { timerRunning = !timerRunning },
-                        onTimerReset = { timerSeconds = item.durationSeconds },
+                        onTimerReset = { timerSeconds = durationInput.toIntOrNull() ?: plan?.durationSeconds ?: item.durationSeconds },
                         onRepsChange = { repsInput = it },
+                        onDurationChange = {
+                            durationInput = it.filter(Char::isDigit).take(4)
+                            timerSeconds = durationInput.toIntOrNull() ?: timerSeconds
+                        },
                         onWeightChange = { weightInput = it },
                         onResistanceChange = { resistanceInput = it },
                     )
@@ -575,27 +676,48 @@ fun ActiveSessionScreen(state: EthosAppState, onBack: () -> Unit, onFinish: (Wor
                 item {
                     SessionActionPanel(
                         onCompleteSet = {
+                            val currentPlan = plan ?: RoutineSetPlan(
+                                setNumber = setIndex,
+                                reps = item.reps,
+                                durationSeconds = item.durationSeconds,
+                                restSeconds = item.restSeconds,
+                            )
+                            val duration = durationInput.toIntOrNull() ?: currentPlan.durationSeconds
+                            val reps = repsInput.toIntOrNull() ?: currentPlan.reps.toIntOrNull() ?: 0
+                            val weight = weightInput.ifBlank { resistanceInput }
                             completedLogs.add(
                                 WorkoutExerciseLog(
                                     exerciseId = item.exerciseId,
                                     section = item.section,
                                     setsCompleted = 1,
-                                    repsCompleted = repsInput.toIntOrNull() ?: item.reps.toIntOrNull() ?: 0,
-                                    durationSeconds = if (exercise.trackingMode == TrackingMode.TIME) item.durationSeconds else 0,
-                                    weightText = weightInput.ifBlank { resistanceInput },
+                                    repsCompleted = reps,
+                                    durationSeconds = if (exercise.trackingMode == TrackingMode.TIME) duration else 0,
+                                    weightText = weight,
+                                    setLogs = listOf(
+                                        WorkoutSetLog(
+                                            setNumber = setIndex,
+                                            repsCompleted = reps,
+                                            durationSeconds = if (exercise.trackingMode == TrackingMode.TIME) duration else 0,
+                                            weightText = weight,
+                                            restSeconds = currentPlan.restSeconds,
+                                        ),
+                                    ),
                                 ),
                             )
-                            val isLastSet = setIndex >= item.sets
+                            val isLastSet = setIndex >= plans.size.coerceAtLeast(item.sets.coerceAtLeast(1))
                             val isLastExercise = exerciseIndex >= items.lastIndex
                             when {
                                 isLastSet && isLastExercise -> finished = true
                                 isLastSet -> {
                                     exerciseIndex += 1
-                                    restRemaining = item.restSeconds
+                                    setIndex = 1
+                                    restRemaining = currentPlan.restSeconds
+                                    restWasRunning = currentPlan.restSeconds > 0
                                 }
                                 else -> {
                                     setIndex += 1
-                                    restRemaining = item.restSeconds
+                                    restRemaining = currentPlan.restSeconds
+                                    restWasRunning = currentPlan.restSeconds > 0
                                 }
                             }
                         },
@@ -604,7 +726,9 @@ fun ActiveSessionScreen(state: EthosAppState, onBack: () -> Unit, onFinish: (Wor
                                 finished = true
                             } else {
                                 exerciseIndex += 1
-                                restRemaining = item.restSeconds
+                                setIndex = 1
+                                restRemaining = plan?.restSeconds ?: item.restSeconds
+                                restWasRunning = restRemaining > 0
                             }
                         },
                         onFinishWorkout = { finished = true },
@@ -671,6 +795,20 @@ private fun SessionSecondaryAction(text: String, onClick: () -> Unit, modifier: 
     Surface(modifier = modifier.height(52.dp).noRippleClickable(onClick = onClick), shape = CircleShape, color = MaterialTheme.colorScheme.surfaceContainerHigh, shadowElevation = 0.dp) {
         Box(contentAlignment = Alignment.Center) {
             Text(text, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
+        }
+    }
+}
+
+@Composable
+private fun CancelSessionCard(onKeepTraining: () -> Unit, onCancel: () -> Unit) {
+    Surface(modifier = Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.extraLarge, color = ethosTintedSurface(EthosAccentOrange, darkAlpha = 0.12f), shadowElevation = 0.dp) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Text("Cancelar sesion?", style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold)
+            Text("Si sales ahora, esta sesion no se guardara.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                EthosPrimaryButton("Seguir entrenando", onKeepTraining, Modifier.weight(1f))
+                EthosSecondaryButton("Cancelar", onCancel, Modifier.weight(1f))
+            }
         }
     }
 }
@@ -753,6 +891,7 @@ private fun CurrentExerciseBlock(
     exerciseNumber: Int,
     totalExercises: Int,
     setIndex: Int,
+    totalSets: Int,
 ) {
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {
         Surface(
@@ -776,7 +915,7 @@ private fun CurrentExerciseBlock(
     }
     Spacer(Modifier.height(14.dp))
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        SessionDataPill(Icons.Rounded.SportsGymnastics, "Serie", "$setIndex/${item.sets}", Modifier.weight(1f))
+        SessionDataPill(Icons.Rounded.SportsGymnastics, "Serie", "$setIndex/$totalSets", Modifier.weight(1f))
         SessionDataPill(Icons.Rounded.Timer, "Registro", trackingLabel(exercise.trackingMode), Modifier.weight(1f))
     }
     Spacer(Modifier.height(8.dp))
@@ -840,14 +979,17 @@ private fun SessionDataPill(icon: androidx.compose.ui.graphics.vector.ImageVecto
 private fun ExerciseTrackingCard(
     exercise: SavedExercise,
     item: RoutineExercise,
+    plan: RoutineSetPlan,
     timerSeconds: Int,
     timerRunning: Boolean,
     repsInput: String,
+    durationInput: String,
     weightInput: String,
     resistanceInput: String,
     onTimerToggle: () -> Unit,
     onTimerReset: () -> Unit,
     onRepsChange: (String) -> Unit,
+    onDurationChange: (String) -> Unit,
     onWeightChange: (String) -> Unit,
     onResistanceChange: (String) -> Unit,
 ) {
@@ -856,7 +998,12 @@ private fun ExerciseTrackingCard(
             TrackingMode.TIME -> {
                 Text("Temporizador", style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold)
                 Text(formatSeconds(timerSeconds), style = MaterialTheme.typography.headlineLarge, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
-                Text("Objetivo: ${item.durationSeconds}s", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text("Objetivo: ${plan.durationSeconds}s · descanso ${plan.restSeconds}s", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Spacer(Modifier.height(10.dp))
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    OutlinedTextField(durationInput, onDurationChange, label = { Text("Tiempo usado") }, modifier = Modifier.weight(1f), singleLine = true)
+                    OutlinedTextField(weightInput, onWeightChange, label = { Text("Peso opcional") }, modifier = Modifier.weight(1f), singleLine = true)
+                }
                 Spacer(Modifier.height(12.dp))
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     EthosPrimaryButton(if (timerRunning) "Pausar" else "Iniciar", onTimerToggle, Modifier.weight(1f))
@@ -865,16 +1012,21 @@ private fun ExerciseTrackingCard(
             }
             TrackingMode.WEIGHT_REPS -> {
                 Text("Peso + repeticiones", style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold)
+                Text("Descanso previsto: ${plan.restSeconds}s", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Spacer(Modifier.height(10.dp))
                 InputRow(repsInput, weightInput, onRepsChange, onWeightChange)
             }
             TrackingMode.RESISTANCE -> {
                 Text("Resistencia", style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold)
+                Text("Descanso previsto: ${plan.restSeconds}s", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 OutlinedTextField(resistanceInput, onResistanceChange, label = { Text("Banda / resistencia") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
                 OutlinedTextField(repsInput, onRepsChange, label = { Text("Repeticiones") }, modifier = Modifier.fillMaxWidth().padding(top = 8.dp), singleLine = true)
             }
             TrackingMode.REPS -> {
                 Text("Repeticiones", style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold)
-                OutlinedTextField(repsInput, onRepsChange, label = { Text("Repeticiones") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+                Text("Descanso previsto: ${plan.restSeconds}s", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Spacer(Modifier.height(10.dp))
+                InputRow(repsInput, weightInput, onRepsChange, onWeightChange)
             }
         }
     }
@@ -908,31 +1060,6 @@ private fun trackingLabel(mode: TrackingMode): String = when (mode) {
     TrackingMode.TIME -> "Tiempo"
     TrackingMode.WEIGHT_REPS -> "Peso"
     TrackingMode.RESISTANCE -> "Resistencia"
-}
-
-private fun routineSessionLog(routineId: String, minutes: Int, rawLogs: List<WorkoutExerciseLog>): WorkoutSession {
-    val logs = rawLogs
-        .groupBy { it.exerciseId to it.section }
-        .map { (key, values) ->
-            WorkoutExerciseLog(
-                exerciseId = key.first,
-                section = key.second,
-                setsCompleted = values.sumOf { it.setsCompleted },
-                repsCompleted = values.sumOf { it.repsCompleted },
-                durationSeconds = values.sumOf { it.durationSeconds },
-                weightText = values.lastOrNull { it.weightText.isNotBlank() }?.weightText.orEmpty(),
-            )
-        }
-    return WorkoutSession(
-        id = EthosStateCodec.newId("session"),
-        routineId = routineId,
-        date = EthosRepository.todayIso(),
-        minutes = minutes,
-        completedExercises = logs.size,
-        completedSets = logs.sumOf { it.setsCompleted },
-        completedReps = logs.sumOf { it.repsCompleted },
-        exerciseLogs = logs,
-    )
 }
 
 private fun elapsedMinutes(startedAtMillis: Long): Int =

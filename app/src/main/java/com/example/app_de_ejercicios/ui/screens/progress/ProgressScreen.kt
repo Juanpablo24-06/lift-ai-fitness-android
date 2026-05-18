@@ -47,6 +47,8 @@ import com.example.app_de_ejercicios.data.ProgressSummary
 import com.example.app_de_ejercicios.data.RoutineExerciseSection
 import com.example.app_de_ejercicios.data.SavedExercise
 import com.example.app_de_ejercicios.data.WorkoutSession
+import com.example.app_de_ejercicios.data.completedRepCount
+import com.example.app_de_ejercicios.data.completedSetCount
 import com.example.app_de_ejercicios.data.progressSummary
 import com.example.app_de_ejercicios.data.toIsoDateOrNull
 import com.example.app_de_ejercicios.ui.components.EthosIllustration
@@ -260,7 +262,7 @@ private fun DataTruthCard(state: EthosAppState) {
             Column(Modifier.padding(vertical = 8.dp)) {
                 EthosSettingsRow(Icons.Rounded.CalendarMonth, "Sesiones", "${state.sessions.size} guardadas")
                 EthosSettingsRow(Icons.Rounded.FitnessCenter, "Ejercicios", "${state.sessions.sumOf { it.completedExercises }} completados")
-                EthosSettingsRow(Icons.AutoMirrored.Rounded.TrendingUp, "Series", "${state.sessions.sumOf { it.completedSets }} registradas")
+                EthosSettingsRow(Icons.AutoMirrored.Rounded.TrendingUp, "Series", "${state.sessions.sumOf { session -> session.completedSets.takeIf { it > 0 } ?: session.exerciseLogs.sumOf { it.completedSetCount() } }} registradas")
                 EthosSettingsRow(Icons.Rounded.Timer, "Detalle", if (state.sessions.any { it.exerciseLogs.isNotEmpty() }) "Series y repeticiones disponibles" else "Se activará con próximas sesiones")
             }
         }
@@ -476,8 +478,8 @@ private fun SessionDetailCard(state: EthosAppState, session: WorkoutSession, com
             if (!compact) {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
                     TinyStat("Ejercicios", session.completedExercises.toString(), Modifier.weight(1f))
-                    TinyStat("Series", (session.completedSets.takeIf { it > 0 } ?: session.exerciseLogs.sumOf { it.setsCompleted }).toString(), Modifier.weight(1f))
-                    TinyStat("Reps", (session.completedReps.takeIf { it > 0 } ?: session.exerciseLogs.sumOf { it.repsCompleted }).toString(), Modifier.weight(1f))
+                    TinyStat("Series", (session.completedSets.takeIf { it > 0 } ?: session.exerciseLogs.sumOf { it.completedSetCount() }).toString(), Modifier.weight(1f))
+                    TinyStat("Reps", (session.completedReps.takeIf { it > 0 } ?: session.exerciseLogs.sumOf { it.completedRepCount() }).toString(), Modifier.weight(1f))
                 }
             }
         }

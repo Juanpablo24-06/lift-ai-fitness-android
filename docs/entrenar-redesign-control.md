@@ -16,11 +16,11 @@
 | Hecho | Ocultar Guardar rutina hasta tener ejercicio principal | Boton reemplazado por aviso hasta que haya principal |
 | Hecho | Conservar draft al retroceder y permitir volver tocando titulo superior | `RoutineDraft` y header clicable |
 | Hecho | Actualizar detalle de rutina con secciones, orden, series y valores | `RoutineDetailScreen.kt` |
-| Pendiente | Reorganizar sesion activa con cronometro total y temporizadores por ejercicio |  |
-| Pendiente | Registrar series reales del dia sin modificar rutina base |  |
-| Pendiente | Confirmar salida/cancelacion tras iniciar rutina |  |
-| Pendiente | Agregar servicio/notificacion real de sesion con cronometro y avisos |  |
-| Pendiente | Actualizar metricas desde logs detallados reales |  |
+| Hecho | Reorganizar sesion activa con cronometro total y temporizadores por ejercicio | `ActiveSessionScreen`; `:app:testDebugUnitTest` paso |
+| Hecho | Registrar series reales del dia sin modificar rutina base | `WorkoutSetLog` + `buildWorkoutSessionFromLogs` |
+| Hecho | Confirmar salida/cancelacion tras iniciar rutina | Tarjeta interna de cancelacion |
+| Hecho | Agregar servicio/notificacion real de sesion con cronometro y avisos | `TrainingSessionNotificationService` + permisos manifest |
+| Hecho | Actualizar metricas desde logs detallados reales | `EthosMetrics` y `ProgressScreen` leen logs efectivos |
 | Pendiente | Actualizar README/PRODUCT/ARCHITECTURE/DECISIONS/WORKLOG si cambia conocimiento reusable |  |
 | Pendiente | Ejecutar tests unitarios |  |
 | Pendiente | Ejecutar assembleDebug si el estado local es coherente |  |
@@ -32,6 +32,7 @@
 | --- | --- | --- | --- |
 | Cerrado | Plan inicial | Aun no se ejecuto verificacion despues de cambios | `:app:testDebugUnitTest` paso tras modelo/duracion |
 | Cerrado | Compilacion UI crear/detalle | Riesgo de errores por firma de navegacion y Compose | `:app:compileDebugKotlin` paso despues de creacion/detalle |
+| Cerrado | Sesion activa/notificacion | Riesgo de errores de manifest, permiso y logs por serie | `:app:testDebugUnitTest` paso tras servicio y logs |
 
 ## Notas De Ejecucion
 
