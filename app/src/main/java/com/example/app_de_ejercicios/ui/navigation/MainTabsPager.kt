@@ -135,7 +135,7 @@ fun MainTabsPager(
     HorizontalPager(
         state = pagerState,
         modifier = Modifier.fillMaxSize(),
-        beyondViewportPageCount = 1,
+        beyondViewportPageCount = 0,
         userScrollEnabled = !trainSearchActive,
     ) { page ->
         when (tabs[page]) {

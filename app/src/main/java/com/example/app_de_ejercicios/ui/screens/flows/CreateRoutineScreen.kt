@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -95,6 +96,15 @@ private object RoutineDraft {
     var warmupExercises: List<RoutineExercise> = emptyList()
     var mainExercises: List<RoutineExercise> = emptyList()
 
+    fun addExercise(exercise: SavedExercise, section: RoutineExerciseSection) {
+        val item = exercise.toRoutineExercise(section)
+        if (section == RoutineExerciseSection.WARMUP) {
+            if (warmupExercises.none { it.exerciseId == item.exerciseId }) warmupExercises = warmupExercises + item
+        } else {
+            if (mainExercises.none { it.exerciseId == item.exerciseId }) mainExercises = mainExercises + item
+        }
+    }
+
     fun reset() {
         name = ""
         dayStates = defaultDayStates()
@@ -116,8 +126,8 @@ private fun FlowScaffold(
     content: androidx.compose.foundation.lazy.LazyListScope.() -> Unit,
 ) {
     LazyColumn(
-        modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background),
-        contentPadding = PaddingValues(start = 20.dp, top = 44.dp, end = 20.dp, bottom = 28.dp),
+        modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).navigationBarsPadding(),
+        contentPadding = PaddingValues(start = 20.dp, top = 44.dp, end = 20.dp, bottom = 36.dp),
         verticalArrangement = Arrangement.spacedBy(18.dp),
     ) {
         item {
@@ -262,33 +272,13 @@ fun CreateRoutineStep1Screen(onBack: () -> Unit, onNext: () -> Unit) {
 fun CreateRoutineStep2Screen(
     exercises: List<SavedExercise>,
     onBack: () -> Unit,
+    onAddExercise: (RoutineExerciseSection) -> Unit,
     onSave: (SavedRoutine) -> Unit,
 ) {
     val warmupAdded = remember { mutableStateListOf<RoutineExercise>().apply { addAll(RoutineDraft.warmupExercises) } }
     val mainAdded = remember { mutableStateListOf<RoutineExercise>().apply { addAll(RoutineDraft.mainExercises) } }
-    var pickerSection by remember { mutableStateOf<RoutineExerciseSection?>(null) }
-    var query by remember { mutableStateOf("") }
-    var filter by remember { mutableStateOf("Todos") }
     var error by remember { mutableStateOf("") }
     val allExercises = remember(exercises) { (BaseExercises.all + exercises).distinctBy { it.id } }
-    val filters = listOf("Todos", "Piernas", "Pecho", "Espalda", "Core", "Movilidad", "Sin equipo")
-    val available = remember(query, filter, allExercises) {
-        allExercises
-            .filter { exercise ->
-                val matchesQuery = query.isBlank() ||
-                    exercise.name.contains(query, ignoreCase = true) ||
-                    exercise.mainMuscle.contains(query, ignoreCase = true) ||
-                    exercise.secondaryMuscles.contains(query, ignoreCase = true) ||
-                    exercise.description.contains(query, ignoreCase = true)
-                val matchesFilter = when (filter) {
-                    "Todos" -> true
-                    "Sin equipo" -> exercise.equipment.equals("Sin equipo", ignoreCase = true)
-                    else -> exercise.mainMuscle.contains(filter, ignoreCase = true) || exercise.type.equals(filter, ignoreCase = true)
-                }
-                matchesQuery && matchesFilter
-            }
-            .take(16)
-    }
 
     fun saveDraft() {
         RoutineDraft.warmupExercises = warmupAdded.toList()
@@ -306,7 +296,10 @@ fun CreateRoutineStep2Screen(
                 accent = EthosAccentOrange,
                 exercises = warmupAdded,
                 allExercises = allExercises,
-                onAdd = { pickerSection = RoutineExerciseSection.WARMUP },
+                onAdd = {
+                    saveDraft()
+                    onAddExercise(RoutineExerciseSection.WARMUP)
+                },
                 onUpdate = { index, item -> warmupAdded[index] = item.copy(section = RoutineExerciseSection.WARMUP) },
                 onRemove = { index -> warmupAdded.removeAt(index) },
             )
@@ -318,42 +311,16 @@ fun CreateRoutineStep2Screen(
                 accent = MaterialTheme.colorScheme.primary,
                 exercises = mainAdded,
                 allExercises = allExercises,
-                onAdd = { pickerSection = RoutineExerciseSection.MAIN },
+                onAdd = {
+                    saveDraft()
+                    onAddExercise(RoutineExerciseSection.MAIN)
+                },
                 onUpdate = { index, item ->
                     mainAdded[index] = item.copy(section = RoutineExerciseSection.MAIN)
                     error = ""
                 },
                 onRemove = { index -> mainAdded.removeAt(index) },
             )
-        }
-        item {
-            AnimatedVisibility(visible = pickerSection != null) {
-                ExercisePickerPanel(
-                    targetSection = pickerSection ?: RoutineExerciseSection.MAIN,
-                    query = query,
-                    onQueryChange = { query = it },
-                    filter = filter,
-                    filters = filters,
-                    onFilterChange = { filter = it },
-                    available = available,
-                    selectedIds = (warmupAdded + mainAdded)
-                        .filter { it.section == (pickerSection ?: RoutineExerciseSection.MAIN) }
-                        .map { it.exerciseId }
-                        .toSet(),
-                    onClose = { pickerSection = null },
-                    onSelect = { exercise ->
-                        val target = pickerSection ?: RoutineExerciseSection.MAIN
-                        val item = exercise.toRoutineExercise(target)
-                        if (target == RoutineExerciseSection.WARMUP) {
-                            if (warmupAdded.none { it.exerciseId == item.exerciseId }) warmupAdded.add(item)
-                        } else {
-                            if (mainAdded.none { it.exerciseId == item.exerciseId }) mainAdded.add(item)
-                            error = ""
-                        }
-                        saveDraft()
-                    },
-                )
-            }
         }
         if (error.isNotBlank()) {
             item { Text(error, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
@@ -400,10 +367,101 @@ fun CreateRoutineStep2Screen(
 fun CreateRoutineStep3Screen(
     exercises: List<SavedExercise>,
     onBack: () -> Unit,
-    onCreateExercise: () -> Unit,
+    onAddExercise: (RoutineExerciseSection) -> Unit,
     onSave: (SavedRoutine) -> Unit,
 ) {
-    CreateRoutineStep2Screen(exercises = exercises, onBack = onBack, onSave = onSave)
+    CreateRoutineStep2Screen(
+        exercises = exercises,
+        onBack = onBack,
+        onAddExercise = onAddExercise,
+        onSave = onSave,
+    )
+}
+
+@Composable
+fun CreateRoutineAddExerciseScreen(
+    exercises: List<SavedExercise>,
+    sectionArg: String?,
+    onBack: () -> Unit,
+    onAdded: () -> Unit,
+) {
+    val targetSection = sectionArg.toRoutineSectionOrMain()
+    var query by remember { mutableStateOf("") }
+    var filter by remember { mutableStateOf("Todos") }
+    val allExercises = remember(exercises) { (BaseExercises.all + exercises).distinctBy { it.id } }
+    val filters = listOf("Todos", "Piernas", "Pecho", "Espalda", "Core", "Movilidad", "Sin equipo")
+    val selectedIds = remember(targetSection) {
+        (if (targetSection == RoutineExerciseSection.WARMUP) RoutineDraft.warmupExercises else RoutineDraft.mainExercises)
+            .map { it.exerciseId }
+            .toSet()
+    }
+    val available = remember(query, filter, allExercises) {
+        allExercises
+            .filter { exercise ->
+                val matchesQuery = query.isBlank() ||
+                    exercise.name.contains(query, ignoreCase = true) ||
+                    exercise.mainMuscle.contains(query, ignoreCase = true) ||
+                    exercise.secondaryMuscles.contains(query, ignoreCase = true) ||
+                    exercise.description.contains(query, ignoreCase = true)
+                val matchesFilter = when (filter) {
+                    "Todos" -> true
+                    "Sin equipo" -> exercise.equipment.equals("Sin equipo", ignoreCase = true)
+                    else -> exercise.mainMuscle.contains(filter, ignoreCase = true) || exercise.type.equals(filter, ignoreCase = true)
+                }
+                matchesQuery && matchesFilter
+            }
+            .take(40)
+    }
+
+    FlowScaffold(
+        title = "Añadir ejercicio",
+        subtitle = "Busca y elige para ${sectionLabel(targetSection).lowercase(Locale.ROOT)}.",
+        section = CreateRoutineSection.EXERCISES,
+        onBack = onBack,
+    ) {
+        item {
+            Surface(modifier = Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.extraLarge, color = MaterialTheme.colorScheme.surfaceContainerLow, shadowElevation = 0.dp) {
+                Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    EthosSearchBar(query, { query = it }, "Buscar ejercicio o musculo")
+                    LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                        items(filters) { option ->
+                            DecisionChip(option, filter == option) { filter = option }
+                        }
+                    }
+                }
+            }
+        }
+        item {
+            Text(
+                if (targetSection == RoutineExerciseSection.WARMUP) "Calentamiento" else "Principal",
+                style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.onSurface,
+                fontWeight = FontWeight.Bold,
+            )
+        }
+        if (available.isEmpty()) {
+            item {
+                Surface(modifier = Modifier.fillMaxWidth().height(120.dp), shape = MaterialTheme.shapes.extraLarge, color = MaterialTheme.colorScheme.surfaceContainerLow, shadowElevation = 0.dp) {
+                    Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(18.dp)) {
+                        Text("No encontramos ejercicios con ese filtro.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
+                    }
+                }
+            }
+        } else {
+            items(available.size) { index ->
+                val exercise = available[index]
+                ExerciseAddRow(
+                    exercise = exercise,
+                    selected = exercise.id in selectedIds,
+                    targetSection = targetSection,
+                    onClick = {
+                        RoutineDraft.addExercise(exercise, targetSection)
+                        onAdded()
+                    },
+                )
+            }
+        }
+    }
 }
 
 @Composable
@@ -473,7 +531,7 @@ private fun DayToggle(label: String, subtitle: String, state: DayColumnState, mo
         Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center, modifier = Modifier.padding(horizontal = 2.dp)) {
             Text(label, style = MaterialTheme.typography.titleSmall, color = if (state == DayColumnState.TRAIN) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold)
             Text(subtitle, style = MaterialTheme.typography.labelSmall, color = if (state == DayColumnState.TRAIN) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
-            Text(if (state == DayColumnState.TRAIN) "Entreno" else "Recup.", style = MaterialTheme.typography.labelSmall, color = if (state == DayColumnState.TRAIN) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.primary, maxLines = 1)
+            Text(if (state == DayColumnState.TRAIN) "Entr." else "Recup.", style = MaterialTheme.typography.labelSmall, color = if (state == DayColumnState.TRAIN) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.primary, maxLines = 1)
         }
     }
 }
@@ -979,6 +1037,9 @@ private fun sectionLabel(section: RoutineExerciseSection): String = when (sectio
     RoutineExerciseSection.WARMUP -> "Calentamiento"
     RoutineExerciseSection.MAIN -> "Principal"
 }
+
+private fun String?.toRoutineSectionOrMain(): RoutineExerciseSection =
+    runCatching { RoutineExerciseSection.valueOf(orEmpty()) }.getOrDefault(RoutineExerciseSection.MAIN)
 
 private fun String.toIsoDateOrNull(): LocalDate? = runCatching {
     if (isBlank()) null else LocalDate.parse(this)

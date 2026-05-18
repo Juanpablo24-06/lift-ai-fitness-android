@@ -81,7 +81,7 @@ Estado con rutinas:
 - header simple sin filtro superior
 - tarjeta resumen compacta con conteo de rutinas activas y accion `+`
 - lista de rutinas guardadas como tarjetas tocables completas
-- cada rutina muestra titulo, objetivo/nivel, duracion y dias programados
+- cada rutina muestra titulo, duracion estimada calculada y dias programados
 - cada rutina muestra sus dias de ejecucion de forma liviana dentro de su propia tarjeta
 - no repetir como texto la cantidad de dias si los dias ya se ven en la tira semanal
 - cada rutina tiene toggle para activar/pausar
@@ -113,9 +113,13 @@ Estado sin entrenamiento activo:
 Sesion activa:
 
 - rutina activa
-- lista de ejercicios
-- progreso de ejercicios completados
-- finalizar sesion guarda `WorkoutSession` y vuelve a `Inicio`, donde el progreso se ve al final
+- cronometro total desde que empieza la rutina
+- ejercicio actual, siguiente ejercicio y progreso de ejercicios completados
+- temporizador por ejercicio cuando corresponde
+- registro editable por serie: repeticiones, tiempo, peso/resistencia y descanso segun el ejercicio
+- al salir despues de comenzar, preguntar si se desea cancelar la rutina
+- notificacion foreground con cronometro de sesion y avisos al terminar tiempos de ejercicio o descanso
+- finalizar sesion guarda `WorkoutSession` con logs por serie y vuelve a `Inicio`, donde el progreso se ve al final
 
 ### Progreso En Inicio
 
@@ -152,38 +156,33 @@ Perfil local y ajustes:
 
 ## Flujos
 
-### Crear Rutina - Paso 1
+### Crear Rutina - Semana
 
 - volver
 - titulo
-- indicador de paso
-- informacion basica
-- campos: nombre, objetivo, nivel, dias por semana, duracion estimada
-- CTA `Continuar`
-
-### Crear Rutina - Paso 2
-
-- volver
-- titulo
-- indicador de paso
-- organizacion de lunes a domingo
+- indicador sin numeros
+- campo nombre
+- organizacion compacta de lunes a domingo
 - cada dia puede ser `Entreno` o `Recuperación`
 - `Recuperación` es descanso intencional dentro del plan, no un fallo ni un dia pendiente
 - no usar estado `Libre` en la planificacion semanal
-- selector de horario sugerido
-- programacion opcional: inicio por fecha o por semanas desde hoy; fin por fecha o por duracion en semanas
-- botones `Atras` y `Continuar`
+- programacion opcional con solo `Inicio` y `Fin`; al tocar se abre calendario interno con rango marcado
+- `Fin` no es obligatorio
+- selector `Hora preferida` tipo rueda con AM/PM; no filtra los dias de entrenamiento
+- CTA `Continuar`
 
-### Crear Rutina - Paso 3
+### Crear Rutina - Ejercicios
 
 - volver
 - titulo
-- indicador de paso
-- buscador de ejercicios
-- selector para agregar ejercicios al calentamiento opcional o al bloque principal
-- estado vacio de ejercicios agregados
-- ejercicios sugeridos
-- descanso entre ejercicios
+- indicador sin numeros
+- `Calentamiento` aparece primero y puede quedar vacio con una explicacion clara
+- `Principal` empieza vacio y exige al menos un ejercicio para guardar
+- los ejercicios no aparecen desde el inicio; un boton dedicado abre el buscador para el lugar elegido
+- no mostrar CTA para crear ejercicio personalizado dentro de este flujo
+- cada ejercicio agregado permite configurar series y editar reps, tiempo, peso/resistencia y descanso segun corresponda
+- la duracion de rutina se calcula desde los ejercicios configurados, no se escribe a mano
+- `Guardar rutina` no aparece hasta que exista al menos un ejercicio principal
 - botones `Atras` y `Guardar rutina`
 
 ### Biblioteca De Ejercicios

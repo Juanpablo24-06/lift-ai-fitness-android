@@ -51,11 +51,11 @@ object EthosStateCodec {
                     objective = parts.getOrElse(3) { "" },
                     equipment = parts.getOrElse(4) { "" }.splitCsvSet(),
                     units = enumValue(parts.getOrNull(5), UnitPreference.KG),
-                    theme = enumValue(parts.getOrNull(6), ThemePreference.LIGHT),
+                    theme = enumValue(parts.getOrNull(6), ThemePreference.DARK),
                     notificationsEnabled = parts.getOrElse(7) { "true" }.toBoolean(),
                     reminderTime = parts.getOrElse(8) { "08:00" },
                     reminderDays = parts.getOrElse(9) { "" }.splitCsvInts(),
-                    dynamicColorEnabled = parts.getOrElse(10) { "false" }.toBoolean(),
+                    dynamicColorEnabled = parts.getOrElse(10) { "true" }.toBoolean(),
                     colorTheme = enumValue(parts.getOrNull(11), ColorThemePreference.GREEN),
                 )
                 "routine" -> routines += SavedRoutine(

@@ -103,6 +103,11 @@ tmp/device_screens/
 - Si la bottom nav se siente trabada, revisar que ningun tap entre `Inicio`, `Entrenar` y `Perfil` llame `navController.navigate()`, que `animateScrollToPage` no ignore taps mientras hay scroll y que una pagina intermedia no pise el destino seleccionado. El `NavHost` solo debe intervenir al salir a flujos internos o volver desde ellos.
 - No usar `ethos_dumbbell_single` como imagen universal de ejercicios. Si `hasEthosIllustration` da falso, mostrar icono/ficha textual y reservar imagen para assets especificos.
 - `CreateExerciseScreen` debe guardar detalles utiles (`description`, `difficulty`, valores base e `instructions`) porque la biblioteca y el buscador ya pueden expandir cada ejercicio con esos datos.
+- En el redisenio de `Entrenar` del 2026-05-17, el usuario aclaro que no hace falta cuidar rutinas creadas en versiones anteriores porque se borraran. No dejar que compatibilidad antigua bloquee el modelo nuevo.
+- Crear rutina ahora tiene solo `Semana` y `Ejercicios`; no reintroducir objetivo, nivel ni minutos manuales. La duracion sale de `RoutineDuration.kt`.
+- La sesion activa debe guardar `WorkoutSetLog` por serie mediante `buildWorkoutSessionFromLogs`; el registro del dia no modifica `RoutineSetPlan`.
+- `TrainingSessionNotificationService` es solo espejo de cronometro/fase/avisos. La pantalla de sesion activa sigue siendo la fuente del estado real.
+- Para esta tanda, `:app:testDebugUnitTest` paso despues de modelo, creacion/detalle y sesion/notificacion; `compileDebugKotlin` tarda alrededor de 2-3 minutos y sigue siendo normal con el catalogo grande.
 
 ## Verificacion 2026-05-12
 

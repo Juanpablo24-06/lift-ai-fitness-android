@@ -13,11 +13,14 @@ La experiencia buscada es calmada, clara y ligera: un companero personal de entr
 - El catalogo base de ejercicios usa la biblioteca offline grande del repo y conserva compatibilidad con los ejercicios base antiguos.
 - Las tarjetas de progreso de `Inicio` abren detalles internos conectados a sesiones, tiempo, racha y volumen real; las medidas corporales viven en `Perfil`.
 - `Entrenar` usa un boton flotante `+` abajo a la derecha para crear rutinas. La lista no muestra una tarjeta de rutina activa separada; cada rutina tiene su propia accion `Comenzar`.
+- Crear rutina usa dos secciones internas, `Semana` y `Ejercicios`: no pide objetivo, nivel ni minutos manuales. La duracion se estima desde ejercicios, series, tiempos y descansos.
 - Las rutinas se pueden activar o pausar sin borrarlas; `Inicio` y `Entrenar` solo usan rutinas activadas.
 - Las rutinas pueden programarse opcionalmente con fecha de inicio y/o fin. Si no tienen fechas, quedan disponibles desde hoy y sin vencimiento.
 - La semana de una rutina distingue solo `Entreno` y `Recuperación`; no existe un tercer estado `Libre`.
+- La sesion activa registra series reales por ejercicio (`reps`, tiempo, peso/resistencia y descanso) sin modificar la plantilla de rutina.
+- La sesion activa usa notificacion foreground iniciada por el usuario para mostrar cronometro y avisos de cambio de ejercicio/descanso.
 - Las pantallas abiertas desde tarjetas o detalles internos entran como vistas internas suaves y, cuando no necesitan la barra inferior, la barra se oculta con animacion y vuelve al retroceder.
-- Persistencia actual: `SharedPreferences` mediante `EthosRepository`; las sesiones guardan resumen de series completadas cuando se registran desde la sesion activa.
+- Persistencia actual: `SharedPreferences` mediante `EthosRepository`; no se preservan como requisito las rutinas de versiones anteriores si el nuevo modelo necesita limpiar datos locales.
 - Launcher icon propio basado en hoja + pulso.
 - Skill local visual instalada: `.agents/skills/imagegen-frontend-web`.
 

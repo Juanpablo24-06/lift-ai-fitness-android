@@ -85,9 +85,9 @@ private val EthosDarkScheme = darkColorScheme(
 
 @Composable
 fun EthosTheme(
-    themePreference: ThemePreference = ThemePreference.LIGHT,
+    themePreference: ThemePreference = ThemePreference.DARK,
     colorThemePreference: ColorThemePreference = ColorThemePreference.GREEN,
-    dynamicColor: Boolean = false,
+    dynamicColor: Boolean = true,
     content: @Composable () -> Unit,
 ) {
     val useDarkTheme = when (themePreference) {

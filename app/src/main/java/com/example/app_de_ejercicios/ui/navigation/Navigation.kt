@@ -73,11 +73,13 @@ object AppRoute {
     const val CREAR_RUTINA_1 = "create_routine_step_1"
     const val CREAR_RUTINA_2 = "create_routine_step_2"
     const val CREAR_RUTINA_3 = "create_routine_step_3"
+    const val CREAR_RUTINA_ADD_EXERCISE = "create_routine_add_exercise/{section}"
     const val BIBLIOTECA_EJERCICIOS = "exercise_library"
     const val CREAR_EJERCICIO = "create_exercise"
     const val ADD_MEASURE = "add_measure"
     const val ACTIVE_SESSION = "active_session"
     const val ROUTINE_DETAIL = "routine_detail/{routineId}"
+    fun createRoutineAddExercise(section: String): String = "create_routine_add_exercise/${Uri.encode(section)}"
     fun routineDetail(routineId: String): String = "routine_detail/${Uri.encode(routineId)}"
 }
 

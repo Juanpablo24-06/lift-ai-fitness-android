@@ -171,3 +171,21 @@ Motivo: `Inicio` ya responde que toca hoy. `Entrenar` debe ser gestor y buscador
 Decision: las rutas internas usan transiciones suaves de fade/slide y la bottom nav se oculta con `AnimatedVisibility` cuando la pantalla abierta no la necesita. Vistas internas dentro de una tab, como detalle de ejercicio en `Entrenar` o secciones de `Perfil`, avisan a la shell para esconder la barra y la devuelven al cerrar.
 
 Motivo: cortar la barra de golpe al abrir Semana, Progreso, detalles o Perfil se sentia tosco. La app debe mantener una sensacion tactil y continua sin convertir cada click en una animacion pesada.
+
+## 2026-05-17 - Crear Rutina Sin Objetivo/Nivel/Minutos
+
+Decision: crear rutina queda reducido a `Semana` y `Ejercicios`. No se pide objetivo, nivel ni minutos manuales. La duracion se estima desde ejercicios, series, tiempos y descansos.
+
+Motivo: el usuario quiere que la rutina se configure desde lo que realmente se va a entrenar. Los minutos escritos a mano y los objetivos genericos alargaban el flujo sin aportar registro real.
+
+## 2026-05-17 - Plantilla Por Serie Y Registro Del Dia
+
+Decision: `RoutineSetPlan` guarda lo planeado por serie dentro de la rutina, y `WorkoutSetLog` guarda lo realizado ese dia. Editar reps, tiempo, peso o resistencia durante una sesion no cambia la rutina base.
+
+Motivo: la app debe permitir registrar lo que paso en el entrenamiento sin destruir la plantilla que el usuario habia creado.
+
+## 2026-05-17 - Notificacion Real De Sesion Activa
+
+Decision: la sesion activa usa un foreground service con notificacion persistente y cronometro iniciado por el usuario. Los avisos de fin de tiempo/descanso salen del estado de la pantalla de sesion.
+
+Motivo: si el usuario esta entrenando, necesita ver el tiempo correcto fuera de la app y recibir avisos de transicion sin inventar un sistema de alarmas remoto.

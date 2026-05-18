@@ -37,7 +37,7 @@ app/src/main/java/com/example/app_de_ejercicios/
 : Modelos historicos o generales de dominio. No debe depender de UI.
 
 `data/`
-: Estado persistido actual de la app, modelos guardables, codec y repositorio. `EthosRepository` expone `state` como estado Compose y persiste cada cambio. `SavedRoutine.isEnabled` junto con `startDate`/`endDate` define si una rutina puede participar como rutina activa/recomendada hoy.
+: Estado persistido actual de la app, modelos guardables, codec y repositorio. `EthosRepository` expone `state` como estado Compose y persiste cada cambio. `SavedRoutine.isEnabled` junto con `startDate`/`endDate` define si una rutina puede participar como rutina activa/recomendada hoy. `RoutineSetPlan` guarda la plantilla por serie de una rutina y `WorkoutSetLog` guarda lo que paso ese dia sin modificar la plantilla.
 
 `config/`
 : Datos base y catalogos. La biblioteca grande de ejercicios esta partida en varios `ExerciseLibraryDataPartXX.kt` y alimenta el catalogo offline usado por `BaseExercises`.
@@ -103,11 +103,15 @@ Operaciones principales:
 
 Las metricas reutilizables de semana y progreso viven en `data/EthosMetrics.kt` para que `Inicio`, `Progreso` y los tests usen el mismo calculo.
 
-Las pantallas internas de progreso comparten esos helpers y solo leen `WorkoutSession` y `WorkoutExerciseLog`: sesiones, tiempo, racha y volumen no deben derivar datos ficticios ni compartir destino por accidente. `week_detail` usa los mismos calculos semanales para la tarjeta grande de `Inicio`; las medidas corporales viven en `Perfil`.
+Las pantallas internas de progreso comparten esos helpers y solo leen `WorkoutSession`, `WorkoutExerciseLog` y `WorkoutSetLog`: sesiones, tiempo, racha y volumen no deben derivar datos ficticios ni compartir destino por accidente. `WorkoutSessionBuilder.kt` agrega logs por serie en sesiones reales. `week_detail` usa los mismos calculos semanales para la tarjeta grande de `Inicio`; las medidas corporales viven en `Perfil`.
 
 `EthosRepository.activeRoutine` solo debe devolver rutinas activadas y vigentes para la fecha actual. Las rutinas pausadas, futuras o vencidas siguen guardadas y editables, pero no alimentan `Inicio` ni `Entrenar`.
 
-El formato serializado vive en `EthosStateCodec`. Si se cambian modelos persistidos, revisar compatibilidad de decode/encode y agregar tests para campos nuevos. `isEnabled`, `startDate`, `endDate`, `dynamicColorEnabled`, `colorTheme`, la seccion de ejercicio de rutina, los campos ampliados de sesion y los campos de detalle de `SavedExercise` deben mantener compatibilidad con estados antiguos.
+El formato serializado vive en `EthosStateCodec`. Si se cambian modelos persistidos, agregar tests para campos nuevos. En el rediseño de `Entrenar` no es requisito conservar rutinas locales de versiones anteriores: se prioriza el modelo nuevo por serie y se puede limpiar datos viejos si el flujo lo necesita.
+
+## Notificaciones De Sesion
+
+`training/TrainingSessionNotificationService.kt` es un foreground service iniciado por el usuario desde la sesion activa. Declara tipo `specialUse` para cronometro de entrenamiento, crea su canal y muestra una notificacion persistente con chronometer. La pantalla de sesion sigue siendo la fuente del estado real; el servicio solo refleja cronometro, fase actual y avisos de transicion.
 
 ## Assets
 

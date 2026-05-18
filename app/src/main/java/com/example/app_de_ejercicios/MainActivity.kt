@@ -40,6 +40,7 @@ import com.example.app_de_ejercicios.ui.navigation.BottomNavBar
 import com.example.app_de_ejercicios.ui.navigation.MainTabsPager
 import com.example.app_de_ejercicios.ui.screens.flows.AddMeasureScreen
 import com.example.app_de_ejercicios.ui.screens.flows.CreateExerciseScreen
+import com.example.app_de_ejercicios.ui.screens.flows.CreateRoutineAddExerciseScreen
 import com.example.app_de_ejercicios.ui.screens.flows.CreateRoutineStep1Screen
 import com.example.app_de_ejercicios.ui.screens.flows.CreateRoutineStep2Screen
 import com.example.app_de_ejercicios.ui.screens.flows.CreateRoutineStep3Screen
@@ -57,8 +58,10 @@ import com.example.app_de_ejercicios.ui.theme.EthosTheme
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
+        setTheme(R.style.Theme_APP_de_ejercicios)
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        configureDisplayForHighRefreshRate()
         setContent {
             val repo = remember { EthosRepository(applicationContext) }
             val appState by repo.state
@@ -69,6 +72,37 @@ class MainActivity : ComponentActivity() {
             ) {
                 EthosApp(repo)
             }
+        }
+    }
+}
+
+private fun ComponentActivity.configureDisplayForHighRefreshRate() {
+    val preferredRefreshRate = display
+        ?.supportedModes
+        ?.map { it.refreshRate }
+        ?.filter { it >= 90f }
+        ?.maxOrNull()
+        ?: display?.refreshRate?.takeIf { it >= 90f }
+        ?: 120f
+
+    window.attributes = window.attributes.apply {
+        this.preferredRefreshRate = preferredRefreshRate
+    }
+    runCatching {
+        window.javaClass
+            .getMethod("setFrameRateBoostOnTouchEnabled", Boolean::class.javaPrimitiveType!!)
+            .invoke(window, true)
+    }
+    runCatching {
+        window.javaClass
+            .getMethod("setFrameRatePowerSavingsBalanced", Boolean::class.javaPrimitiveType!!)
+            .invoke(window, false)
+    }
+    window.decorView.post {
+        runCatching {
+            window.decorView.javaClass
+                .getMethod("setRequestedFrameRate", Float::class.javaPrimitiveType!!)
+                .invoke(window.decorView, preferredRefreshRate)
         }
     }
 }
@@ -299,6 +333,9 @@ fun EthosApp(repo: EthosRepository) {
                 CreateRoutineStep2Screen(
                     exercises = appState.customExercises,
                     onBack = { navController.popBackStack() },
+                    onAddExercise = { section ->
+                        navController.navigate(AppRoute.createRoutineAddExercise(section.name))
+                    },
                     onSave = {
                         repo.saveRoutine(it)
                         finishFlowToTab(AppTab.ENTRENAR.route)
@@ -309,10 +346,28 @@ fun EthosApp(repo: EthosRepository) {
                 CreateRoutineStep3Screen(
                     exercises = appState.customExercises,
                     onBack = { navController.popBackStack() },
-                    onCreateExercise = { navController.navigate(AppRoute.CREAR_EJERCICIO) },
+                    onAddExercise = { section ->
+                        navController.navigate(AppRoute.createRoutineAddExercise(section.name))
+                    },
                     onSave = {
                         repo.saveRoutine(it)
                         finishFlowToTab(AppTab.ENTRENAR.route)
+                    },
+                )
+            }
+            composable(
+                route = AppRoute.CREAR_RUTINA_ADD_EXERCISE,
+                arguments = listOf(navArgument("section") { type = NavType.StringType }),
+            ) { backStackEntry ->
+                CreateRoutineAddExerciseScreen(
+                    exercises = appState.customExercises,
+                    sectionArg = backStackEntry.arguments?.getString("section"),
+                    onBack = { navController.popBackStack() },
+                    onAdded = {
+                        navController.navigate(AppRoute.CREAR_RUTINA_2) {
+                            popUpTo(AppRoute.CREAR_RUTINA_2) { inclusive = true }
+                            launchSingleTop = true
+                        }
                     },
                 )
             }

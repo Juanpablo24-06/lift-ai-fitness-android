@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<animated-vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:drawable="@drawable/ethos_splash_icon">
+    <target
+        android:name="mark"
+        android:animation="@animator/ethos_splash_pulse" />
+</animated-vector>

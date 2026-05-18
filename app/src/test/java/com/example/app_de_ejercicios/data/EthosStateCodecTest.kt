@@ -142,6 +142,7 @@ class EthosStateCodecTest {
         assertTrue(state.onboardingCompleted)
         assertEquals(ThemePreference.DARK, state.profile.theme)
         assertEquals(ColorThemePreference.GREEN, state.profile.colorTheme)
+        assertTrue(state.profile.dynamicColorEnabled)
     }
 
     @Test
