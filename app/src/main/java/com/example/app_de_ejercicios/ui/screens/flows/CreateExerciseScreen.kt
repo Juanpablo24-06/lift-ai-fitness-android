@@ -17,6 +17,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.Check
@@ -38,6 +39,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.app_de_ejercicios.R
@@ -228,6 +230,7 @@ fun CreateExerciseScreen(
                         onValueChange = { defaultSets = it.filter(Char::isDigit).take(2) },
                         placeholder = "3",
                         modifier = Modifier.weight(1f),
+                        keyboardType = KeyboardType.Number,
                     )
                     if (trackingModeFor(method) == TrackingMode.TIME) {
                         MinimalTextField(
@@ -236,14 +239,16 @@ fun CreateExerciseScreen(
                             onValueChange = { durationSeconds = it.filter(Char::isDigit).take(4) },
                             placeholder = "45",
                             modifier = Modifier.weight(1f),
+                            keyboardType = KeyboardType.Number,
                         )
                     } else {
                         MinimalTextField(
                             label = "Reps",
                             value = defaultReps,
-                            onValueChange = { defaultReps = it.take(8) },
+                            onValueChange = { defaultReps = it.filter(Char::isDigit).take(4) },
                             placeholder = "12",
                             modifier = Modifier.weight(1f),
+                            keyboardType = KeyboardType.Number,
                         )
                     }
                 }
@@ -518,6 +523,7 @@ private fun MinimalTextField(
     supportingText: String? = null,
     singleLine: Boolean = true,
     minLines: Int = 1,
+    keyboardType: KeyboardType = KeyboardType.Text,
 ) {
     Column(modifier = modifier) {
         Text(
@@ -535,6 +541,7 @@ private fun MinimalTextField(
             singleLine = singleLine,
             minLines = minLines,
             shape = MaterialTheme.shapes.large,
+            keyboardOptions = KeyboardOptions(keyboardType = keyboardType),
             colors = OutlinedTextFieldDefaults.colors(
                 focusedBorderColor = EthosAccentViolet.copy(alpha = 0.62f),
                 unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant,

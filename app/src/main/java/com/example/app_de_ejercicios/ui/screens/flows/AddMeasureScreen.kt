@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material3.Icon
@@ -26,6 +27,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.example.app_de_ejercicios.data.BodyMeasure
 import com.example.app_de_ejercicios.data.EthosRepository
@@ -61,12 +63,12 @@ fun AddMeasureScreen(onBack: () -> Unit, onSave: (BodyMeasure) -> Unit) {
         item {
             EthosCard {
                 MeasureField("Fecha", date) { date = it }
-                MeasureField("Peso corporal", weight) { weight = it }
-                MeasureField("Cintura", waist) { waist = it }
-                MeasureField("Pecho", chest) { chest = it }
-                MeasureField("Brazo", arm) { arm = it }
-                MeasureField("Pierna", leg) { leg = it }
-                MeasureField("Cadera", hip) { hip = it }
+                MeasureField("Peso corporal (kg)", weight, numeric = true) { weight = it }
+                MeasureField("Cintura", waist, numeric = true) { waist = it }
+                MeasureField("Pecho", chest, numeric = true) { chest = it }
+                MeasureField("Brazo", arm, numeric = true) { arm = it }
+                MeasureField("Pierna", leg, numeric = true) { leg = it }
+                MeasureField("Cadera", hip, numeric = true) { hip = it }
                 MeasureField("Nota opcional", note) { note = it }
                 if (error.isNotBlank()) Text(error, color = MaterialTheme.colorScheme.error)
             }
@@ -81,6 +83,33 @@ fun AddMeasureScreen(onBack: () -> Unit, onSave: (BodyMeasure) -> Unit) {
 }
 
 @Composable
-private fun MeasureField(label: String, value: String, onValueChange: (String) -> Unit) {
-    OutlinedTextField(value = value, onValueChange = onValueChange, label = { Text(label) }, singleLine = true, modifier = Modifier.fillMaxWidth().padding(top = 10.dp), shape = MaterialTheme.shapes.large)
+private fun MeasureField(label: String, value: String, numeric: Boolean = false, onValueChange: (String) -> Unit) {
+    OutlinedTextField(
+        value = if (numeric) value.filterDecimal() else value,
+        onValueChange = { raw -> onValueChange(if (numeric) raw.filterDecimal().take(6) else raw) },
+        label = { Text(label) },
+        singleLine = true,
+        modifier = Modifier.fillMaxWidth().padding(top = 10.dp),
+        shape = MaterialTheme.shapes.large,
+        keyboardOptions = KeyboardOptions(keyboardType = if (numeric) KeyboardType.Decimal else KeyboardType.Text),
+    )
+}
+
+private fun String.filterDecimal(): String {
+    var dotSeen = false
+    return buildString {
+        this@filterDecimal.forEach { char ->
+            when {
+                char.isDigit() -> append(char)
+                char == '.' && !dotSeen -> {
+                    append(char)
+                    dotSeen = true
+                }
+                char == ',' && !dotSeen -> {
+                    append('.')
+                    dotSeen = true
+                }
+            }
+        }
+    }
 }

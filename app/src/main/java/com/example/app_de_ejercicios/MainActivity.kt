@@ -33,6 +33,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
+import com.example.app_de_ejercicios.data.EthosAppState
 import com.example.app_de_ejercicios.data.EthosRepository
 import com.example.app_de_ejercicios.ui.navigation.AppRoute
 import com.example.app_de_ejercicios.ui.navigation.AppTab
@@ -43,8 +44,8 @@ import com.example.app_de_ejercicios.ui.screens.flows.CreateExerciseScreen
 import com.example.app_de_ejercicios.ui.screens.flows.CreateRoutineAddExerciseScreen
 import com.example.app_de_ejercicios.ui.screens.flows.CreateRoutineStep1Screen
 import com.example.app_de_ejercicios.ui.screens.flows.CreateRoutineStep2Screen
-import com.example.app_de_ejercicios.ui.screens.flows.CreateRoutineStep3Screen
 import com.example.app_de_ejercicios.ui.screens.flows.ExerciseLibraryScreen
+import com.example.app_de_ejercicios.ui.screens.onboarding.OnboardingScreen
 import com.example.app_de_ejercicios.ui.screens.progress.ProgressScreen
 import com.example.app_de_ejercicios.ui.screens.progress.ProgressSessionsScreen
 import com.example.app_de_ejercicios.ui.screens.progress.ProgressStreakScreen
@@ -70,7 +71,7 @@ class MainActivity : ComponentActivity() {
                 colorThemePreference = appState.profile.colorTheme,
                 dynamicColor = appState.profile.dynamicColorEnabled,
             ) {
-                EthosApp(repo)
+                EthosApp(repo = repo, appState = appState)
             }
         }
     }
@@ -108,8 +109,18 @@ private fun ComponentActivity.configureDisplayForHighRefreshRate() {
 }
 
 @Composable
-fun EthosApp(repo: EthosRepository) {
-    val appState by repo.state
+fun EthosApp(repo: EthosRepository, appState: EthosAppState) {
+    if (!appState.onboardingCompleted) {
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(MaterialTheme.colorScheme.background),
+        ) {
+            OnboardingScreen(onFinish = repo::completeOnboarding)
+        }
+        return
+    }
+
     val navController = rememberNavController()
     val currentRoute = navController.currentBackStackEntryAsState().value?.destination?.route
         ?: AppTab.HOY.route
@@ -229,35 +240,35 @@ fun EthosApp(repo: EthosRepository) {
             .background(MaterialTheme.colorScheme.background),
     ) {
         NavHost(
-            navController = navController,
-            startDestination = AppTab.HOY.route,
-            modifier = Modifier
-                .fillMaxSize()
-                .statusBarsPadding(),
-            enterTransition = {
-                val initialMain = isMainRoute(initialState.destination.route)
-                val targetMain = isMainRoute(targetState.destination.route)
-                if (initialMain && targetMain) EnterTransition.None else openedScreenEnter(targetMain)
-            },
-            exitTransition = {
-                val initialMain = isMainRoute(initialState.destination.route)
-                val targetMain = isMainRoute(targetState.destination.route)
-                when {
-                    initialMain && targetMain -> ExitTransition.None
-                    initialMain -> fadeOut(animationSpec = tween(90))
-                    else -> openedScreenExit(closingDown = false)
-                }
-            },
-            popEnterTransition = {
-                val initialMain = isMainRoute(initialState.destination.route)
-                val targetMain = isMainRoute(targetState.destination.route)
-                if (initialMain && targetMain) EnterTransition.None else openedScreenEnter(targetMain)
-            },
-            popExitTransition = {
-                val initialMain = isMainRoute(initialState.destination.route)
-                val targetMain = isMainRoute(targetState.destination.route)
-                if (initialMain && targetMain) ExitTransition.None else openedScreenExit(closingDown = true)
-            },
+                navController = navController,
+                startDestination = AppTab.HOY.route,
+                modifier = Modifier
+                    .fillMaxSize()
+                    .statusBarsPadding(),
+                enterTransition = {
+                    val initialMain = isMainRoute(initialState.destination.route)
+                    val targetMain = isMainRoute(targetState.destination.route)
+                    if (initialMain && targetMain) EnterTransition.None else openedScreenEnter(targetMain)
+                },
+                exitTransition = {
+                    val initialMain = isMainRoute(initialState.destination.route)
+                    val targetMain = isMainRoute(targetState.destination.route)
+                    when {
+                        initialMain && targetMain -> ExitTransition.None
+                        initialMain -> fadeOut(animationSpec = tween(90))
+                        else -> openedScreenExit(closingDown = false)
+                    }
+                },
+                popEnterTransition = {
+                    val initialMain = isMainRoute(initialState.destination.route)
+                    val targetMain = isMainRoute(targetState.destination.route)
+                    if (initialMain && targetMain) EnterTransition.None else openedScreenEnter(targetMain)
+                },
+                popExitTransition = {
+                    val initialMain = isMainRoute(initialState.destination.route)
+                    val targetMain = isMainRoute(targetState.destination.route)
+                    if (initialMain && targetMain) ExitTransition.None else openedScreenExit(closingDown = true)
+                },
         ) {
             composable(AppTab.HOY.route) {
                 MainTabsContent()
@@ -342,19 +353,6 @@ fun EthosApp(repo: EthosRepository) {
                     },
                 )
             }
-            composable(AppRoute.CREAR_RUTINA_3) {
-                CreateRoutineStep3Screen(
-                    exercises = appState.customExercises,
-                    onBack = { navController.popBackStack() },
-                    onAddExercise = { section ->
-                        navController.navigate(AppRoute.createRoutineAddExercise(section.name))
-                    },
-                    onSave = {
-                        repo.saveRoutine(it)
-                        finishFlowToTab(AppTab.ENTRENAR.route)
-                    },
-                )
-            }
             composable(
                 route = AppRoute.CREAR_RUTINA_ADD_EXERCISE,
                 arguments = listOf(navArgument("section") { type = NavType.StringType }),
@@ -426,7 +424,7 @@ fun EthosApp(repo: EthosRepository) {
             }
         }
         AnimatedVisibility(
-            visible = currentRoute in mainRoutes && appState.onboardingCompleted && !mainOverlayOpen,
+            visible = currentRoute in mainRoutes && !mainOverlayOpen,
             modifier = Modifier.align(Alignment.BottomCenter),
             enter = fadeIn(animationSpec = tween(140)) +
                 slideInVertically(animationSpec = tween(190), initialOffsetY = { it / 2 }),

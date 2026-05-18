@@ -108,6 +108,11 @@ tmp/device_screens/
 - La sesion activa debe guardar `WorkoutSetLog` por serie mediante `buildWorkoutSessionFromLogs`; el registro del dia no modifica `RoutineSetPlan`.
 - `TrainingSessionNotificationService` es solo espejo de cronometro/fase/avisos. La pantalla de sesion activa sigue siendo la fuente del estado real.
 - Para esta tanda, `:app:testDebugUnitTest` paso despues de modelo, creacion/detalle y sesion/notificacion; `compileDebugKotlin` tarda alrededor de 2-3 minutos y sigue siendo normal con el catalogo grande.
+- Nueva tanda 2026-05-17: antes de tocar logo/onboarding/inputs se creo checkpoint `bb19e56 checkpoint: refine routine creation and launch polish`.
+- El splash transparente se resuelve quitando `android:windowSplashScreenIconBackgroundColor`; si vuelve el cuadrado detras del logo, revisar primero `values/themes.xml` y `drawable/ethos_splash_icon.xml`.
+- Para arranque frio, `EthosApp` debe devolver temprano a `OnboardingScreen` cuando `onboardingCompleted=false`; no crear `NavHost`/pager antes de completar el inicio.
+- La tasa alta de refresco se pide desde `MainActivity.configureDisplayForHighRefreshRate()`. No usar loops de animacion por frames; Compose debe seguir animaciones por tiempo para adaptarse a 90/120 Hz.
+- Los campos numericos nuevos deben combinar `KeyboardType.Number`/`Decimal` con sanitizado; confiar solo en el teclado no evita pegado de letras.
 
 ## Verificacion 2026-05-12
 

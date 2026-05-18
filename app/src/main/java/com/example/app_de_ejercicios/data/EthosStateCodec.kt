@@ -55,7 +55,7 @@ object EthosStateCodec {
                     notificationsEnabled = parts.getOrElse(7) { "true" }.toBoolean(),
                     reminderTime = parts.getOrElse(8) { "08:00" },
                     reminderDays = parts.getOrElse(9) { "" }.splitCsvInts(),
-                    dynamicColorEnabled = parts.getOrElse(10) { "true" }.toBoolean(),
+                    dynamicColorEnabled = parts.getOrElse(10) { "false" }.toBoolean(),
                     colorTheme = enumValue(parts.getOrNull(11), ColorThemePreference.GREEN),
                 )
                 "routine" -> routines += SavedRoutine(

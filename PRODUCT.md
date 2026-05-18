@@ -16,6 +16,10 @@ No es una red social, no es una plataforma con login, no es un dashboard de rend
 - Las rutinas pueden estar activadas o pausadas. Pausar no borra la rutina; solo evita que aparezca como recomendacion activa.
 - Las medidas corporales pertenecen a `Perfil`; `Progreso` resume entrenamiento registrado.
 - Las pantallas internas que no necesitan la bottom nav deben esconderla con una transicion suave y devolverla al retroceder.
+- La primera apertura muestra un onboarding real, local y ligero para nombre, avatar, enfoque, equipo y unidades. Despues de completarlo, la app abre en `Inicio`.
+- Material You/dynamic color queda apagado por defecto para no romper los colores de `Inicio`; se puede activar en `Perfil > Tema`.
+- El splash debe mostrar un simbolo propio de Ethos sin cuadrado visible, sobre fondo negro.
+- La app debe pedir la tasa alta de refresco disponible cuando el dispositivo lo soporte y mantener animaciones basadas en tiempo, no en frames fijos.
 - Se pueden usar datos de muestra para mostrar estados completos, pero no hardcodear grandes datasets dentro de composables.
 
 ## Navegacion Principal
@@ -114,9 +118,11 @@ Sesion activa:
 
 - rutina activa
 - cronometro total desde que empieza la rutina
-- ejercicio actual, siguiente ejercicio y progreso de ejercicios completados
+- lista compacta de todos los ejercicios de la rutina, con estado actual/completado/pendiente
+- barra de progreso de ejercicios completados
 - temporizador por ejercicio cuando corresponde
-- registro editable por serie: repeticiones, tiempo, peso/resistencia y descanso segun el ejercicio
+- registro editable por serie: repeticiones, tiempo y peso/resistencia segun el ejercicio
+- el descanso se define a nivel de ejercicio y aplica a todas sus series
 - al salir despues de comenzar, preguntar si se desea cancelar la rutina
 - notificacion foreground con cronometro de sesion y avisos al terminar tiempos de ejercicio o descanso
 - finalizar sesion guarda `WorkoutSession` con logs por serie y vuelve a `Inicio`, donde el progreso se ve al final
@@ -179,8 +185,11 @@ Perfil local y ajustes:
 - `Calentamiento` aparece primero y puede quedar vacio con una explicacion clara
 - `Principal` empieza vacio y exige al menos un ejercicio para guardar
 - los ejercicios no aparecen desde el inicio; un boton dedicado abre el buscador para el lugar elegido
+- el buscador para anadir ejercicios es una pantalla interna, permite seleccionar varios ejercicios y volver con un check verde inferior derecho
 - no mostrar CTA para crear ejercicio personalizado dentro de este flujo
-- cada ejercicio agregado permite configurar series y editar reps, tiempo, peso/resistencia y descanso segun corresponda
+- cada ejercicio agregado permite configurar series y editar reps, tiempo y peso/resistencia segun corresponda
+- el descanso se configura una vez por ejercicio con selector tipo rueda; las series heredan ese descanso
+- los campos de peso muestran `kg`; los campos numericos usan teclado numerico/decimal y sanitizan letras
 - la duracion de rutina se calcula desde los ejercicios configurados, no se escribe a mano
 - `Guardar rutina` no aparece hasta que exista al menos un ejercicio principal
 - botones `Atras` y `Guardar rutina`
@@ -222,6 +231,7 @@ La direccion actual:
 - modo oscuro como referencia principal del producto
 - modo claro soportado con el mismo lenguaje visual, traducido a fondos calidos y superficies claras suaves
 - Material You opcional para adaptar acentos del sistema cuando Android lo soporte; si se desactiva o no esta disponible, se usa la paleta Ethos
+- Material You apagado por defecto; el color inicial de `Inicio` debe ser Ethos estable, no dependiente del wallpaper del telefono
 - Material You no debe reemplazar las superficies base de Ethos ni volver la app de un solo color. Se usa en acentos, seleccion y controles menores; los CTAs principales pueden mantener acento Ethos controlado para evitar exceso de verde/azul del wallpaper.
 - fondo oscuro principal `#000000`
 - tarjetas carbon solidas: `#15161A`, `#18191D`, `#202126`

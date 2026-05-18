@@ -9,6 +9,7 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -54,6 +55,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.app_de_ejercicios.data.AvatarChoice
@@ -70,8 +72,6 @@ import com.example.app_de_ejercicios.ui.components.EthosPrimaryButton
 import com.example.app_de_ejercicios.ui.components.EthosSecondaryButton
 import com.example.app_de_ejercicios.ui.components.avatarRes
 import com.example.app_de_ejercicios.ui.components.noRippleClickable
-import com.example.app_de_ejercicios.ui.screens.onboarding.ChipSection
-import com.example.app_de_ejercicios.ui.screens.onboarding.MultiChipSection
 import com.example.app_de_ejercicios.ui.theme.BottomNavClearance
 import com.example.app_de_ejercicios.ui.theme.EthosAccentGreen
 import com.example.app_de_ejercicios.ui.theme.EthosAccentMint
@@ -438,11 +438,12 @@ private fun NotificationEditor(profile: EthosProfile, onChange: (EthosProfile) -
         Spacer(Modifier.height(12.dp))
         OutlinedTextField(
             value = profile.reminderTime,
-            onValueChange = { onChange(profile.copy(reminderTime = it.filter { char -> char.isDigit() || char == ':' }.take(5))) },
+            onValueChange = { onChange(profile.copy(reminderTime = formatReminderTimeInput(it))) },
             label = { Text("Hora") },
             modifier = Modifier.fillMaxWidth(),
             singleLine = true,
             shape = MaterialTheme.shapes.large,
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
         )
         Spacer(Modifier.height(12.dp))
         MultiChipSection("Días activos", listOf("L", "M", "X", "J", "V", "S", "D"), profile.reminderDays.map { dayLabel(it) }.toSet()) { label ->
@@ -568,6 +569,47 @@ private fun DetailHint(text: String) {
     }
 }
 
+@Composable
+private fun ChipSection(title: String, options: List<String>, selectedIndex: Int, onSelect: (Int) -> Unit) {
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Text(title, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold)
+        options.chunked(2).forEachIndexed { rowIndex, row ->
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                row.forEachIndexed { indexInRow, option ->
+                    val index = rowIndex * 2 + indexInRow
+                    EthosFilterChip(
+                        label = option,
+                        selected = selectedIndex == index,
+                        modifier = Modifier.weight(1f),
+                        onClick = { onSelect(index) },
+                    )
+                }
+                if (row.size == 1) Spacer(Modifier.weight(1f))
+            }
+        }
+    }
+}
+
+@Composable
+private fun MultiChipSection(title: String, options: List<String>, selected: Set<String>, onToggle: (String) -> Unit) {
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Text(title, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold)
+        options.chunked(2).forEach { row ->
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                row.forEach { option ->
+                    EthosFilterChip(
+                        label = option,
+                        selected = option in selected,
+                        modifier = Modifier.weight(1f),
+                        onClick = { onToggle(option) },
+                    )
+                }
+                if (row.size == 1) Spacer(Modifier.weight(1f))
+            }
+        }
+    }
+}
+
 private fun sectionTitle(section: ProfileSection): String = when (section) {
     ProfileSection.IDENTITY -> "Identidad"
     ProfileSection.OBJECTIVE -> "Objetivo"
@@ -632,6 +674,14 @@ private fun colorThemeLabel(value: ColorThemePreference): String = when (value) 
 
 private fun dayLabel(day: Int): String = listOf("L", "M", "X", "J", "V", "S", "D").getOrElse(day - 1) { "L" }
 private fun dayNumber(label: String): Int = listOf("L", "M", "X", "J", "V", "S", "D").indexOf(label).takeIf { it >= 0 }?.plus(1) ?: 1
+
+private fun formatReminderTimeInput(raw: String): String {
+    val digits = raw.filter(Char::isDigit).take(4)
+    return when {
+        digits.length <= 2 -> digits
+        else -> "${digits.take(2)}:${digits.drop(2)}"
+    }
+}
 
 private fun measureSummary(measure: BodyMeasure): String {
     val parts = buildList {

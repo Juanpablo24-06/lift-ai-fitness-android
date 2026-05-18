@@ -62,7 +62,6 @@ enum class AppTab(
 }
 
 object AppRoute {
-    const val ONBOARDING = "onboarding"
     const val RUTINAS = "routines"
     const val PROGRESO = "progress"
     const val PROGRESS_SESSIONS = "progress_sessions"
@@ -72,7 +71,6 @@ object AppRoute {
     const val WEEK_DETAIL = "week_detail"
     const val CREAR_RUTINA_1 = "create_routine_step_1"
     const val CREAR_RUTINA_2 = "create_routine_step_2"
-    const val CREAR_RUTINA_3 = "create_routine_step_3"
     const val CREAR_RUTINA_ADD_EXERCISE = "create_routine_add_exercise/{section}"
     const val BIBLIOTECA_EJERCICIOS = "exercise_library"
     const val CREAR_EJERCICIO = "create_exercise"

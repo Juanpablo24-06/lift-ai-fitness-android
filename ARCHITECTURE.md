@@ -43,7 +43,7 @@ app/src/main/java/com/example/app_de_ejercicios/
 : Datos base y catalogos. La biblioteca grande de ejercicios esta partida en varios `ExerciseLibraryDataPartXX.kt` y alimenta el catalogo offline usado por `BaseExercises`.
 
 `ui/theme/`
-: Colores, tipografia, shapes y `EthosTheme`. La app respeta `ThemePreference.LIGHT`, `DARK` y `SYSTEM`, `ColorThemePreference` para la tematica (`GREEN`, `VIOLET_ORANGE`, `RED_BLUE`) y el flag independiente `EthosProfile.dynamicColorEnabled` para Material You/dynamic color. Dynamic color solo injerta acentos del telefono sobre las superficies Ethos para no romper contraste ni materialidad.
+: Colores, tipografia, shapes y `EthosTheme`. La app respeta `ThemePreference.LIGHT`, `DARK` y `SYSTEM`, `ColorThemePreference` para la tematica (`GREEN`, `VIOLET_ORANGE`, `RED_BLUE`) y el flag independiente `EthosProfile.dynamicColorEnabled` para Material You/dynamic color. Dynamic color esta apagado por defecto y, si se activa, solo injerta acentos del telefono sobre las superficies Ethos para no romper contraste ni materialidad.
 
 `ui/components/`
 : Componentes reutilizables, mapeo de assets, tarjetas, botones, rows y patrones visuales comunes. Tambien contiene utilidades de interaccion como `noRippleClickable` para superficies custom donde el ripple Material rectangular rompe el diseno.
@@ -56,11 +56,12 @@ app/src/main/java/com/example/app_de_ejercicios/
 
 ## Flujo Principal
 
-1. `MainActivity` crea `EthosRepository`.
+1. `MainActivity` crea `EthosRepository`, aplica tema y pide una tasa de refresco alta si el dispositivo la ofrece.
 2. `EthosTheme` recibe la preferencia de claro/oscuro/sistema, la tematica de color y el flag Material You; cuando Android soporta dynamic color copia acentos/seleccion del sistema sobre la base Ethos. El fondo, las superficies principales y los CTAs reutilizables permanecen controlados por Ethos para que las tarjetas no desaparezcan ni la app quede dominada por un color del wallpaper.
-3. `EthosApp` configura `NavHost` con inicio en `AppTab.HOY.route`, etiquetado como `Inicio`.
-4. Las pantallas reciben `state` y callbacks del repositorio.
-5. El bottom navigation aparece solo en la shell principal; esas tabs se renderizan en `HorizontalPager` para permitir swipe horizontal con previsualizacion durante el arrastre. Las rutas internas salen de esa shell con transiciones suaves y vuelven a la pagina visible esperada. Vistas internas dentro de una tab pueden ocultar la barra temporalmente sin salir del `NavHost`.
+3. Si `onboardingCompleted` es `false`, `EthosApp` renderiza solo `OnboardingScreen` y no crea `NavHost` ni `HorizontalPager`; esto reduce trabajo en arranque frio.
+4. Tras onboarding, `EthosApp` configura `NavHost` con inicio en `AppTab.HOY.route`, etiquetado como `Inicio`.
+5. Las pantallas reciben `state` y callbacks del repositorio.
+6. El bottom navigation aparece solo en la shell principal; esas tabs se renderizan en `HorizontalPager` para permitir swipe horizontal con previsualizacion durante el arrastre. Las rutas internas salen de esa shell con transiciones suaves y vuelven a la pagina visible esperada. Vistas internas dentro de una tab pueden ocultar la barra temporalmente sin salir del `NavHost`.
 
 ## Rutas
 
@@ -81,7 +82,6 @@ Subflujos:
 - `week_detail`
 - `create_routine_step_1`
 - `create_routine_step_2`
-- `create_routine_step_3`
 - `exercise_library`
 - `create_exercise`
 - `add_measure`
@@ -109,6 +109,8 @@ Las pantallas internas de progreso comparten esos helpers y solo leen `WorkoutSe
 
 El formato serializado vive en `EthosStateCodec`. Si se cambian modelos persistidos, agregar tests para campos nuevos. En el rediseño de `Entrenar` no es requisito conservar rutinas locales de versiones anteriores: se prioriza el modelo nuevo por serie y se puede limpiar datos viejos si el flujo lo necesita.
 
+`RoutineExercise.restSeconds` es la fuente del descanso del ejercicio. `RoutineSetPlan.restSeconds` se mantiene serializado para logs/plantillas, pero las pantallas de creacion normalizan todas las series al descanso del ejercicio para no editarlo repetido por serie.
+
 ## Notificaciones De Sesion
 
 `training/TrainingSessionNotificationService.kt` es un foreground service iniciado por el usuario desde la sesion activa. Declara tipo `specialUse` para cronometro de entrenamiento, crea su canal y muestra una notificacion persistente con chronometer. La pantalla de sesion sigue siendo la fuente del estado real; el servicio solo refleja cronometro, fase actual y avisos de transicion.
@@ -129,6 +131,8 @@ stitch/
 ```
 
 No usar imagenes de referencia como pantalla completa. Deben convertirse en UI Compose real y assets optimizados.
+
+El splash usa `drawable/ethos_splash_icon.xml` como simbolo transparente animado sobre fondo negro; no debe agregarse `windowSplashScreenIconBackgroundColor`, porque Android dibuja un cuadro detras del icono.
 
 ## Verificacion
 

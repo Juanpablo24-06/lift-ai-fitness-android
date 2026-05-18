@@ -12,7 +12,6 @@
     <style name="Theme.Ethos.Launch" parent="android:Theme.Material.NoActionBar">
         <item name="android:windowSplashScreenBackground">@color/ethos_splash_background</item>
         <item name="android:windowSplashScreenAnimatedIcon">@drawable/ethos_splash_animated</item>
-        <item name="android:windowSplashScreenIconBackgroundColor">@color/ethos_splash_icon_background</item>
         <item name="android:windowNoTitle">true</item>
         <item name="android:windowActionBar">false</item>
         <item name="android:windowLightStatusBar">false</item>

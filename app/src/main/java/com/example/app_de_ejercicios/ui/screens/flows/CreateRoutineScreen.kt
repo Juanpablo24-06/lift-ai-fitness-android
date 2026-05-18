@@ -52,6 +52,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -103,6 +105,18 @@ private object RoutineDraft {
         } else {
             if (mainExercises.none { it.exerciseId == item.exerciseId }) mainExercises = mainExercises + item
         }
+    }
+
+    fun toggleExercise(exercise: SavedExercise, section: RoutineExerciseSection): Boolean {
+        val current = if (section == RoutineExerciseSection.WARMUP) warmupExercises else mainExercises
+        val exists = current.any { it.exerciseId == exercise.id }
+        val next = if (exists) current.filterNot { it.exerciseId == exercise.id } else current + exercise.toRoutineExercise(section)
+        if (section == RoutineExerciseSection.WARMUP) {
+            warmupExercises = next
+        } else {
+            mainExercises = next
+        }
+        return !exists
     }
 
     fun reset() {
@@ -222,14 +236,23 @@ fun CreateRoutineStep1Screen(onBack: () -> Unit, onNext: () -> Unit) {
                     onDateSelected = { date ->
                         when (pickerTarget) {
                             DateTarget.START -> {
-                                startDate = date.toString()
-                                if (endDate.toIsoDateOrNull()?.isBefore(date) == true) endDate = ""
-                                pickerTarget = DateTarget.END
-                                month = YearMonth.from(date)
+                                if (startDate.toIsoDateOrNull() == date) {
+                                    startDate = ""
+                                    endDate = ""
+                                    pickerTarget = null
+                                } else {
+                                    startDate = date.toString()
+                                    if (endDate.toIsoDateOrNull()?.isBefore(date) == true) endDate = ""
+                                    pickerTarget = DateTarget.END
+                                    month = YearMonth.from(date)
+                                }
                             }
                             DateTarget.END -> {
                                 val start = startDate.toIsoDateOrNull()
-                                if (start != null && date.isBefore(start)) {
+                                if (endDate.toIsoDateOrNull() == date) {
+                                    endDate = ""
+                                    pickerTarget = null
+                                } else if (start != null && date.isBefore(start)) {
                                     startDate = date.toString()
                                     endDate = ""
                                     pickerTarget = DateTarget.END
@@ -364,21 +387,6 @@ fun CreateRoutineStep2Screen(
 }
 
 @Composable
-fun CreateRoutineStep3Screen(
-    exercises: List<SavedExercise>,
-    onBack: () -> Unit,
-    onAddExercise: (RoutineExerciseSection) -> Unit,
-    onSave: (SavedRoutine) -> Unit,
-) {
-    CreateRoutineStep2Screen(
-        exercises = exercises,
-        onBack = onBack,
-        onAddExercise = onAddExercise,
-        onSave = onSave,
-    )
-}
-
-@Composable
 fun CreateRoutineAddExerciseScreen(
     exercises: List<SavedExercise>,
     sectionArg: String?,
@@ -391,9 +399,11 @@ fun CreateRoutineAddExerciseScreen(
     val allExercises = remember(exercises) { (BaseExercises.all + exercises).distinctBy { it.id } }
     val filters = listOf("Todos", "Piernas", "Pecho", "Espalda", "Core", "Movilidad", "Sin equipo")
     val selectedIds = remember(targetSection) {
-        (if (targetSection == RoutineExerciseSection.WARMUP) RoutineDraft.warmupExercises else RoutineDraft.mainExercises)
+        mutableStateListOf<String>().apply {
+            addAll((if (targetSection == RoutineExerciseSection.WARMUP) RoutineDraft.warmupExercises else RoutineDraft.mainExercises)
             .map { it.exerciseId }
-            .toSet()
+            .distinct())
+        }
     }
     val available = remember(query, filter, allExercises) {
         allExercises
@@ -415,7 +425,7 @@ fun CreateRoutineAddExerciseScreen(
 
     FlowScaffold(
         title = "Añadir ejercicio",
-        subtitle = "Busca y elige para ${sectionLabel(targetSection).lowercase(Locale.ROOT)}.",
+        subtitle = "Elige uno o varios para ${sectionLabel(targetSection).lowercase(Locale.ROOT)}.",
         section = CreateRoutineSection.EXERCISES,
         onBack = onBack,
     ) {
@@ -455,10 +465,38 @@ fun CreateRoutineAddExerciseScreen(
                     selected = exercise.id in selectedIds,
                     targetSection = targetSection,
                     onClick = {
-                        RoutineDraft.addExercise(exercise, targetSection)
-                        onAdded()
+                        val added = RoutineDraft.toggleExercise(exercise, targetSection)
+                        if (added && exercise.id !in selectedIds) selectedIds.add(exercise.id)
+                        if (!added) selectedIds.remove(exercise.id)
                     },
                 )
+            }
+        }
+        item {
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
+                horizontalArrangement = Arrangement.End,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                if (selectedIds.isNotEmpty()) {
+                    Text(
+                        "${selectedIds.size} seleccionados",
+                        modifier = Modifier.padding(end = 12.dp),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        fontWeight = FontWeight.Bold,
+                    )
+                }
+                Surface(
+                    modifier = Modifier.size(58.dp).noRippleClickable(onClick = onAdded),
+                    shape = CircleShape,
+                    color = EthosAccentGreen,
+                    shadowElevation = 0.dp,
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Icon(Icons.Rounded.Check, contentDescription = "Listo", tint = MaterialTheme.colorScheme.onPrimary, modifier = Modifier.size(28.dp))
+                    }
+                }
             }
         }
     }
@@ -498,7 +536,7 @@ private fun WeekSelector(states: MutableList<DayColumnState>, onChange: (Int) ->
                 }
                 LegendPill("Entreno", MaterialTheme.colorScheme.primary)
                 Spacer(Modifier.width(8.dp))
-                LegendPill("Recuperacion", EthosAccentViolet)
+                LegendPill("Recuperación", EthosAccentViolet)
             }
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth()) {
                 weekDays.forEachIndexed { index, day ->
@@ -832,6 +870,7 @@ private fun ExerciseAddRow(exercise: SavedExercise, selected: Boolean, targetSec
 
 @Composable
 private fun RoutineExerciseEditor(exercise: SavedExercise?, item: RoutineExercise, onChange: (RoutineExercise) -> Unit, onRemove: () -> Unit) {
+    var restPickerOpen by remember(item.exerciseId) { mutableStateOf(false) }
     Surface(modifier = Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surface, shadowElevation = 0.dp) {
         Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             if (exercise != null && hasEthosIllustration(exercise.illustration)) {
@@ -854,6 +893,12 @@ private fun RoutineExerciseEditor(exercise: SavedExercise?, item: RoutineExercis
                     Text("Quitar", modifier = Modifier.noRippleClickable(onClick = onRemove), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
                 }
             }
+            ExerciseRestControl(
+                restSeconds = item.restSeconds,
+                expanded = restPickerOpen,
+                onToggle = { restPickerOpen = !restPickerOpen },
+                onChange = { onChange(item.withRestSeconds(it)) },
+            )
             item.effectiveSetPlans().forEachIndexed { index, plan ->
                 SetPlanEditor(
                     exercise = exercise,
@@ -881,6 +926,55 @@ private fun RoutineExerciseEditor(exercise: SavedExercise?, item: RoutineExercis
 }
 
 @Composable
+private fun ExerciseRestControl(restSeconds: Int, expanded: Boolean, onToggle: () -> Unit, onChange: (Int) -> Unit) {
+    Surface(
+        modifier = Modifier.fillMaxWidth().noRippleClickable(onClick = onToggle),
+        shape = MaterialTheme.shapes.large,
+        color = MaterialTheme.colorScheme.surfaceContainerLow,
+        shadowElevation = 0.dp,
+    ) {
+        Column(Modifier.padding(horizontal = 12.dp, vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text("Descanso", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold)
+                    Text("Aplica a todas las series del ejercicio.", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+                Text(formatRest(restSeconds), style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
+            }
+            AnimatedVisibility(visible = expanded) {
+                RestWheel(
+                    value = restSeconds,
+                    onChange = onChange,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun RestWheel(value: Int, onChange: (Int) -> Unit) {
+    val steps = remember { listOf(0, 15, 30, 45, 60, 75, 90, 120, 180, 240, 300) }
+    val currentIndex = steps.indexOf(value).takeIf { it >= 0 } ?: steps.indexOf(steps.minBy { kotlin.math.abs(it - value) })
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
+        IconButton(onClick = { onChange(steps[(currentIndex - 1).coerceAtLeast(0)]) }) {
+            Icon(Icons.Rounded.KeyboardArrowDown, contentDescription = "Bajar descanso", tint = MaterialTheme.colorScheme.primary)
+        }
+        Surface(shape = CircleShape, color = ethosTintedSurface(MaterialTheme.colorScheme.primary, darkAlpha = 0.14f), shadowElevation = 0.dp) {
+            Text(
+                formatRest(value),
+                modifier = Modifier.padding(horizontal = 18.dp, vertical = 10.dp),
+                style = MaterialTheme.typography.titleSmall,
+                color = MaterialTheme.colorScheme.onSurface,
+                fontWeight = FontWeight.Bold,
+            )
+        }
+        IconButton(onClick = { onChange(steps[(currentIndex + 1).coerceAtMost(steps.lastIndex)]) }) {
+            Icon(Icons.Rounded.KeyboardArrowUp, contentDescription = "Subir descanso", tint = MaterialTheme.colorScheme.primary)
+        }
+    }
+}
+
+@Composable
 private fun SetPlanEditor(exercise: SavedExercise?, plan: RoutineSetPlan, onChange: (RoutineSetPlan) -> Unit, onRemove: () -> Unit) {
     val mode = exercise?.trackingMode ?: TrackingMode.REPS
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -894,13 +988,16 @@ private fun SetPlanEditor(exercise: SavedExercise?, plan: RoutineSetPlan, onChan
                     onChange(plan.copy(durationSeconds = it.toIntOrNull()?.coerceAtLeast(5) ?: plan.durationSeconds))
                 }
             } else {
-                SmallTextField("Reps", plan.reps, Modifier.weight(1f)) { onChange(plan.copy(reps = it.take(8))) }
+                SmallNumberField("Reps", plan.reps, Modifier.weight(1f)) { onChange(plan.copy(reps = it)) }
             }
-            SmallTextField(if (mode == TrackingMode.RESISTANCE) "Resistencia" else "Peso", plan.weightText, Modifier.weight(1f)) {
-                onChange(plan.copy(weightText = it.take(12)))
-            }
-            SmallNumberField("Descanso", plan.restSeconds.toString(), Modifier.weight(1f)) {
-                onChange(plan.copy(restSeconds = it.toIntOrNull()?.coerceAtLeast(0) ?: plan.restSeconds))
+            if (mode == TrackingMode.RESISTANCE) {
+                SmallTextField("Resistencia", plan.weightText, Modifier.weight(1f)) {
+                    onChange(plan.copy(weightText = it.take(12)))
+                }
+            } else {
+                SmallDecimalField("Peso (kg)", plan.weightText, Modifier.weight(1f)) {
+                    onChange(plan.copy(weightText = it))
+                }
             }
         }
     }
@@ -940,11 +1037,32 @@ private fun DecisionChip(label: String, selected: Boolean, onClick: () -> Unit) 
 
 @Composable
 private fun SmallNumberField(label: String, value: String, modifier: Modifier, onValueChange: (String) -> Unit) {
-    SmallTextField(label, value, modifier) { onValueChange(it.filter(Char::isDigit).take(4)) }
+    SmallTextField(
+        label = label,
+        value = value.filter(Char::isDigit).take(4),
+        modifier = modifier,
+        keyboardType = KeyboardType.Number,
+    ) { onValueChange(it.filter(Char::isDigit).take(4)) }
 }
 
 @Composable
-private fun SmallTextField(label: String, value: String, modifier: Modifier, onValueChange: (String) -> Unit) {
+private fun SmallDecimalField(label: String, value: String, modifier: Modifier, onValueChange: (String) -> Unit) {
+    SmallTextField(
+        label = label,
+        value = value.filterDecimal().take(6),
+        modifier = modifier,
+        keyboardType = KeyboardType.Decimal,
+    ) { onValueChange(it.filterDecimal().take(6)) }
+}
+
+@Composable
+private fun SmallTextField(
+    label: String,
+    value: String,
+    modifier: Modifier,
+    keyboardType: KeyboardType = KeyboardType.Text,
+    onValueChange: (String) -> Unit,
+) {
     OutlinedTextField(
         value = value,
         onValueChange = onValueChange,
@@ -952,6 +1070,7 @@ private fun SmallTextField(label: String, value: String, modifier: Modifier, onV
         label = { Text(label) },
         singleLine = true,
         shape = MaterialTheme.shapes.large,
+        keyboardOptions = KeyboardOptions(keyboardType = keyboardType),
         colors = OutlinedTextFieldDefaults.colors(
             focusedBorderColor = MaterialTheme.colorScheme.outlineVariant,
             unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant,
@@ -1022,15 +1141,32 @@ private fun RoutineExercise.withUpdatedPlan(index: Int, plan: RoutineSetPlan): R
     return withPlans(plans)
 }
 
+private fun RoutineExercise.withRestSeconds(seconds: Int): RoutineExercise {
+    val normalizedRest = seconds.coerceIn(0, 600)
+    return copy(
+        restSeconds = normalizedRest,
+        setPlans = effectiveSetPlans().map { it.copy(restSeconds = normalizedRest) },
+    )
+}
+
 private fun RoutineExercise.withPlans(plans: List<RoutineSetPlan>): RoutineExercise {
-    val normalized = plans.mapIndexed { index, plan -> plan.copy(setNumber = index + 1) }
+    val normalized = plans.mapIndexed { index, plan -> plan.copy(setNumber = index + 1, restSeconds = restSeconds) }
     return copy(
         sets = normalized.size,
         reps = normalized.firstOrNull()?.reps.orEmpty(),
         durationSeconds = normalized.firstOrNull()?.durationSeconds ?: durationSeconds,
-        restSeconds = normalized.firstOrNull()?.restSeconds ?: restSeconds,
+        restSeconds = restSeconds,
         setPlans = normalized,
     )
+}
+
+private fun formatRest(seconds: Int): String {
+    val safe = seconds.coerceAtLeast(0)
+    return when {
+        safe < 60 -> "${safe}s"
+        safe % 60 == 0 -> "${safe / 60} min"
+        else -> "${safe / 60}m ${safe % 60}s"
+    }
 }
 
 private fun sectionLabel(section: RoutineExerciseSection): String = when (section) {
@@ -1047,6 +1183,25 @@ private fun String.toIsoDateOrNull(): LocalDate? = runCatching {
 
 private fun String.toLocalTimeOrDefault(): LocalTime =
     runCatching { LocalTime.parse(this) }.getOrDefault(LocalTime.of(7, 30))
+
+private fun String.filterDecimal(): String {
+    var dotSeen = false
+    return buildString {
+        this@filterDecimal.forEach { char ->
+            when {
+                char.isDigit() -> append(char)
+                char == '.' && !dotSeen -> {
+                    append(char)
+                    dotSeen = true
+                }
+                char == ',' && !dotSeen -> {
+                    append('.')
+                    dotSeen = true
+                }
+            }
+        }
+    }
+}
 
 private fun Int.to12Hour(): Int {
     val value = this % 12

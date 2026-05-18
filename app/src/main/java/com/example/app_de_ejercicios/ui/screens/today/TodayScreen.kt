@@ -58,10 +58,11 @@ import com.example.app_de_ejercicios.data.weeklyTrainingStatus
 import com.example.app_de_ejercicios.ui.components.noRippleClickable
 import com.example.app_de_ejercicios.ui.theme.BottomNavClearance
 import com.example.app_de_ejercicios.ui.theme.DoneColor
+import com.example.app_de_ejercicios.ui.theme.EthosAccentBlue
 import com.example.app_de_ejercicios.ui.theme.EthosAccentGreen
 import com.example.app_de_ejercicios.ui.theme.EthosAccentMint
 import com.example.app_de_ejercicios.ui.theme.EthosAccentOrange
-import com.example.app_de_ejercicios.ui.theme.EthosAccentViolet
+import com.example.app_de_ejercicios.ui.theme.StreakGold
 import com.example.app_de_ejercicios.ui.theme.ethosSoftSurface
 import com.example.app_de_ejercicios.ui.theme.ethosTintedSurface
 import java.time.LocalDate
@@ -148,7 +149,7 @@ private fun TodayHeader(name: String) {
             InfoPill(
                 text = todayLabel(),
                 icon = Icons.Rounded.CalendarToday,
-                accent = EthosAccentOrange,
+                accent = EthosAccentBlue,
             )
         }
     }
@@ -164,7 +165,7 @@ private fun TodaySessionCard(
     val label = if (routine == null) "Sin rutina activa" else if (completedToday) "Sesión completada" else "Sesión de hoy"
     val buttonText = if (routine == null) "Ir a Entrenar" else if (completedToday) "Repetir" else "Empezar"
     val duration = routine?.durationMinutes?.let { "$it min" } ?: "Sin plan"
-    val actionColor = if (routine == null) EthosAccentViolet else MaterialTheme.colorScheme.primary
+    val actionColor = if (routine == null) EthosAccentBlue else MaterialTheme.colorScheme.primary
     val actionIcon = if (routine == null) Icons.Rounded.FitnessCenter else Icons.Rounded.PlayArrow
 
     Box(
@@ -257,10 +258,10 @@ private fun ActiveWeekCard(weekStatus: List<WeekDayStatus>, onClick: () -> Unit)
                 Text("Semana", style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold)
                 Spacer(Modifier.height(6.dp))
                 if (target == 0) {
-                    Text("Sin plan", style = MaterialTheme.typography.headlineLarge, color = EthosAccentViolet, fontWeight = FontWeight.Bold)
+                    Text("Sin plan", style = MaterialTheme.typography.headlineLarge, color = EthosAccentBlue, fontWeight = FontWeight.Bold)
                 } else {
                     Row(verticalAlignment = Alignment.Bottom) {
-                        Text(completed.toString(), style = MaterialTheme.typography.headlineLarge, color = EthosAccentViolet, fontWeight = FontWeight.Bold)
+                        Text(completed.toString(), style = MaterialTheme.typography.headlineLarge, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
                         Spacer(Modifier.width(6.dp))
                         Text("de $target días", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
@@ -310,18 +311,18 @@ private fun TodayProgressCards(
                 "Ver todo",
                 modifier = Modifier.noRippleClickable(onClick = onOpenProgress),
                 style = MaterialTheme.typography.labelMedium,
-                color = EthosAccentViolet,
+                color = MaterialTheme.colorScheme.primary,
                 fontWeight = FontWeight.Bold,
             )
         }
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
-                ProgressMiniCard("Sesiones", summary.totalSessions.toString(), Icons.Rounded.CalendarToday, EthosAccentViolet, Modifier.weight(1f), onOpenSessions)
+                ProgressMiniCard("Sesiones", summary.totalSessions.toString(), Icons.Rounded.CalendarToday, EthosAccentBlue, Modifier.weight(1f), onOpenSessions)
                 ProgressMiniCard("Minutos", summary.totalMinutes.toString(), Icons.Rounded.Timer, EthosAccentOrange, Modifier.weight(1f), onOpenTime)
             }
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
-                ProgressMiniCard("Racha", summary.currentStreak.toString(), Icons.Rounded.LocalFireDepartment, EthosAccentOrange, Modifier.weight(1f), onOpenStreak)
-                ProgressMiniCard("Series", summary.completedSets.toString(), Icons.Rounded.FitnessCenter, EthosAccentViolet, Modifier.weight(1f), onOpenVolume)
+                ProgressMiniCard("Racha", summary.currentStreak.toString(), Icons.Rounded.LocalFireDepartment, StreakGold, Modifier.weight(1f), onOpenStreak)
+                ProgressMiniCard("Series", summary.completedSets.toString(), Icons.Rounded.FitnessCenter, MaterialTheme.colorScheme.primary, Modifier.weight(1f), onOpenVolume)
             }
         }
     }
@@ -450,7 +451,7 @@ fun WeekDetailScreen(state: EthosAppState, onBack: () -> Unit) {
             Surface(modifier = Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.extraLarge, color = MaterialTheme.colorScheme.surfaceContainerLow, shadowElevation = 0.dp) {
                 Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-                        WeekStat("Plan", planned.toString(), EthosAccentViolet, Modifier.weight(1f))
+                        WeekStat("Plan", planned.toString(), EthosAccentBlue, Modifier.weight(1f))
                         WeekStat("Hecho", completed.toString(), DoneColor, Modifier.weight(1f))
                         WeekStat("Pendiente", missed.toString(), EthosAccentOrange, Modifier.weight(1f))
                     }

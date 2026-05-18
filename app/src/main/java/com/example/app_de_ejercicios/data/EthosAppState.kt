@@ -20,7 +20,7 @@ data class EthosProfile(
     val equipment: Set<String> = emptySet(),
     val units: UnitPreference = UnitPreference.KG,
     val theme: ThemePreference = ThemePreference.DARK,
-    val dynamicColorEnabled: Boolean = true,
+    val dynamicColorEnabled: Boolean = false,
     val colorTheme: ColorThemePreference = ColorThemePreference.GREEN,
     val notificationsEnabled: Boolean = true,
     val reminderTime: String = "08:00",
@@ -131,7 +131,7 @@ data class WorkoutSetLog(
 )
 
 data class EthosAppState(
-    val onboardingCompleted: Boolean = true,
+    val onboardingCompleted: Boolean = false,
     val profile: EthosProfile = EthosProfile(),
     val routines: List<SavedRoutine> = emptyList(),
     val customExercises: List<SavedExercise> = emptyList(),

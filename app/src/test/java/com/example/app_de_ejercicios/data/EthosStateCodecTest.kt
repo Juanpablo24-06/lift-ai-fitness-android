@@ -136,13 +136,13 @@ class EthosStateCodecTest {
     }
 
     @Test
-    fun defaultStateStartsReadyForTodayWithoutOnboarding() {
+    fun defaultStateStartsWithOnboardingAndStableEthosTheme() {
         val state = EthosStateCodec.decode(null)
 
-        assertTrue(state.onboardingCompleted)
+        assertFalse(state.onboardingCompleted)
         assertEquals(ThemePreference.DARK, state.profile.theme)
         assertEquals(ColorThemePreference.GREEN, state.profile.colorTheme)
-        assertTrue(state.profile.dynamicColorEnabled)
+        assertFalse(state.profile.dynamicColorEnabled)
     }
 
     @Test

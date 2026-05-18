@@ -1,12 +1,15 @@
 <resources>
-    <color name="ethos_launcher_background">#FFFBFCF8</color>
+    <color name="ethos_launcher_background">#FF000000</color>
     <color name="ethos_launcher_surface">#FFFFFFFF</color>
-    <color name="ethos_launcher_primary_soft">#FFE7EFE2</color>
-    <color name="ethos_launcher_primary">#FF4F7D52</color>
+    <color name="ethos_launcher_surface_soft">#FF202126</color>
+    <color name="ethos_launcher_primary_soft">#FF173A29</color>
+    <color name="ethos_launcher_primary">#FF22C767</color>
     <color name="ethos_launcher_primary_dark">#FF123C2A</color>
+    <color name="ethos_launcher_orange">#FFFF6A2A</color>
+    <color name="ethos_launcher_mint">#FF6FB99A</color>
+    <color name="ethos_launcher_blue">#FF4EA3FF</color>
     <color name="ethos_launcher_muted">#FFDDE5D8</color>
     <color name="white">#FFFFFFFF</color>
     <color name="black">#FF000000</color>
     <color name="ethos_splash_background">#FF000000</color>
-    <color name="ethos_splash_icon_background">#FF15161A</color>
 </resources>

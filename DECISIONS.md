@@ -189,3 +189,27 @@ Motivo: la app debe permitir registrar lo que paso en el entrenamiento sin destr
 Decision: la sesion activa usa un foreground service con notificacion persistente y cronometro iniciado por el usuario. Los avisos de fin de tiempo/descanso salen del estado de la pantalla de sesion.
 
 Motivo: si el usuario esta entrenando, necesita ver el tiempo correcto fuera de la app y recibir avisos de transicion sin inventar un sistema de alarmas remoto.
+
+## 2026-05-17 - Onboarding Antes De La Shell Principal
+
+Decision: una instalacion nueva abre un onboarding local para nombre, avatar, enfoque, equipo y unidades. Mientras no se complete, `EthosApp` no construye `NavHost` ni `HorizontalPager`.
+
+Motivo: la primera apertura necesita sentirse real y clara, y evitar componer tabs pesadas antes de tiempo ayuda a que el arranque sea mas rapido en telefono modesto.
+
+## 2026-05-17 - Material You No Es Default
+
+Decision: `dynamicColorEnabled` queda apagado por defecto y el decoder usa `false` cuando el campo no existe. Material You sigue disponible como switch en `Perfil > Tema`.
+
+Motivo: los colores de `Inicio` deben mantenerse Ethos y no depender del wallpaper del telefono. Material You solo debe ser una opcion, no la apariencia inicial.
+
+## 2026-05-17 - Descanso A Nivel De Ejercicio
+
+Decision: el descanso se edita una vez por ejercicio con selector tipo rueda y se aplica a todas sus series. Las series editan reps, tiempo y peso/resistencia.
+
+Motivo: repetir descanso en cada serie hacia la creacion mas larga y ruidosa. El usuario piensa el descanso como parte del ejercicio, no como un valor manual repetido en cada fila.
+
+## 2026-05-17 - Logo Transparente Y Splash Sin Cuadro
+
+Decision: el splash usa un vector transparente propio de Ethos sobre fondo negro y no declara `windowSplashScreenIconBackgroundColor`. El launcher reutiliza el mismo simbolo sobre fondo Ethos oscuro.
+
+Motivo: el fondo de icono de Android estaba generando un cuadrado visible detras del logo. La marca debe sentirse integrada, como Gmail al abrir, no como una imagen pegada.

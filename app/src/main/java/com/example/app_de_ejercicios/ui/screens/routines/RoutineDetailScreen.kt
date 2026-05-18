@@ -119,17 +119,24 @@ fun RoutineDetailScreen(
                             onDateSelected = { date ->
                                 when (dateTarget) {
                                     DetailDateTarget.START -> {
-                                        val end = current.endDate.toIsoDateOrNull()
-                                        routine = current.copy(
-                                            startDate = date.toString(),
-                                            endDate = current.endDate.takeUnless { end?.isBefore(date) == true }.orEmpty(),
-                                        )
-                                        dateTarget = DetailDateTarget.END
-                                        calendarMonth = YearMonth.from(date)
+                                        if (current.startDate.toIsoDateOrNull() == date) {
+                                            routine = current.copy(startDate = "", endDate = "")
+                                            dateTarget = null
+                                        } else {
+                                            val end = current.endDate.toIsoDateOrNull()
+                                            routine = current.copy(
+                                                startDate = date.toString(),
+                                                endDate = current.endDate.takeUnless { end?.isBefore(date) == true }.orEmpty(),
+                                            )
+                                            dateTarget = DetailDateTarget.END
+                                            calendarMonth = YearMonth.from(date)
+                                        }
                                     }
                                     DetailDateTarget.END -> {
                                         val start = current.startDate.toIsoDateOrNull()
-                                        routine = if (start != null && date.isBefore(start)) {
+                                        routine = if (current.endDate.toIsoDateOrNull() == date) {
+                                            current.copy(endDate = "")
+                                        } else if (start != null && date.isBefore(start)) {
                                             current.copy(startDate = date.toString(), endDate = "")
                                         } else {
                                             current.copy(endDate = date.toString())
@@ -177,11 +184,11 @@ fun RoutineDetailScreen(
                                     EthosExerciseRow(
                                         ethosIllustrationRes(exercise.illustration),
                                         exercise.name,
-                                        "${exercise.type} · ${exercise.mainMuscle} · ${item.effectiveSetPlans().size} series",
+                                        "${exercise.type} · ${exercise.mainMuscle} · ${item.effectiveSetPlans().size} series · descanso ${formatRest(item.restSeconds)}",
                                     )
                                     item.effectiveSetPlans().forEach { plan ->
                                         Text(
-                                            "Serie ${plan.setNumber}: ${plan.detailFor(exercise.trackingMode)} · descanso ${plan.restSeconds}s",
+                                            "Serie ${plan.setNumber}: ${plan.detailFor(exercise.trackingMode)}",
                                             modifier = Modifier.padding(start = 62.dp, top = 4.dp),
                                             style = MaterialTheme.typography.labelSmall,
                                             color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -325,4 +332,13 @@ private fun com.example.app_de_ejercicios.data.RoutineSetPlan.detailFor(mode: Tr
     TrackingMode.RESISTANCE -> "${reps.ifBlank { "-" }} reps${weightText.takeIf { it.isNotBlank() }?.let { " · $it" }.orEmpty()}"
     TrackingMode.WEIGHT_REPS -> "${reps.ifBlank { "-" }} reps${weightText.takeIf { it.isNotBlank() }?.let { " · $it" }.orEmpty()}"
     TrackingMode.REPS -> "${reps.ifBlank { "-" }} reps${weightText.takeIf { it.isNotBlank() }?.let { " · $it" }.orEmpty()}"
+}
+
+private fun formatRest(seconds: Int): String {
+    val safe = seconds.coerceAtLeast(0)
+    return when {
+        safe < 60 -> "${safe}s"
+        safe % 60 == 0 -> "${safe / 60} min"
+        else -> "${safe / 60}m ${safe % 60}s"
+    }
 }

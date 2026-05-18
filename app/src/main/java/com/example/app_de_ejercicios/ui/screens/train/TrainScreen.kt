@@ -34,6 +34,7 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Close
@@ -70,6 +71,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.example.app_de_ejercicios.R
@@ -629,21 +631,12 @@ fun ActiveSessionScreen(state: EthosAppState, onBack: () -> Unit, onFinish: (Wor
             }
         } else {
             item {
-                EthosCard(color = MaterialTheme.colorScheme.surfaceContainerLow) {
-                    CurrentExerciseBlock(
-                        exercise = exercise,
-                        item = item,
-                        exerciseNumber = exerciseIndex + 1,
-                        totalExercises = items.size,
-                        setIndex = setIndex,
-                        totalSets = plans.size.coerceAtLeast(item.sets.coerceAtLeast(1)),
-                    )
-                }
-            }
-            item {
-                NextExerciseBlock(
-                    nextItem = items.getOrNull(exerciseIndex + 1),
+                RoutineExerciseOverview(
+                    items = items,
                     exercises = exercises,
+                    currentIndex = exerciseIndex,
+                    setIndex = setIndex,
+                    totalSets = plans.size.coerceAtLeast(item.sets.coerceAtLeast(1)),
                 )
             }
             if (restRemaining > 0) {
@@ -664,12 +657,12 @@ fun ActiveSessionScreen(state: EthosAppState, onBack: () -> Unit, onFinish: (Wor
                         resistanceInput = resistanceInput,
                         onTimerToggle = { timerRunning = !timerRunning },
                         onTimerReset = { timerSeconds = durationInput.toIntOrNull() ?: plan?.durationSeconds ?: item.durationSeconds },
-                        onRepsChange = { repsInput = it },
+                        onRepsChange = { repsInput = it.filter(Char::isDigit).take(4) },
                         onDurationChange = {
                             durationInput = it.filter(Char::isDigit).take(4)
                             timerSeconds = durationInput.toIntOrNull() ?: timerSeconds
                         },
-                        onWeightChange = { weightInput = it },
+                        onWeightChange = { weightInput = it.filterDecimal().take(6) },
                         onResistanceChange = { resistanceInput = it },
                     )
                 }
@@ -885,77 +878,94 @@ private fun FreeSeriesPill(label: String, value: String, modifier: Modifier) {
 }
 
 @Composable
-private fun CurrentExerciseBlock(
-    exercise: SavedExercise,
-    item: RoutineExercise,
-    exerciseNumber: Int,
-    totalExercises: Int,
+private fun RoutineExerciseOverview(
+    items: List<RoutineExercise>,
+    exercises: List<SavedExercise>,
+    currentIndex: Int,
     setIndex: Int,
     totalSets: Int,
 ) {
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {
-        Surface(
-            modifier = Modifier.size(128.dp),
-            shape = MaterialTheme.shapes.extraLarge,
-            color = MaterialTheme.colorScheme.surface,
-        ) {
-            Box(contentAlignment = Alignment.Center) {
-                if (hasEthosIllustration(exercise.illustration)) {
-                    EthosIllustration(ethosIllustrationRes(exercise.illustration), size = 122.dp)
-                } else {
-                    Icon(Icons.Rounded.FitnessCenter, contentDescription = null, tint = EthosAccentViolet, modifier = Modifier.size(44.dp))
-                }
-            }
+    EthosCard(color = MaterialTheme.colorScheme.surfaceContainerLow) {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                "Ejercicios",
+                modifier = Modifier.weight(1f),
+                style = MaterialTheme.typography.titleLarge,
+                color = MaterialTheme.colorScheme.onSurface,
+                fontWeight = FontWeight.Bold,
+            )
+            Text(
+                "Serie $setIndex/$totalSets",
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.primary,
+                fontWeight = FontWeight.Bold,
+            )
         }
-        Column(Modifier.weight(1f)) {
-            Text("Ejercicio $exerciseNumber de $totalExercises", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
-            Text(exercise.name, style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold)
-            Text(exercise.description.ifBlank { "Movimiento de ${exercise.type.lowercase()} para trabajar ${exercise.mainMuscle.lowercase()}." }, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Spacer(Modifier.height(12.dp))
+        items.forEachIndexed { index, item ->
+            val exercise = exercises.firstOrNull { it.id == item.exerciseId }
+            CompactSessionExerciseRow(
+                title = exercise?.name ?: "Ejercicio",
+                subtitle = buildString {
+                    append("${item.effectiveSetPlans().size.coerceAtLeast(item.sets)} series")
+                    append(" · descanso ${formatRest(item.restSeconds)}")
+                    exercise?.mainMuscle?.takeIf { it.isNotBlank() }?.let { append(" · $it") }
+                },
+                illustration = exercise?.illustration.orEmpty(),
+                state = when {
+                    index < currentIndex -> SessionExerciseState.DONE
+                    index == currentIndex -> SessionExerciseState.CURRENT
+                    else -> SessionExerciseState.PENDING
+                },
+            )
+            if (index < items.lastIndex) Spacer(Modifier.height(8.dp))
         }
     }
-    Spacer(Modifier.height(14.dp))
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        SessionDataPill(Icons.Rounded.SportsGymnastics, "Serie", "$setIndex/$totalSets", Modifier.weight(1f))
-        SessionDataPill(Icons.Rounded.Timer, "Registro", trackingLabel(exercise.trackingMode), Modifier.weight(1f))
-    }
-    Spacer(Modifier.height(8.dp))
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        SessionDataPill(Icons.Rounded.Info, "Músculo", exercise.mainMuscle, Modifier.weight(1f))
-        SessionDataPill(Icons.Rounded.Schedule, "Descanso", "${item.restSeconds}s", Modifier.weight(1f))
-    }
-    Spacer(Modifier.height(10.dp))
-    Text("Equipo: ${exercise.equipment} · Método: ${exercise.registerMethod}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
 }
 
+private enum class SessionExerciseState { DONE, CURRENT, PENDING }
+
 @Composable
-private fun NextExerciseBlock(nextItem: RoutineExercise?, exercises: List<SavedExercise>) {
-    EthosCard(color = MaterialTheme.colorScheme.surface) {
-        Text("Después viene", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
-        Spacer(Modifier.height(8.dp))
-        val next = nextItem?.let { item -> exercises.firstOrNull { it.id == item.exerciseId } }
-        if (next == null) {
-            Text("Último ejercicio de la rutina", style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold)
-            Text("Al completar la última serie podrás guardar la sesión.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        } else {
-            if (hasEthosIllustration(next.illustration)) {
-                EthosExerciseRow(
-                    ethosIllustrationRes(next.illustration),
-                    next.name,
-                    "${next.type} · ${next.mainMuscle} · ${nextItem?.sets ?: 3} series",
-                    trailing = "${nextItem?.restSeconds ?: next.restSeconds}s",
-                )
-            } else {
-                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    Box(Modifier.size(48.dp).clip(CircleShape).background(ethosTintedSurface(EthosAccentViolet, darkAlpha = 0.12f)), contentAlignment = Alignment.Center) {
-                        Icon(Icons.Rounded.FitnessCenter, contentDescription = null, tint = EthosAccentViolet, modifier = Modifier.size(22.dp))
-                    }
-                    Column(Modifier.weight(1f).padding(start = 12.dp)) {
-                        Text(next.name, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold)
-                        Text("${next.type} · ${next.mainMuscle} · ${nextItem?.sets ?: 3} series", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    }
-                    Text("${nextItem?.restSeconds ?: next.restSeconds}s", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, fontWeight = FontWeight.Bold)
+private fun CompactSessionExerciseRow(title: String, subtitle: String, illustration: String, state: SessionExerciseState) {
+    val accent = when (state) {
+        SessionExerciseState.DONE -> MaterialTheme.colorScheme.primary
+        SessionExerciseState.CURRENT -> EthosAccentOrange
+        SessionExerciseState.PENDING -> MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f)
+    }
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = MaterialTheme.shapes.large,
+        color = if (state == SessionExerciseState.CURRENT) ethosTintedSurface(accent, darkAlpha = 0.12f) else MaterialTheme.colorScheme.surface,
+        shadowElevation = 0.dp,
+    ) {
+        Row(Modifier.padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
+            Box(
+                Modifier
+                    .size(42.dp)
+                    .clip(CircleShape)
+                    .background(ethosTintedSurface(accent, darkAlpha = 0.14f)),
+                contentAlignment = Alignment.Center,
+            ) {
+                if (hasEthosIllustration(illustration)) {
+                    EthosIllustration(ethosIllustrationRes(illustration), size = 38.dp)
+                } else {
+                    Icon(Icons.Rounded.FitnessCenter, contentDescription = null, tint = accent, modifier = Modifier.size(20.dp))
                 }
             }
+            Column(Modifier.weight(1f).padding(start = 10.dp)) {
+                Text(title, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold, maxLines = 1)
+                Text(subtitle, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
+            }
+            Text(
+                when (state) {
+                    SessionExerciseState.DONE -> "Hecho"
+                    SessionExerciseState.CURRENT -> "Ahora"
+                    SessionExerciseState.PENDING -> "Luego"
+                },
+                style = MaterialTheme.typography.labelSmall,
+                color = accent,
+                fontWeight = FontWeight.Bold,
+            )
         }
     }
 }
@@ -1001,8 +1011,8 @@ private fun ExerciseTrackingCard(
                 Text("Objetivo: ${plan.durationSeconds}s · descanso ${plan.restSeconds}s", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 Spacer(Modifier.height(10.dp))
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    OutlinedTextField(durationInput, onDurationChange, label = { Text("Tiempo usado") }, modifier = Modifier.weight(1f), singleLine = true)
-                    OutlinedTextField(weightInput, onWeightChange, label = { Text("Peso opcional") }, modifier = Modifier.weight(1f), singleLine = true)
+                    NumberSessionField(durationInput, onDurationChange, "Tiempo usado", Modifier.weight(1f), KeyboardType.Number)
+                    NumberSessionField(weightInput, onWeightChange, "Peso (kg)", Modifier.weight(1f), KeyboardType.Decimal)
                 }
                 Spacer(Modifier.height(12.dp))
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -1020,7 +1030,7 @@ private fun ExerciseTrackingCard(
                 Text("Resistencia", style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold)
                 Text("Descanso previsto: ${plan.restSeconds}s", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 OutlinedTextField(resistanceInput, onResistanceChange, label = { Text("Banda / resistencia") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
-                OutlinedTextField(repsInput, onRepsChange, label = { Text("Repeticiones") }, modifier = Modifier.fillMaxWidth().padding(top = 8.dp), singleLine = true)
+                NumberSessionField(repsInput, onRepsChange, "Repeticiones", Modifier.fillMaxWidth().padding(top = 8.dp), KeyboardType.Number)
             }
             TrackingMode.REPS -> {
                 Text("Repeticiones", style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold)
@@ -1035,9 +1045,31 @@ private fun ExerciseTrackingCard(
 @Composable
 private fun InputRow(repsInput: String, weightInput: String, onRepsChange: (String) -> Unit, onWeightChange: (String) -> Unit) {
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        OutlinedTextField(repsInput, onRepsChange, label = { Text("Reps") }, modifier = Modifier.weight(1f), singleLine = true)
-        OutlinedTextField(weightInput, onWeightChange, label = { Text("Peso") }, modifier = Modifier.weight(1f), singleLine = true)
+        NumberSessionField(repsInput, onRepsChange, "Reps", Modifier.weight(1f), KeyboardType.Number)
+        NumberSessionField(weightInput, onWeightChange, "Peso (kg)", Modifier.weight(1f), KeyboardType.Decimal)
     }
+}
+
+@Composable
+private fun NumberSessionField(
+    value: String,
+    onValueChange: (String) -> Unit,
+    label: String,
+    modifier: Modifier,
+    keyboardType: KeyboardType,
+) {
+    OutlinedTextField(
+        value = value,
+        onValueChange = { raw ->
+            onValueChange(
+                if (keyboardType == KeyboardType.Decimal) raw.filterDecimal().take(6) else raw.filter(Char::isDigit).take(4),
+            )
+        },
+        label = { Text(label) },
+        modifier = modifier,
+        singleLine = true,
+        keyboardOptions = KeyboardOptions(keyboardType = keyboardType),
+    )
 }
 
 @Composable
@@ -1053,6 +1085,34 @@ private fun formatSeconds(total: Int): String {
     val minutes = total.coerceAtLeast(0) / 60
     val seconds = total.coerceAtLeast(0) % 60
     return "%02d:%02d".format(minutes, seconds)
+}
+
+private fun formatRest(seconds: Int): String {
+    val safe = seconds.coerceAtLeast(0)
+    return when {
+        safe < 60 -> "${safe}s"
+        safe % 60 == 0 -> "${safe / 60} min"
+        else -> "${safe / 60}m ${safe % 60}s"
+    }
+}
+
+private fun String.filterDecimal(): String {
+    var dotSeen = false
+    return buildString {
+        this@filterDecimal.forEach { char ->
+            when {
+                char.isDigit() -> append(char)
+                char == '.' && !dotSeen -> {
+                    append(char)
+                    dotSeen = true
+                }
+                char == ',' && !dotSeen -> {
+                    append('.')
+                    dotSeen = true
+                }
+            }
+        }
+    }
 }
 
 private fun trackingLabel(mode: TrackingMode): String = when (mode) {
