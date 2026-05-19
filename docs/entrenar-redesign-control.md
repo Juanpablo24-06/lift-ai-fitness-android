@@ -7,7 +7,7 @@
 | Hecho | Crear documento de control y registrar estado inicial | `git status --short` limpio; telefono ADB conectado |
 | Hecho | Extender modelos de rutina/sesion por serie | `RoutineSetPlan`, `RoutineExercise.setPlans`, `WorkoutSetLog`, `WorkoutExerciseLog.setLogs` |
 | Hecho | Agregar duracion estimada calculada desde ejercicios | `RoutineDuration.kt` |
-| Hecho | Cubrir codec, validadores, duracion y logs con unit tests | `EthosStateCodecTest`, `EthosMetricsTest`, `RoutineDurationTest` |
+| Hecho | Cubrir codec, validadores, duracion y logs con unit tests | `LiftStateCodecTest`, `LiftMetricsTest`, `RoutineDurationTest` |
 | Hecho | Redisenar creacion de rutina en secciones Semana y Ejercicios | `CreateRoutineScreen.kt`; `compileDebugKotlin` paso |
 | Hecho | Compactar selector semanal con animacion Entreno/Recuperacion | Selector corto con `animateColorAsState`; sin ruta vieja del tercer paso |
 | Hecho | Implementar programacion Inicio/Fin con calendario interno y rango visible | Creacion y detalle usan calendario inline |
@@ -21,21 +21,21 @@
 | Hecho | Registrar series reales del dia sin modificar rutina base | `WorkoutSetLog` + `buildWorkoutSessionFromLogs` |
 | Hecho | Confirmar salida/cancelacion tras iniciar rutina | Tarjeta interna de cancelacion |
 | Hecho | Agregar servicio/notificacion real de sesion con cronometro y avisos | `TrainingSessionNotificationService` + permisos manifest |
-| Hecho | Actualizar metricas desde logs detallados reales | `EthosMetrics` y `ProgressScreen` leen logs efectivos |
+| Hecho | Actualizar metricas desde logs detallados reales | `LiftMetrics` y `ProgressScreen` leen logs efectivos |
 | Hecho | Actualizar README/PRODUCT/ARCHITECTURE/DECISIONS/WORKLOG si cambia conocimiento reusable | Docs actualizados con onboarding, Material You, descanso por ejercicio, splash y arranque |
 | Hecho | Ejecutar tests unitarios | `JAVA_HOME=/opt/android-studio/jbr ./gradlew :app:testDebugUnitTest --no-daemon` paso |
 | Hecho | Ejecutar assembleDebug si el estado local es coherente | `JAVA_HOME=/opt/android-studio/jbr ./gradlew :app:assembleDebug --no-daemon` paso |
 | Hecho | Instalar/verificar en telefono conectado y registrar hallazgos | `adb install -r`; verificacion de Semana/Ejercicios/Anadir ejercicio |
 | Hecho | Corregir Material You y arranque visual | Dynamic color apagado por defecto/fallback; splash nativo con simbolo transparente |
 | Hecho | Ajustar app a pantallas 90/120 Hz | Preferencia de refresh rate, boost por toque y animaciones Compose por tiempo |
-| Hecho | Corregir colores de Inicio con paleta Ethos consistente | `TodayScreen` usa acentos Ethos controlados y Material You no se activa por defecto |
+| Hecho | Corregir colores de Inicio con paleta Lift consistente | `TodayScreen` usa acentos Lift controlados y Material You no se activa por defecto |
 | Hecho | Restringir campos numericos a teclado/entrada numerica | Crear rutina, medidas, perfil, crear ejercicio y sesion activa usan `KeyboardType` + sanitizado |
 | Hecho | Permitir quitar fecha al tocar de nuevo el mismo dia | Calendario de creacion y detalle alterna seleccion de inicio/fin |
 | Hecho | Mover descanso a nivel de ejercicio con selector tipo rueda | Descanso unico por ejercicio con `RestWheel`; series solo reps/tiempo/peso |
 | Hecho | Mostrar kg en campos de peso | Crear rutina y sesion activa muestran `Peso (kg)` |
 | Hecho | Permitir seleccionar varios ejercicios antes de volver | Pantalla `Anadir ejercicio` con seleccion multiple y check verde inferior derecho |
 | Hecho | Compactar sesion activa para ver todos los ejercicios | `RoutineExerciseOverview` muestra la rutina completa y mantiene barra de progreso |
-| Hecho | Redisenar logo/splash sin cuadrado visible | `ethos_splash_icon.xml` transparente y sin `windowSplashScreenIconBackgroundColor` |
+| Hecho | Redisenar logo/splash sin cuadrado visible | `lift_splash_icon.xml` transparente y sin `windowSplashScreenIconBackgroundColor` |
 | Hecho | Crear onboarding inicial real, claro y animado | `OnboardingScreen` con pasos animados, nombre, avatar, enfoque, equipo y unidades |
 | Hecho | Optimizar y ordenar codigo para futuras actualizaciones | Onboarding evita construir `NavHost`; helpers pequenos para descanso, inputs y chips |
 

@@ -1,8 +1,8 @@
-# AGENTS.md - Ethos
+# AGENTS.md - Lift
 
 ## Objetivo Del Proyecto
 
-Ethos es una app Android local-first para crear rutinas, organizar entrenamientos, iniciar sesiones y seguir progreso sin login ni backend. La app debe sentirse como un companero de entrenamiento calmado, claro y liviano, no como una plataforma fitness agresiva ni un dashboard pesado.
+Lift es una app Android local-first para crear rutinas, organizar entrenamientos, iniciar sesiones y seguir progreso sin login ni backend. La app debe sentirse como un companero de entrenamiento calmado, claro y liviano, no como una plataforma fitness agresiva ni un dashboard pesado.
 
 ## Antes De Trabajar
 
@@ -19,7 +19,7 @@ Ethos es una app Android local-first para crear rutinas, organizar entrenamiento
 - Decisiones duraderas: `DECISIONS.md`.
 - Aprendizajes, errores y comandos: `WORKLOG.md`.
 - Referencias finales de UI/assets: `Diseño final/`.
-- Referencias Stitch antiguas o complementarias: `stitch/`, especialmente `stitch/ethos_breath/DESIGN.md`.
+- Referencias Stitch antiguas o complementarias: `stitch/`, especialmente `stitch/lift_breath/DESIGN.md`.
 
 ## Reglas De Producto
 

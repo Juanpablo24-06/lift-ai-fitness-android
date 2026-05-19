@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
 
-    <style name="Theme.APP_de_ejercicios" parent="android:Theme.Material.NoActionBar">
+    <style name="Theme.Lift" parent="android:Theme.Material.NoActionBar">
         <item name="android:windowNoTitle">true</item>
         <item name="android:windowActionBar">false</item>
         <item name="android:windowLightStatusBar">false</item>
@@ -9,9 +9,9 @@
         <item name="android:windowDisablePreview">true</item>
     </style>
 
-    <style name="Theme.Ethos.Launch" parent="android:Theme.Material.NoActionBar">
-        <item name="android:windowSplashScreenBackground">@color/ethos_splash_background</item>
-        <item name="android:windowSplashScreenAnimatedIcon">@drawable/ethos_splash_animated</item>
+    <style name="Theme.Lift.Launch" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowSplashScreenBackground">@color/lift_splash_background</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/lift_splash_animated</item>
         <item name="android:windowNoTitle">true</item>
         <item name="android:windowActionBar">false</item>
         <item name="android:windowLightStatusBar">false</item>

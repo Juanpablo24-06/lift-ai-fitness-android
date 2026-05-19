@@ -1,13 +1,13 @@
-# Ethos
+# Lift
 
-Ethos es una app Android local-first para crear rutinas, organizar entrenamientos, iniciar sesiones y seguir progreso sin login ni backend.
+Lift es una app Android local-first para crear rutinas, organizar entrenamientos, iniciar sesiones y seguir progreso sin login ni backend.
 
 La experiencia buscada es calmada, clara y ligera: un companero personal de entrenamiento, no una app fitness agresiva ni una pantalla de metricas saturada.
 
 ## Estado Actual
 
 - En primera apertura muestra onboarding local para nombre, avatar, enfoque, equipo y unidades. Despues abre directo en `Inicio`.
-- Interfaz principal con modo oscuro como referencia visual: fondo negro, tarjetas carbon grandes, acentos controlados y navegacion integrada. El modo claro sigue soportado con fondos calidos y el mismo lenguaje tactil. `Tema` permite elegir tematica (`Verde`, `Morado + naranja`, `Rojo + azul`) y Material You como opcion separada; dynamic color esta apagado por defecto para preservar colores Ethos y, si se activa, solo toma acentos del telefono.
+- Interfaz principal con modo oscuro como referencia visual: fondo negro, tarjetas carbon grandes, acentos controlados y navegacion integrada. El modo claro sigue soportado con fondos calidos y el mismo lenguaje tactil. `Tema` permite elegir tematica (`Verde`, `Morado + naranja`, `Rojo + azul`) y Material You como opcion separada; dynamic color esta apagado por defecto para preservar colores Lift y, si se activa, solo toma acentos del telefono.
 - Navegacion principal: `Inicio`, `Entrenar`, `Perfil`; se puede deslizar horizontalmente entre esas tabs y ver la pantalla vecina durante el gesto. La bottom nav marca el destino desde el desplazamiento real del dedo, consume su superficie completa y entra/sale con animacion cuando se abren pantallas internas. `Rutinas` se muestra directamente dentro de `Entrenar` y `Progreso` aparece al final de `Inicio`.
 - Rutinas, ejercicios personalizados con detalle, medidas y sesiones se guardan localmente.
 - El catalogo base de ejercicios usa la biblioteca offline grande del repo y conserva compatibilidad con los ejercicios base antiguos.
@@ -20,8 +20,8 @@ La experiencia buscada es calmada, clara y ligera: un companero personal de entr
 - La sesion activa muestra la rutina completa en formato compacto y registra series reales por ejercicio (`reps`, tiempo, peso/resistencia y descanso) sin modificar la plantilla de rutina.
 - La sesion activa usa notificacion foreground iniciada por el usuario para mostrar cronometro y avisos de cambio de ejercicio/descanso.
 - Las pantallas abiertas desde tarjetas o detalles internos entran como vistas internas suaves y, cuando no necesitan la barra inferior, la barra se oculta con animacion y vuelve al retroceder.
-- Persistencia actual: `SharedPreferences` mediante `EthosRepository`; no se preservan como requisito las rutinas de versiones anteriores si el nuevo modelo necesita limpiar datos locales.
-- Logo/splash propio con simbolo transparente de pulso, hoja y energia; el launcher usa la misma marca sobre fondo Ethos oscuro.
+- Persistencia actual: `SharedPreferences` mediante `LiftRepository`; no se preservan como requisito las rutinas de versiones anteriores si el nuevo modelo necesita limpiar datos locales.
+- Logo/splash propio con simbolo transparente de pulso, hoja y energia; el launcher usa la misma marca sobre fondo Lift oscuro.
 - Skill local visual instalada: `.agents/skills/imagegen-frontend-web`.
 
 ## Documentacion Del Proyecto
@@ -46,7 +46,7 @@ Fuente complementaria:
 stitch/
 ```
 
-La referencia principal es la base oscura/tactil definida en `Inicio` y extendida a `Rutinas`: tarjetas carbon, mucho aire, acentos controlados y acciones claras. `stitch/ethos_breath/DESIGN.md` queda como apoyo historico para una app fitness calmada y respirable, no como clon literal.
+La referencia principal es la base oscura/tactil definida en `Inicio` y extendida a `Rutinas`: tarjetas carbon, mucho aire, acentos controlados y acciones claras. `stitch/lift_breath/DESIGN.md` queda como apoyo historico para una app fitness calmada y respirable, no como clon literal.
 
 ## Build
 

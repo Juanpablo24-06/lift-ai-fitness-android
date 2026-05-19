@@ -1,8 +1,8 @@
-# Architecture - Ethos
+# Architecture - Lift
 
 ## Resumen
 
-Ethos es una app Android nativa con Kotlin, Jetpack Compose, Material 3 y Navigation Compose. El estado de usuario se guarda localmente con `SharedPreferences` a traves de `EthosRepository`.
+Lift es una app Android nativa con Kotlin, Jetpack Compose, Material 3 y Navigation Compose. El estado de usuario se guarda localmente con `SharedPreferences` a traves de `LiftRepository`.
 
 No hay backend, login ni sincronizacion remota. La prioridad actual es una UI nativa clara, local-first y facil de seguir trabajando.
 
@@ -37,13 +37,13 @@ app/src/main/java/com/example/app_de_ejercicios/
 : Modelos historicos o generales de dominio. No debe depender de UI.
 
 `data/`
-: Estado persistido actual de la app, modelos guardables, codec y repositorio. `EthosRepository` expone `state` como estado Compose y persiste cada cambio. `SavedRoutine.isEnabled` junto con `startDate`/`endDate` define si una rutina puede participar como rutina activa/recomendada hoy. `RoutineSetPlan` guarda la plantilla por serie de una rutina y `WorkoutSetLog` guarda lo que paso ese dia sin modificar la plantilla.
+: Estado persistido actual de la app, modelos guardables, codec y repositorio. `LiftRepository` expone `state` como estado Compose y persiste cada cambio. `SavedRoutine.isEnabled` junto con `startDate`/`endDate` define si una rutina puede participar como rutina activa/recomendada hoy. `RoutineSetPlan` guarda la plantilla por serie de una rutina y `WorkoutSetLog` guarda lo que paso ese dia sin modificar la plantilla.
 
 `config/`
 : Datos base y catalogos. La biblioteca grande de ejercicios esta partida en varios `ExerciseLibraryDataPartXX.kt` y alimenta el catalogo offline usado por `BaseExercises`.
 
 `ui/theme/`
-: Colores, tipografia, shapes y `EthosTheme`. La app respeta `ThemePreference.LIGHT`, `DARK` y `SYSTEM`, `ColorThemePreference` para la tematica (`GREEN`, `VIOLET_ORANGE`, `RED_BLUE`) y el flag independiente `EthosProfile.dynamicColorEnabled` para Material You/dynamic color. Dynamic color esta apagado por defecto y, si se activa, solo injerta acentos del telefono sobre las superficies Ethos para no romper contraste ni materialidad.
+: Colores, tipografia, shapes y `LiftTheme`. La app respeta `ThemePreference.LIGHT`, `DARK` y `SYSTEM`, `ColorThemePreference` para la tematica (`GREEN`, `VIOLET_ORANGE`, `RED_BLUE`) y el flag independiente `LiftProfile.dynamicColorEnabled` para Material You/dynamic color. Dynamic color esta apagado por defecto y, si se activa, solo injerta acentos del telefono sobre las superficies Lift para no romper contraste ni materialidad.
 
 `ui/components/`
 : Componentes reutilizables, mapeo de assets, tarjetas, botones, rows y patrones visuales comunes. Tambien contiene utilidades de interaccion como `noRippleClickable` para superficies custom donde el ripple Material rectangular rompe el diseno.
@@ -56,10 +56,10 @@ app/src/main/java/com/example/app_de_ejercicios/
 
 ## Flujo Principal
 
-1. `MainActivity` crea `EthosRepository`, aplica tema y pide una tasa de refresco alta si el dispositivo la ofrece.
-2. `EthosTheme` recibe la preferencia de claro/oscuro/sistema, la tematica de color y el flag Material You; cuando Android soporta dynamic color copia acentos/seleccion del sistema sobre la base Ethos. El fondo, las superficies principales y los CTAs reutilizables permanecen controlados por Ethos para que las tarjetas no desaparezcan ni la app quede dominada por un color del wallpaper.
-3. Si `onboardingCompleted` es `false`, `EthosApp` renderiza solo `OnboardingScreen` y no crea `NavHost` ni `HorizontalPager`; esto reduce trabajo en arranque frio.
-4. Tras onboarding, `EthosApp` configura `NavHost` con inicio en `AppTab.HOY.route`, etiquetado como `Inicio`.
+1. `MainActivity` crea `LiftRepository`, aplica tema y pide una tasa de refresco alta si el dispositivo la ofrece.
+2. `LiftTheme` recibe la preferencia de claro/oscuro/sistema, la tematica de color y el flag Material You; cuando Android soporta dynamic color copia acentos/seleccion del sistema sobre la base Lift. El fondo, las superficies principales y los CTAs reutilizables permanecen controlados por Lift para que las tarjetas no desaparezcan ni la app quede dominada por un color del wallpaper.
+3. Si `onboardingCompleted` es `false`, `LiftApp` renderiza solo `OnboardingScreen` y no crea `NavHost` ni `HorizontalPager`; esto reduce trabajo en arranque frio.
+4. Tras onboarding, `LiftApp` configura `NavHost` con inicio en `AppTab.HOY.route`, etiquetado como `Inicio`.
 5. Las pantallas reciben `state` y callbacks del repositorio.
 6. El bottom navigation aparece solo en la shell principal; esas tabs se renderizan en `HorizontalPager` para permitir swipe horizontal con previsualizacion durante el arrastre. Las rutas internas salen de esa shell con transiciones suaves y vuelven a la pagina visible esperada. Vistas internas dentro de una tab pueden ocultar la barra temporalmente sin salir del `NavHost`.
 
@@ -90,7 +90,7 @@ Subflujos:
 
 ## Persistencia
 
-`EthosRepository` usa `SharedPreferences` con key `state`.
+`LiftRepository` usa `SharedPreferences` con key `state`.
 
 Operaciones principales:
 
@@ -101,13 +101,13 @@ Operaciones principales:
 - guardar/eliminar medida corporal
 - guardar sesion finalizada
 
-Las metricas reutilizables de semana y progreso viven en `data/EthosMetrics.kt` para que `Inicio`, `Progreso` y los tests usen el mismo calculo.
+Las metricas reutilizables de semana y progreso viven en `data/LiftMetrics.kt` para que `Inicio`, `Progreso` y los tests usen el mismo calculo.
 
 Las pantallas internas de progreso comparten esos helpers y solo leen `WorkoutSession`, `WorkoutExerciseLog` y `WorkoutSetLog`: sesiones, tiempo, racha y volumen no deben derivar datos ficticios ni compartir destino por accidente. `WorkoutSessionBuilder.kt` agrega logs por serie en sesiones reales. `week_detail` usa los mismos calculos semanales para la tarjeta grande de `Inicio`; las medidas corporales viven en `Perfil`.
 
-`EthosRepository.activeRoutine` solo debe devolver rutinas activadas y vigentes para la fecha actual. Las rutinas pausadas, futuras o vencidas siguen guardadas y editables, pero no alimentan `Inicio` ni `Entrenar`.
+`LiftRepository.activeRoutine` solo debe devolver rutinas activadas y vigentes para la fecha actual. Las rutinas pausadas, futuras o vencidas siguen guardadas y editables, pero no alimentan `Inicio` ni `Entrenar`.
 
-El formato serializado vive en `EthosStateCodec`. Si se cambian modelos persistidos, agregar tests para campos nuevos. En el rediseño de `Entrenar` no es requisito conservar rutinas locales de versiones anteriores: se prioriza el modelo nuevo por serie y se puede limpiar datos viejos si el flujo lo necesita.
+El formato serializado vive en `LiftStateCodec`. Si se cambian modelos persistidos, agregar tests para campos nuevos. En el rediseño de `Entrenar` no es requisito conservar rutinas locales de versiones anteriores: se prioriza el modelo nuevo por serie y se puede limpiar datos viejos si el flujo lo necesita.
 
 `RoutineExercise.restSeconds` es la fuente del descanso del ejercicio. `RoutineSetPlan.restSeconds` se mantiene serializado para logs/plantillas, pero las pantallas de creacion normalizan todas las series al descanso del ejercicio para no editarlo repetido por serie.
 
@@ -132,7 +132,7 @@ stitch/
 
 No usar imagenes de referencia como pantalla completa. Deben convertirse en UI Compose real y assets optimizados.
 
-El splash usa `drawable/ethos_splash_icon.xml` como simbolo transparente animado sobre fondo negro; no debe agregarse `windowSplashScreenIconBackgroundColor`, porque Android dibuja un cuadro detras del icono.
+El splash usa `drawable/lift_splash_icon.xml` como simbolo transparente animado sobre fondo negro; no debe agregarse `windowSplashScreenIconBackgroundColor`, porque Android dibuja un cuadro detras del icono.
 
 ## Verificacion
 

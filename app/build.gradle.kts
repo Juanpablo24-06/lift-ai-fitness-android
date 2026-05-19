@@ -4,13 +4,13 @@ plugins {
 }
 
 android {
-    namespace = "com.example.app_de_ejercicios"
+    namespace = "com.juan.lift"
     compileSdk {
         version = release(36)
     }
 
     defaultConfig {
-        applicationId = "com.example.app_de_ejercicios"
+        applicationId = "com.juan.lift"
         minSdk = 31
         targetSdk = 36
         versionCode = 1

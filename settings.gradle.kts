@@ -19,6 +19,6 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "APP_de_ejercicios"
+rootProject.name = "Lift"
 include(":app")
  

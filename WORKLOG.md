@@ -1,4 +1,4 @@
-# Worklog - Ethos
+# Worklog - Lift
 
 Este archivo guarda aprendizajes reutilizables, comandos reales y errores que no conviene repetir. No es un diario de cada cambio.
 
@@ -55,9 +55,9 @@ tmp/device_screens/
 ## Aprendizajes
 
 - Las referencias principales de diseño estan en `Diseño final/`.
-- `stitch/ethos_breath/DESIGN.md` describe una direccion calmada, editorial y respirable; usarla como apoyo, no como clon literal.
+- `stitch/lift_breath/DESIGN.md` describe una direccion calmada, editorial y respirable; usarla como apoyo, no como clon literal.
 - En modo edge-to-edge, las pantallas principales deben respetar status bar desde el contenedor de navegacion y dejar `BottomNavClearance` suficiente; si no, la bottom nav pisa tarjetas y los headers quedan debajo de los iconos del sistema.
-- Para mantener claro/oscuro coherentes, no usar constantes oscuras como color directo de tarjetas principales; preferir helpers theme-aware como `ethosTintedSurface`, `ethosBlueSurface` y `ethosSoftSurface`.
+- Para mantener claro/oscuro coherentes, no usar constantes oscuras como color directo de tarjetas principales; preferir helpers theme-aware como `liftTintedSurface`, `liftBlueSurface` y `liftSoftSurface`.
 - En `Inicio`, el bloque principal muestra solo duracion como metadata visible; no volver a agregar `Casa` en esa pantalla.
 - En `Inicio`, no volver a agregar luces alrededor del bloque principal: terminan compitiendo con el CTA y se perciben decorativas.
 - En `Inicio`, no reintroducir `Próximo paso`; el detalle del ejercicio pertenece a `Entrenar`/sesion activa.
@@ -74,15 +74,15 @@ tmp/device_screens/
 - Para la navegacion principal, bottom nav/pager deben cambiar `visibleTabRoute` sin navegar de nuevo el `NavHost` cuando ya se esta dentro de una tab principal. Navegar cada tap produce una carga visible y puede hacer que volver a `Inicio` se sienta trabado en telefono.
 - El pager principal no debe confirmar pagina al primer estado idle: solo confirmar cuando realmente hubo scroll/animacion. Confirmar el idle inicial puede rebotar de `Inicio` a `Entrenar` o al reves segun la ruta previa.
 - En `Inicio`, evitar animaciones de entrada escalonadas en frio: hacen que la app parezca tardar en abrir en telefono fisico. Preferir render inmediato y reservar animaciones para cambios puntuales.
-- Material You vive como flag independiente de `ThemePreference`; al agregar campos nuevos a `EthosProfile`, anexarlos al final de la linea `profile` en `EthosStateCodec` para preservar estados antiguos. Con dynamic color, copiar solo acentos/acciones del telefono y mantener fondo/superficies Ethos.
-- En Material You, no usar directamente la paleta dinamica completa: los fondos y `surfaceContainer*` deben seguir siendo Ethos para mantener separacion tonal entre fondo, tarjetas y capsulas. Si el wallpaper vuelve el `primary` demasiado verde/azul, reservar Material You para acentos/seleccion y usar CTAs Ethos controlados.
+- Material You vive como flag independiente de `ThemePreference`; al agregar campos nuevos a `LiftProfile`, anexarlos al final de la linea `profile` en `LiftStateCodec` para preservar estados antiguos. Con dynamic color, copiar solo acentos/acciones del telefono y mantener fondo/superficies Lift.
+- En Material You, no usar directamente la paleta dinamica completa: los fondos y `surfaceContainer*` deben seguir siendo Lift para mantener separacion tonal entre fondo, tarjetas y capsulas. Si el wallpaper vuelve el `primary` demasiado verde/azul, reservar Material You para acentos/seleccion y usar CTAs Lift controlados.
 - En `Entrenar`, el buscador colapsado debe transformarse en el campo de texto al abrirse. No agregar una segunda barra debajo: se ve duplicado y desplaza innecesariamente la lista.
 - Mientras el buscador de `Entrenar` esta abierto, deshabilitar el `userScrollEnabled` del pager principal para que los gestos horizontales sobre chips o resultados no cambien de tab.
 - En `Entrenar`, crear rutina vive como FAB abajo a la derecha, no como tarjeta dentro del scroll. Si se reutiliza `routinesSectionItems` dentro de `Entrenar`, ocultar resumen y acciones de crear para no duplicar jerarquia.
 - Detalles internos que se abren encima de una tab principal deben esconder la bottom nav con estado coordinado desde `MainTabsPager`. No dejar que paginas precompuestas del pager pisen ese estado con `false`; mantener estado por tab y combinarlo segun la pagina seleccionada.
 - Para vistas internas dentro de la misma tab, mantener el contenido anterior montado y abrir el detalle con `AnimatedVisibility` encima. Asi el back conserva buscador, filtros y scroll sin reinventar navegacion.
 - El detalle de rutina debe recibir `routineId` por argumento de ruta (`routine_detail/{routineId}`), no por estado temporal de pantalla; asi no se rompe al abrir una rutina desde `Entrenar` o tras recomposiciones.
-- `EthosStateCodec` debe leer el valor real de `onboarding`, no marcarlo como completado solo porque la linea exista. Los IDs nuevos usan UUID para evitar colisiones al crear rutinas/ejercicios en rafaga.
+- `LiftStateCodec` debe leer el valor real de `onboarding`, no marcarlo como completado solo porque la linea exista. Los IDs nuevos usan UUID para evitar colisiones al crear rutinas/ejercicios en rafaga.
 - Si al tocar una tarjeta aparece un rectangulo transparente grande que cubre la superficie, revisar usos de `clickable`/`Surface(onClick)` y cambiar superficies custom a `noRippleClickable`.
 - La bottom navigation debe respetar gestos Android y no pisar contenido; mantener clearance suficiente abajo y evitar que tarjetas queden seleccionables visualmente detras del nav.
 - No usar `Modifier.animateItemPlacement()` en `LazyColumn` hasta alinear Compose compile/runtime: en telefono produjo `NoSuchMethodError` al abrir `Rutinas`. Preferir listas sin esa API o migrar toda la pila Compose antes de reactivar animacion de reorden.
@@ -94,14 +94,14 @@ tmp/device_screens/
 
 ## Riesgos Abiertos
 
-- El modo oscuro es requisito de producto. `EthosTheme` debe respetar `LIGHT`, `DARK` y `SYSTEM`; no volver a migrar preferencias oscuras a claro en el codec.
-- Hay dos familias de modelos: `types/Models.kt` y `data/EthosAppState.kt`. Antes de ampliar dominio, decidir si se consolidan o si `types/` queda como modelo historico/configurable.
+- El modo oscuro es requisito de producto. `LiftTheme` debe respetar `LIGHT`, `DARK` y `SYSTEM`; no volver a migrar preferencias oscuras a claro en el codec.
+- Hay dos familias de modelos: `types/Models.kt` y `data/LiftAppState.kt`. Antes de ampliar dominio, decidir si se consolidan o si `types/` queda como modelo historico/configurable.
 - La biblioteca de ejercicios esta dividida en muchos archivos `ExerciseLibraryDataPartXX.kt`; revisar si el build exclusion actual sigue siendo intencional antes de tocar esa zona.
 - Al volver a incluir `ExerciseLibraryDataPartXX.kt`, el catalogo offline supera los 800 ejercicios y `compileDebugKotlin` puede tardar alrededor de 2-3 minutos en esta maquina. No confundir esa demora con cuelgue si Gradle sigue en `:app:compileDebugKotlin`.
-- Para progreso, preferir helpers puros en `data/EthosMetrics.kt`; evita que `Inicio` y `Progreso` calculen semanas/rachas distinto o muestren datos de muestra como reales.
+- Para progreso, preferir helpers puros en `data/LiftMetrics.kt`; evita que `Inicio` y `Progreso` calculen semanas/rachas distinto o muestren datos de muestra como reales.
 - `Semana` ya no vive como tarjeta de progreso. `week_detail` queda para la tarjeta grande de semana activa en `Inicio`; progreso usa sesiones, minutos, racha y volumen.
 - Si la bottom nav se siente trabada, revisar que ningun tap entre `Inicio`, `Entrenar` y `Perfil` llame `navController.navigate()`, que `animateScrollToPage` no ignore taps mientras hay scroll y que una pagina intermedia no pise el destino seleccionado. El `NavHost` solo debe intervenir al salir a flujos internos o volver desde ellos.
-- No usar `ethos_dumbbell_single` como imagen universal de ejercicios. Si `hasEthosIllustration` da falso, mostrar icono/ficha textual y reservar imagen para assets especificos.
+- No usar `lift_dumbbell_single` como imagen universal de ejercicios. Si `hasLiftIllustration` da falso, mostrar icono/ficha textual y reservar imagen para assets especificos.
 - `CreateExerciseScreen` debe guardar detalles utiles (`description`, `difficulty`, valores base e `instructions`) porque la biblioteca y el buscador ya pueden expandir cada ejercicio con esos datos.
 - En el redisenio de `Entrenar` del 2026-05-17, el usuario aclaro que no hace falta cuidar rutinas creadas en versiones anteriores porque se borraran. No dejar que compatibilidad antigua bloquee el modelo nuevo.
 - Crear rutina ahora tiene solo `Semana` y `Ejercicios`; no reintroducir objetivo, nivel ni minutos manuales. La duracion sale de `RoutineDuration.kt`.
@@ -109,8 +109,8 @@ tmp/device_screens/
 - `TrainingSessionNotificationService` es solo espejo de cronometro/fase/avisos. La pantalla de sesion activa sigue siendo la fuente del estado real.
 - Para esta tanda, `:app:testDebugUnitTest` paso despues de modelo, creacion/detalle y sesion/notificacion; `compileDebugKotlin` tarda alrededor de 2-3 minutos y sigue siendo normal con el catalogo grande.
 - Nueva tanda 2026-05-17: antes de tocar logo/onboarding/inputs se creo checkpoint `bb19e56 checkpoint: refine routine creation and launch polish`.
-- El splash transparente se resuelve quitando `android:windowSplashScreenIconBackgroundColor`; si vuelve el cuadrado detras del logo, revisar primero `values/themes.xml` y `drawable/ethos_splash_icon.xml`.
-- Para arranque frio, `EthosApp` debe devolver temprano a `OnboardingScreen` cuando `onboardingCompleted=false`; no crear `NavHost`/pager antes de completar el inicio.
+- El splash transparente se resuelve quitando `android:windowSplashScreenIconBackgroundColor`; si vuelve el cuadrado detras del logo, revisar primero `values/themes.xml` y `drawable/lift_splash_icon.xml`.
+- Para arranque frio, `LiftApp` debe devolver temprano a `OnboardingScreen` cuando `onboardingCompleted=false`; no crear `NavHost`/pager antes de completar el inicio.
 - La tasa alta de refresco se pide desde `MainActivity.configureDisplayForHighRefreshRate()`. No usar loops de animacion por frames; Compose debe seguir animaciones por tiempo para adaptarse a 90/120 Hz.
 - Los campos numericos nuevos deben combinar `KeyboardType.Number`/`Decimal` con sanitizado; confiar solo en el teclado no evita pegado de letras.
 

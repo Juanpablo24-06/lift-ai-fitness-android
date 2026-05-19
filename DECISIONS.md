@@ -1,4 +1,4 @@
-# Decisions - Ethos
+# Decisions - Lift
 
 Este archivo guarda decisiones que no conviene redescubrir en cada sesion.
 
@@ -10,7 +10,7 @@ Motivo: `AGENTS.md` estaba cumpliendo demasiadas funciones a la vez. Ahora queda
 
 ## 2026-05-09 - Base Visual Oscura Y Tactil
 
-Decision: la nueva referencia de `Inicio` en modo oscuro pasa a ser la base visual principal de Ethos.
+Decision: la nueva referencia de `Inicio` en modo oscuro pasa a ser la base visual principal de Lift.
 
 Motivo: el producto debe sentirse como una app Android premium de entrenamiento personal: oscura, fisica, saludable, energetica pero calmada. El modo claro sigue soportado, pero debe traducir el mismo sistema de tarjetas grandes, capsulas, acentos controlados y jerarquia limpia.
 
@@ -18,13 +18,13 @@ Regla practica: usar fondo `#000000`, superficies carbon `#15161A`/`#18191D`/`#2
 
 ## Producto Local-First Sin Login
 
-Decision: Ethos abre directamente en `Inicio` y no tiene login.
+Decision: Lift abre directamente en `Inicio` y no tiene login.
 
 Motivo: la app busca uso personal y rapido. Agregar autenticacion o backend ahora aumentaria complejidad sin aportar al objetivo actual.
 
 ## Modo Claro Y Oscuro Como Direccion Principal
 
-Decision: Ethos debe soportar modo claro, oscuro y sistema como parte real del producto. El modo claro conserva la direccion calida/sage; el oscuro debe ser calmo, natural, legible y coherente con la misma personalidad.
+Decision: Lift debe soportar modo claro, oscuro y sistema como parte real del producto. El modo claro conserva la direccion calida/sage; el oscuro debe ser calmo, natural, legible y coherente con la misma personalidad.
 
 Motivo: el usuario considera el modo oscuro importante. No debe tratarse como pendiente menor ni como preferencia guardada que la app ignora.
 
@@ -42,7 +42,7 @@ Motivo: el proyecto evoluciono hacia `Diseño final/` y assets generados. Stitch
 
 ## Persistencia Simple Con SharedPreferences
 
-Decision: mantener `SharedPreferences` y `EthosStateCodec` mientras el producto sigue local-first.
+Decision: mantener `SharedPreferences` y `LiftStateCodec` mientras el producto sigue local-first.
 
 Motivo: suficiente para perfil, rutinas, ejercicios, medidas y sesiones locales. No introducir Room/backend hasta que haya una necesidad clara.
 
@@ -84,9 +84,9 @@ Implementacion: separar tabs principales de rutas internas. El tap en bottom nav
 
 Decision: Material You/dynamic color es un switch independiente dentro de `Tema`; no reemplaza las opciones `Claro`, `Oscuro` y `Sistema`.
 
-Motivo: el usuario puede elegir el comportamiento de brillo/tema por separado de si desea que la paleta venga del telefono. Si dynamic color esta apagado o no esta disponible, Ethos usa su paleta propia para conservar la direccion visual.
+Motivo: el usuario puede elegir el comportamiento de brillo/tema por separado de si desea que la paleta venga del telefono. Si dynamic color esta apagado o no esta disponible, Lift usa su paleta propia para conservar la direccion visual.
 
-Regla practica: Material You adapta acentos, seleccion y controles menores. No debe adaptar fondo ni superficies principales; esas se mantienen desde la paleta Ethos para evitar que el telefono vuelva toda la app azul, verde o sin contraste. Los CTAs principales reutilizables pueden usar un acento Ethos estable aunque Material You este activo.
+Regla practica: Material You adapta acentos, seleccion y controles menores. No debe adaptar fondo ni superficies principales; esas se mantienen desde la paleta Lift para evitar que el telefono vuelva toda la app azul, verde o sin contraste. Los CTAs principales reutilizables pueden usar un acento Lift estable aunque Material You este activo.
 
 ## 2026-05-10 - Rutinas Visibles Dentro De Entrenar
 
@@ -100,7 +100,7 @@ Implementacion: exponer la lista como `LazyListScope.routinesSectionItems`, no c
 
 ## Interacciones Custom Sin Ripple Rectangular
 
-Decision: las tarjetas, capsulas y superficies visuales custom deben evitar el ripple rectangular grande cuando cubre toda la tarjeta y rompe el lenguaje tactil de Ethos.
+Decision: las tarjetas, capsulas y superficies visuales custom deben evitar el ripple rectangular grande cuando cubre toda la tarjeta y rompe el lenguaje tactil de Lift.
 
 Motivo: el diseno actual usa tarjetas fisicas, oscuras y muy redondeadas. Un rectangulo semitransparente sobre toda la superficie se percibe como bug visual. Para esas superficies usar `noRippleClickable` o feedback mas discreto; los componentes Material nativos como `Switch` pueden conservar su comportamiento si encaja.
 
@@ -192,7 +192,7 @@ Motivo: si el usuario esta entrenando, necesita ver el tiempo correcto fuera de 
 
 ## 2026-05-17 - Onboarding Antes De La Shell Principal
 
-Decision: una instalacion nueva abre un onboarding local para nombre, avatar, enfoque, equipo y unidades. Mientras no se complete, `EthosApp` no construye `NavHost` ni `HorizontalPager`.
+Decision: una instalacion nueva abre un onboarding local para nombre, avatar, enfoque, equipo y unidades. Mientras no se complete, `LiftApp` no construye `NavHost` ni `HorizontalPager`.
 
 Motivo: la primera apertura necesita sentirse real y clara, y evitar componer tabs pesadas antes de tiempo ayuda a que el arranque sea mas rapido en telefono modesto.
 
@@ -200,7 +200,7 @@ Motivo: la primera apertura necesita sentirse real y clara, y evitar componer ta
 
 Decision: `dynamicColorEnabled` queda apagado por defecto y el decoder usa `false` cuando el campo no existe. Material You sigue disponible como switch en `Perfil > Tema`.
 
-Motivo: los colores de `Inicio` deben mantenerse Ethos y no depender del wallpaper del telefono. Material You solo debe ser una opcion, no la apariencia inicial.
+Motivo: los colores de `Inicio` deben mantenerse Lift y no depender del wallpaper del telefono. Material You solo debe ser una opcion, no la apariencia inicial.
 
 ## 2026-05-17 - Descanso A Nivel De Ejercicio
 
@@ -210,6 +210,6 @@ Motivo: repetir descanso en cada serie hacia la creacion mas larga y ruidosa. El
 
 ## 2026-05-17 - Logo Transparente Y Splash Sin Cuadro
 
-Decision: el splash usa un vector transparente propio de Ethos sobre fondo negro y no declara `windowSplashScreenIconBackgroundColor`. El launcher reutiliza el mismo simbolo sobre fondo Ethos oscuro.
+Decision: el splash usa un vector transparente propio de Lift sobre fondo negro y no declara `windowSplashScreenIconBackgroundColor`. El launcher reutiliza el mismo simbolo sobre fondo Lift oscuro.
 
 Motivo: el fondo de icono de Android estaba generando un cuadrado visible detras del logo. La marca debe sentirse integrada, como Gmail al abrir, no como una imagen pegada.

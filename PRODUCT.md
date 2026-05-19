@@ -1,8 +1,8 @@
-# Product Spec - Ethos
+# Product Spec - Lift
 
 ## Objetivo
 
-Ethos es una app Android local-first para crear, organizar, ejecutar y registrar rutinas de entrenamiento. Debe sentirse como un acompanante personal calmado y claro, centrado en ayudar al usuario a entrenar sin friccion.
+Lift es una app Android local-first para crear, organizar, ejecutar y registrar rutinas de entrenamiento. Debe sentirse como un acompanante personal calmado y claro, centrado en ayudar al usuario a entrenar sin friccion.
 
 No es una red social, no es una plataforma con login, no es un dashboard de rendimiento avanzado y no necesita backend por ahora.
 
@@ -18,7 +18,7 @@ No es una red social, no es una plataforma con login, no es un dashboard de rend
 - Las pantallas internas que no necesitan la bottom nav deben esconderla con una transicion suave y devolverla al retroceder.
 - La primera apertura muestra un onboarding real, local y ligero para nombre, avatar, enfoque, equipo y unidades. Despues de completarlo, la app abre en `Inicio`.
 - Material You/dynamic color queda apagado por defecto para no romper los colores de `Inicio`; se puede activar en `Perfil > Tema`.
-- El splash debe mostrar un simbolo propio de Ethos sin cuadrado visible, sobre fondo negro.
+- El splash debe mostrar un simbolo propio de Lift sin cuadrado visible, sobre fondo negro.
 - La app debe pedir la tasa alta de refresco disponible cuando el dispositivo lo soporte y mantener animaciones basadas en tiempo, no en frames fijos.
 - Se pueden usar datos de muestra para mostrar estados completos, pero no hardcodear grandes datasets dentro de composables.
 
@@ -230,9 +230,9 @@ La direccion actual:
 
 - modo oscuro como referencia principal del producto
 - modo claro soportado con el mismo lenguaje visual, traducido a fondos calidos y superficies claras suaves
-- Material You opcional para adaptar acentos del sistema cuando Android lo soporte; si se desactiva o no esta disponible, se usa la paleta Ethos
-- Material You apagado por defecto; el color inicial de `Inicio` debe ser Ethos estable, no dependiente del wallpaper del telefono
-- Material You no debe reemplazar las superficies base de Ethos ni volver la app de un solo color. Se usa en acentos, seleccion y controles menores; los CTAs principales pueden mantener acento Ethos controlado para evitar exceso de verde/azul del wallpaper.
+- Material You opcional para adaptar acentos del sistema cuando Android lo soporte; si se desactiva o no esta disponible, se usa la paleta Lift
+- Material You apagado por defecto; el color inicial de `Inicio` debe ser Lift estable, no dependiente del wallpaper del telefono
+- Material You no debe reemplazar las superficies base de Lift ni volver la app de un solo color. Se usa en acentos, seleccion y controles menores; los CTAs principales pueden mantener acento Lift controlado para evitar exceso de verde/azul del wallpaper.
 - fondo oscuro principal `#000000`
 - tarjetas carbon solidas: `#15161A`, `#18191D`, `#202126`
 - tarjetas grandes, fisicas, sin bordes duros, con esquinas de 28 a 34 dp
