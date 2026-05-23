@@ -1,7 +1,6 @@
 package com.juan.lift.data
 
 import java.time.LocalDate
-import java.time.temporal.ChronoUnit
 
 data class WeekDayStatus(
     val label: String,
@@ -25,6 +24,15 @@ data class ProgressSummary(
     val completedReps: Int,
     val lastSession: WorkoutSession?,
 )
+
+data class WeeklyStreakRow(
+    val weekStart: LocalDate,
+    val weekEnd: LocalDate,
+    val sessionCount: Int,
+    val minutes: Int,
+) {
+    val completed: Boolean get() = sessionCount > 0
+}
 
 fun weeklyTrainingStatus(
     state: LiftAppState,
@@ -69,7 +77,7 @@ fun progressSummary(
         totalMinutes = state.sessions.sumOf { it.minutes },
         sessionsThisWeek = weekSessions.size,
         minutesThisWeek = weekSessions.sumOf { it.minutes },
-        currentStreak = currentTrainingStreak(sessionsWithDate.map { it.first }),
+        currentStreak = weeklyTrainingStreak(state, referenceDate),
         completedExercises = state.sessions.sumOf { it.completedExercises },
         completedSets = state.sessions.sumOf { session ->
             session.completedSets.takeIf { it > 0 } ?: session.exerciseLogs.sumOf { it.completedSetCount() }
@@ -81,19 +89,31 @@ fun progressSummary(
     )
 }
 
-private fun currentTrainingStreak(dates: List<LocalDate>): Int {
-    val uniqueDates = dates.distinct().sortedDescending()
-    if (uniqueDates.isEmpty()) return 0
-    var streak = 1
-    var previous = uniqueDates.first()
-    uniqueDates.drop(1).forEach { date ->
-        val gap = ChronoUnit.DAYS.between(date, previous)
-        if (gap == 1L) {
-            streak += 1
-            previous = date
-        } else if (gap > 1L) {
-            return streak
+fun weeklyStreakRows(
+    state: LiftAppState,
+    referenceDate: LocalDate = LocalDate.now(),
+    weeks: Int = 8,
+): List<WeeklyStreakRow> {
+    val currentMonday = referenceDate.minusDays((referenceDate.dayOfWeek.value - 1).toLong())
+    return (0 until weeks.coerceAtLeast(1)).map { offset ->
+        val start = currentMonday.minusWeeks(offset.toLong())
+        val end = start.plusDays(6)
+        val sessions = state.sessions.filter { session ->
+            val date = session.date.toIsoDateOrNull()
+            date != null && !date.isBefore(start) && !date.isAfter(end)
         }
+        WeeklyStreakRow(
+            weekStart = start,
+            weekEnd = end,
+            sessionCount = sessions.size,
+            minutes = sessions.sumOf { it.minutes },
+        )
     }
-    return streak
 }
+
+fun weeklyTrainingStreak(
+    state: LiftAppState,
+    referenceDate: LocalDate = LocalDate.now(),
+): Int = weeklyStreakRows(state, referenceDate, weeks = 16)
+    .takeWhile { it.completed }
+    .count()

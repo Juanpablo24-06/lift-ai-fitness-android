@@ -149,7 +149,7 @@ data class LiftAppState(
 }
 
 object BaseExercises {
-    private val legacyCore = listOf(
+    private val legacyCore: List<SavedExercise> by lazy(LazyThreadSafetyMode.NONE) { listOf(
         SavedExercise("base_sentadilla_silla", "Sentadilla a silla", "Fuerza", "Piernas", equipment = "Sin equipo", registerMethod = "Repeticiones", restSeconds = 45, illustration = "lift_exercise_sentadilla_silla", isCustom = false, description = "Fortalece piernas y glúteos usando una silla como referencia para controlar profundidad y postura."),
         SavedExercise("base_sentadilla_goblet", "Sentadilla goblet", "Fuerza", "Piernas", equipment = "Mancuernas", registerMethod = "Peso + repeticiones", restSeconds = 75, illustration = "lift_exercise_sentadilla_goblet", isCustom = false, trackingMode = TrackingMode.WEIGHT_REPS, description = "Trabaja piernas, glúteos y core sosteniendo una mancuerna al frente para mantener el torso estable."),
         SavedExercise("base_remo_una_mano_mancuerna", "Remo a una mano con mancuerna", "Fuerza", "Espalda", equipment = "Mancuernas", registerMethod = "Peso + repeticiones", restSeconds = 75, illustration = "lift_exercise_remo_una_mano_mancuerna", isCustom = false, trackingMode = TrackingMode.WEIGHT_REPS, description = "Fortalece espalda y brazos con apoyo unilateral, ayudando a corregir desequilibrios entre lados."),
@@ -170,11 +170,13 @@ object BaseExercises {
         SavedExercise("base_elevacion_lateral_pierna_tumbado", "Elevación lateral de pierna tumbado", "Fuerza", "Glúteos", equipment = "Mat", registerMethod = "Repeticiones", restSeconds = 45, illustration = "lift_exercise_elevacion_lateral_pierna_tumbado", isCustom = false, description = "Activa glúteo medio y estabilidad de cadera elevando la pierna de lado con control."),
         SavedExercise("base_abduccion_cadera_tobillera", "Abducción de cadera con tobillera", "Resistencia", "Glúteos", equipment = "Tobillera", registerMethod = "Resistencia", restSeconds = 60, illustration = "lift_exercise_abduccion_cadera_tobillera", isCustom = false, trackingMode = TrackingMode.RESISTANCE, description = "Fortalece abductores y glúteo medio usando resistencia externa para controlar la cadera."),
         SavedExercise("base_elevacion_talones_pie", "Elevación de talones de pie", "Fuerza", "Pantorrillas", equipment = "Sin equipo", registerMethod = "Repeticiones", restSeconds = 45, illustration = "lift_exercise_elevacion_talones_pie", isCustom = false, description = "Trabaja pantorrillas y estabilidad de tobillo elevando los talones desde una postura firme."),
-    )
+    ) }
 
-    val all: List<SavedExercise> = (legacyCore + ExerciseDatabase.all.map { it.toSavedExercise() })
-        .distinctBy { it.id }
-        .sortedWith(compareBy<SavedExercise> { it.type }.thenBy { it.name.lowercase(Locale.ROOT) })
+    val all: List<SavedExercise> by lazy(LazyThreadSafetyMode.NONE) {
+        (legacyCore + ExerciseDatabase.all.map { it.toSavedExercise() })
+            .distinctBy { it.id }
+            .sortedWith(compareBy<SavedExercise> { it.type }.thenBy { it.name.lowercase(Locale.ROOT) })
+    }
 
     private fun Exercise.toSavedExercise(): SavedExercise {
         val mode = trackingModeFor(type.displayName, defaultReps)

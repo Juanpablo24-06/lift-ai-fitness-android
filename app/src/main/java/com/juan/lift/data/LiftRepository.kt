@@ -2,16 +2,19 @@ package com.juan.lift.data
 
 import android.content.Context
 import androidx.compose.runtime.mutableStateOf
+import com.juan.lift.data.local.LiftStateStore
+import com.juan.lift.data.local.SharedPreferencesLiftStateStore
 import java.time.LocalDate
 
-class LiftRepository(context: Context) {
-    private val prefs = context.applicationContext.getSharedPreferences("lift_store", Context.MODE_PRIVATE)
-    val state = mutableStateOf(LiftStateCodec.decode(prefs.getString(KEY_STATE, null)))
+class LiftRepository(private val store: LiftStateStore) {
+    constructor(context: Context) : this(SharedPreferencesLiftStateStore(context))
+
+    val state = mutableStateOf(store.load())
 
     fun update(transform: (LiftAppState) -> LiftAppState) {
         val next = transform(state.value)
         state.value = next
-        prefs.edit().putString(KEY_STATE, LiftStateCodec.encode(next)).apply()
+        store.save(next)
     }
 
     fun completeOnboarding(profile: LiftProfile) = update { it.copy(onboardingCompleted = true, profile = profile) }
@@ -65,7 +68,6 @@ class LiftRepository(context: Context) {
     fun saveSession(session: WorkoutSession) = update { current -> current.copy(sessions = current.sessions + session) }
 
     companion object {
-        private const val KEY_STATE = "state"
         fun todayIso(): String = LocalDate.now().toString()
     }
 }

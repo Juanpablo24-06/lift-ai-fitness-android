@@ -113,6 +113,10 @@ tmp/device_screens/
 - Para arranque frio, `LiftApp` debe devolver temprano a `OnboardingScreen` cuando `onboardingCompleted=false`; no crear `NavHost`/pager antes de completar el inicio.
 - La tasa alta de refresco se pide desde `MainActivity.configureDisplayForHighRefreshRate()`. No usar loops de animacion por frames; Compose debe seguir animaciones por tiempo para adaptarse a 90/120 Hz.
 - Los campos numericos nuevos deben combinar `KeyboardType.Number`/`Decimal` con sanitizado; confiar solo en el teclado no evita pegado de letras.
+- Desde la conversion a Lift, `LiftRepository` no debe hablar directamente con `SharedPreferences`; usar `data/local/LiftStateStore` para mantener una frontera reemplazable para Room/sync/API futura.
+- El catalogo grande y el indice de busqueda de ejercicios deben quedar lazy. No llamar `BaseExercises.all` desde arranque/onboarding; reservarlo para biblioteca, creacion, detalle o sesion cuando ya se necesita.
+- Para porcentaje de sesion, `RoutineExercise.setPlans` manda sobre el campo historico `sets`. `SessionProgress.totalPlannedSetCount` debe usar `effectiveSetPlans()` para no inflar el total ni mostrar progreso ficticio.
+- La racha visible de Lift es semanal: cuenta semanas consecutivas con al menos una sesion guardada. No volver a mostrarla como tarjeta navegable dentro de Progreso; vive como insignia en `Inicio` y abre el listado semanal.
 
 ## Verificacion 2026-05-12
 

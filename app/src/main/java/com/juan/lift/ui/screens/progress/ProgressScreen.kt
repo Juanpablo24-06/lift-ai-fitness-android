@@ -47,14 +47,18 @@ import com.juan.lift.data.ProgressSummary
 import com.juan.lift.data.RoutineExerciseSection
 import com.juan.lift.data.SavedExercise
 import com.juan.lift.data.WorkoutSession
+import com.juan.lift.data.WeeklyStreakRow
+import com.juan.lift.data.completedDurationSeconds
 import com.juan.lift.data.completedRepCount
 import com.juan.lift.data.completedSetCount
 import com.juan.lift.data.progressSummary
 import com.juan.lift.data.toIsoDateOrNull
+import com.juan.lift.data.weeklyStreakRows
 import com.juan.lift.ui.components.LiftIllustration
 import com.juan.lift.ui.components.LiftSettingsRow
 import com.juan.lift.ui.components.noRippleClickable
 import com.juan.lift.ui.theme.BottomNavClearance
+import com.juan.lift.ui.theme.DoneColor
 import com.juan.lift.ui.theme.LiftAccentMint
 import com.juan.lift.ui.theme.LiftAccentOrange
 import com.juan.lift.ui.theme.LiftAccentViolet
@@ -82,18 +86,9 @@ fun ProgressScreen(
         verticalArrangement = Arrangement.spacedBy(18.dp),
     ) {
         item { ProgressHeader(hasData = hasData, onBack = onBack) }
-        item {
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
-                MetricTile("Sesiones", summary.totalSessions.toString(), Icons.Rounded.CalendarMonth, LiftAccentViolet, liftBlueSurface(), Modifier.weight(1f), onOpenSessions)
-                MetricTile("Minutos", summary.totalMinutes.toString(), Icons.Rounded.Timer, LiftAccentOrange, liftTintedSurface(LiftAccentOrange, darkAlpha = 0.1f), Modifier.weight(1f), onOpenTime)
-            }
-        }
-        item {
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
-                MetricTile("Racha", summary.currentStreak.toString(), Icons.Rounded.LocalFireDepartment, LiftAccentOrange, liftTintedSurface(LiftAccentOrange, darkAlpha = 0.1f), Modifier.weight(1f), onOpenStreak)
-                MetricTile("Series", summary.completedSets.toString(), Icons.Rounded.FitnessCenter, LiftAccentViolet, liftTintedSurface(LiftAccentViolet, darkAlpha = 0.1f), Modifier.weight(1f), onOpenVolume)
-            }
-        }
+        item { MetricWideCard("Sesiones", "${summary.totalSessions}", "Historial con ejercicios y registros reales.", Icons.Rounded.CalendarMonth, LiftAccentViolet, liftBlueSurface(), onOpenSessions) }
+        item { MetricWideCard("Tiempo", "${summary.totalMinutes} min", "Minutos guardados por día y por semana.", Icons.Rounded.Timer, LiftAccentOrange, liftTintedSurface(LiftAccentOrange, darkAlpha = 0.1f), onOpenTime) }
+        item { MetricWideCard("Ejercicios", "${summary.completedExercises}", "Detalle de series, reps, peso y tiempo.", Icons.Rounded.FitnessCenter, LiftAccentViolet, liftTintedSurface(LiftAccentViolet, darkAlpha = 0.1f), onOpenVolume) }
         item { ProgressNotebook(sessions = state.sessions) }
         if (state.sessions.isNotEmpty()) {
             item { SessionHistoryCard(sessions = state.sessions) }
@@ -125,13 +120,17 @@ private fun ProgressHeader(hasData: Boolean, onBack: () -> Unit) {
 }
 
 @Composable
-private fun MetricTile(title: String, value: String, icon: ImageVector, accent: Color, color: Color, modifier: Modifier, onClick: () -> Unit) {
-    Surface(modifier = modifier.height(104.dp).noRippleClickable(onClick = onClick), shape = MaterialTheme.shapes.large, color = color, shadowElevation = 0.dp) {
-        Column(modifier = Modifier.padding(10.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
-            Icon(icon, contentDescription = null, tint = accent, modifier = Modifier.size(22.dp))
-            Spacer(Modifier.height(8.dp))
-            Text(value, style = MaterialTheme.typography.headlineMedium, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold)
-            Text(title, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurface, textAlign = TextAlign.Center)
+private fun MetricWideCard(title: String, value: String, body: String, icon: ImageVector, accent: Color, color: Color, onClick: () -> Unit) {
+    Surface(modifier = Modifier.fillMaxWidth().height(98.dp).noRippleClickable(onClick = onClick), shape = MaterialTheme.shapes.extraLarge, color = color, shadowElevation = 0.dp) {
+        Row(modifier = Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.size(48.dp).clip(CircleShape).background(liftTintedSurface(accent, darkAlpha = 0.16f)), contentAlignment = Alignment.Center) {
+                Icon(icon, contentDescription = null, tint = accent, modifier = Modifier.size(24.dp))
+            }
+            Column(Modifier.weight(1f).padding(start = 14.dp)) {
+                Text(title, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold)
+                Text(body, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
+            }
+            Text(value, style = MaterialTheme.typography.headlineSmall, color = accent, fontWeight = FontWeight.Bold)
         }
     }
 }
@@ -189,7 +188,7 @@ private fun CalendarGrid(sessions: List<WorkoutSession>) {
                             .padding(horizontal = 4.dp)
                             .height(22.dp)
                             .clip(CircleShape)
-                            .background(if (active) liftTintedSurface(LiftAccentViolet, darkAlpha = 0.14f) else MaterialTheme.colorScheme.surfaceContainerHigh),
+                            .background(if (active) liftTintedSurface(DoneColor, darkAlpha = 0.18f) else MaterialTheme.colorScheme.surfaceContainerHigh),
                     )
                 }
             }
@@ -275,6 +274,7 @@ fun ProgressSessionsScreen(state: LiftAppState, onBack: () -> Unit) {
     val sessions = remember(state.sessions) {
         state.sessions.sortedWith(compareByDescending<WorkoutSession> { it.date.toIsoDateOrNull() ?: LocalDate.MIN }.thenByDescending { it.id })
     }
+    val exercises = remember(state.customExercises) { (BaseExercises.all + state.customExercises).distinctBy { it.id }.associateBy { it.id } }
     LazyColumn(
         modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background),
         contentPadding = PaddingValues(start = 20.dp, top = 18.dp, end = 20.dp, bottom = 24.dp),
@@ -282,11 +282,12 @@ fun ProgressSessionsScreen(state: LiftAppState, onBack: () -> Unit) {
     ) {
         item { ProgressDetailHeader("Sesiones", "Historial guardado en este dispositivo.", Icons.Rounded.CalendarMonth, LiftAccentViolet, onBack) }
         item { ProgressSummaryBand(summary = summary, accent = LiftAccentViolet) }
+        item { SessionPeriodSummary(sessions = state.sessions) }
         if (sessions.isEmpty()) {
             item { EmptyProgressDetail("Aún no hay sesiones", "Completa un entrenamiento desde Inicio o Entrenar y aquí aparecerá el historial real.") }
         } else {
             items(sessions) { session ->
-                SessionDetailCard(state = state, session = session)
+                SessionDetailCard(state = state, session = session, exercises = exercises)
             }
         }
     }
@@ -339,42 +340,32 @@ fun ProgressTimeScreen(state: LiftAppState, onBack: () -> Unit) {
 @Composable
 fun ProgressStreakScreen(state: LiftAppState, onBack: () -> Unit) {
     val summary = progressSummary(state)
-    val recentSessions = remember(state.sessions) {
-        state.sessions.sortedWith(compareByDescending<WorkoutSession> { it.date.toIsoDateOrNull() ?: LocalDate.MIN }.thenByDescending { it.id }).take(5)
-    }
+    val weeks = remember(state.sessions) { weeklyStreakRows(state, weeks = 10) }
     LazyColumn(
         modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background),
         contentPadding = PaddingValues(start = 20.dp, top = 18.dp, end = 20.dp, bottom = 24.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        item { ProgressDetailHeader("Racha", "Constancia conectada a rutinas activas y sesiones guardadas.", Icons.Rounded.LocalFireDepartment, LiftAccentOrange, onBack) }
+        item { ProgressDetailHeader("Semanas", "Constancia semanal registrada en este dispositivo.", Icons.Rounded.LocalFireDepartment, LiftAccentOrange, onBack) }
         item {
             Surface(modifier = Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.extraLarge, color = MaterialTheme.colorScheme.surfaceContainerLow, shadowElevation = 0.dp) {
                 Row(Modifier.padding(18.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Box(Modifier.size(56.dp).clip(CircleShape).background(liftTintedSurface(LiftAccentOrange, darkAlpha = 0.16f)), contentAlignment = Alignment.Center) {
-                        Icon(Icons.Rounded.LocalFireDepartment, contentDescription = null, tint = LiftAccentOrange, modifier = Modifier.size(30.dp))
+                    Box(Modifier.size(58.dp).clip(CircleShape).background(liftTintedSurface(MaterialTheme.colorScheme.primary, darkAlpha = 0.16f)), contentAlignment = Alignment.Center) {
+                        LiftIllustration(R.drawable.lift_logo_mark, size = 44.dp)
                     }
                     Column(Modifier.padding(start = 14.dp)) {
-                        Text("${summary.currentStreak} días", style = MaterialTheme.typography.headlineMedium, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold)
-                        Text("Racha actual según fechas con sesión registrada.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text("${summary.currentStreak} semanas", style = MaterialTheme.typography.headlineMedium, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold)
+                        Text("Cuenta semanas consecutivas con al menos una sesión.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
             }
         }
-        item {
-            Surface(modifier = Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.extraLarge, color = MaterialTheme.colorScheme.surfaceContainerLow, shadowElevation = 0.dp) {
-                Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("Cómo se calcula", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold)
-                    Text("La racha cuenta días consecutivos con una sesión guardada. El plan semanal se revisa desde la tarjeta Semana de Inicio.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
-            }
-        }
-        if (recentSessions.isEmpty()) {
+        if (weeks.none { it.completed }) {
             item { EmptyProgressDetail("Sin racha todavía", "Guarda una sesión para iniciar tu registro de constancia.") }
         } else {
-            item { SectionText("Últimos días con sesión") }
-            items(recentSessions) { session ->
-                SessionDetailCard(state = state, session = session, compact = true)
+            item { SectionText("Últimas semanas") }
+            items(weeks) { row ->
+                WeeklyStreakCard(row)
             }
         }
     }
@@ -430,7 +421,24 @@ private fun ProgressSummaryBand(summary: ProgressSummary, accent: Color) {
         Row(Modifier.padding(16.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             TinyStat("Sesiones", summary.totalSessions.toString(), Modifier.weight(1f))
             TinyStat("Min", summary.totalMinutes.toString(), Modifier.weight(1f))
-            TinyStat("Racha", summary.currentStreak.toString(), Modifier.weight(1f))
+            TinyStat("Ejerc.", summary.completedExercises.toString(), Modifier.weight(1f))
+        }
+    }
+}
+
+@Composable
+private fun WeeklyStreakCard(row: WeeklyStreakRow) {
+    val accent = if (row.completed) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.45f)
+    Surface(modifier = Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.extraLarge, color = liftTintedSurface(accent, darkAlpha = if (row.completed) 0.11f else 0.05f), shadowElevation = 0.dp) {
+        Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.size(42.dp).clip(CircleShape).background(liftTintedSurface(accent, darkAlpha = 0.14f)), contentAlignment = Alignment.Center) {
+                Icon(if (row.completed) Icons.Rounded.FitnessCenter else Icons.Rounded.CalendarMonth, contentDescription = null, tint = accent, modifier = Modifier.size(21.dp))
+            }
+            Column(Modifier.weight(1f).padding(start = 12.dp)) {
+                Text("${formatDate(row.weekStart)} - ${formatDate(row.weekEnd)}", style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold)
+                Text(if (row.completed) "${row.sessionCount} sesiones · ${row.minutes} min" else "Sin entrenamiento registrado", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            Text(if (row.completed) "Hecha" else "Sin hacer", style = MaterialTheme.typography.labelMedium, color = accent, fontWeight = FontWeight.Bold)
         }
     }
 }
@@ -462,6 +470,17 @@ private fun SectionText(text: String) {
 
 @Composable
 private fun SessionDetailCard(state: LiftAppState, session: WorkoutSession, compact: Boolean = false) {
+    val exercises = remember(state.customExercises) { (BaseExercises.all + state.customExercises).distinctBy { it.id }.associateBy { it.id } }
+    SessionDetailCard(state = state, session = session, exercises = exercises, compact = compact)
+}
+
+@Composable
+private fun SessionDetailCard(
+    state: LiftAppState,
+    session: WorkoutSession,
+    exercises: Map<String, SavedExercise>,
+    compact: Boolean = false,
+) {
     val routineName = state.routines.firstOrNull { it.id == session.routineId }?.name ?: if (session.routineId == "free") "Entrenamiento libre" else "Rutina eliminada"
     Surface(modifier = Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.extraLarge, color = MaterialTheme.colorScheme.surfaceContainerLow, shadowElevation = 0.dp) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -481,7 +500,58 @@ private fun SessionDetailCard(state: LiftAppState, session: WorkoutSession, comp
                     TinyStat("Series", (session.completedSets.takeIf { it > 0 } ?: session.exerciseLogs.sumOf { it.completedSetCount() }).toString(), Modifier.weight(1f))
                     TinyStat("Reps", (session.completedReps.takeIf { it > 0 } ?: session.exerciseLogs.sumOf { it.completedRepCount() }).toString(), Modifier.weight(1f))
                 }
+                if (session.exerciseLogs.isNotEmpty()) {
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        session.exerciseLogs.forEach { log ->
+                            SessionExerciseLogRow(log = log, exercise = exercises[log.exerciseId])
+                        }
+                    }
+                }
             }
+        }
+    }
+}
+
+@Composable
+private fun SessionPeriodSummary(sessions: List<WorkoutSession>) {
+    val today = LocalDate.now()
+    val monday = today.minusDays((today.dayOfWeek.value - 1).toLong())
+    val monthStart = today.withDayOfMonth(1)
+    val weekSessions = sessions.filter { session ->
+        session.date.toIsoDateOrNull()?.let { !it.isBefore(monday) && !it.isAfter(today) } == true
+    }
+    val monthSessions = sessions.filter { session ->
+        session.date.toIsoDateOrNull()?.let { !it.isBefore(monthStart) && !it.isAfter(today) } == true
+    }
+    Surface(modifier = Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.extraLarge, color = liftTintedSurface(LiftAccentViolet, darkAlpha = 0.08f), shadowElevation = 0.dp) {
+        Row(Modifier.padding(16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            TinyStat("Semana", "${weekSessions.sumOf { it.minutes }} min", Modifier.weight(1f))
+            TinyStat("Mes", "${monthSessions.sumOf { it.minutes }} min", Modifier.weight(1f))
+            TinyStat("Ejerc.", monthSessions.sumOf { it.completedExercises }.toString(), Modifier.weight(1f))
+        }
+    }
+}
+
+@Composable
+private fun SessionExerciseLogRow(log: com.juan.lift.data.WorkoutExerciseLog, exercise: SavedExercise?) {
+    val duration = log.completedDurationSeconds()
+    val detail = buildString {
+        append("${log.completedSetCount()} series")
+        val reps = log.completedRepCount()
+        if (reps > 0) append(" · $reps reps")
+        if (duration > 0) append(" · ${duration}s")
+        if (log.weightText.isNotBlank()) append(" · ${log.weightText}")
+    }
+    Surface(modifier = Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surface, shadowElevation = 0.dp) {
+        Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.size(34.dp).clip(CircleShape).background(liftTintedSurface(MaterialTheme.colorScheme.primary, darkAlpha = 0.12f)), contentAlignment = Alignment.Center) {
+                Icon(Icons.Rounded.FitnessCenter, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(18.dp))
+            }
+            Column(Modifier.weight(1f).padding(start = 10.dp)) {
+                Text(exercise?.name ?: "Ejercicio no encontrado", style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold, maxLines = 1)
+                Text(detail, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
+            }
+            Text(if (log.section == RoutineExerciseSection.WARMUP) "Cal." else "Prin.", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
         }
     }
 }

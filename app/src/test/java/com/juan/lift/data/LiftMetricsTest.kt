@@ -40,7 +40,7 @@ class LiftMetricsTest {
         assertEquals(2, summary.sessionsThisWeek)
         assertEquals(15, summary.completedSets)
         assertEquals(150, summary.completedReps)
-        assertEquals(2, summary.currentStreak)
+        assertEquals(1, summary.currentStreak)
     }
 
     @Test
@@ -71,6 +71,80 @@ class LiftMetricsTest {
         assertEquals(18, session.completedReps)
         assertEquals(2, session.exerciseLogs.first { it.exerciseId == "push" }.setLogs.size)
         assertEquals(45, session.exerciseLogs.first { it.exerciseId == "plank" }.durationSeconds)
+    }
+
+    @Test
+    fun routineDefaultsDoNotMergeRepRangesIntoLargeNumbers() {
+        val exercise = SavedExercise(
+            id = "range",
+            name = "Dominada",
+            type = "Fuerza",
+            mainMuscle = "Espalda",
+            equipment = "Barra",
+            registerMethod = "Repeticiones",
+            restSeconds = 90,
+            defaultReps = "6-8",
+            trackingMode = TrackingMode.REPS,
+        )
+
+        val routineExercise = buildRoutineExercise(exercise, RoutineExerciseSection.MAIN)
+
+        assertEquals("8", routineExercise.reps)
+        assertEquals(listOf("8", "8", "8"), routineExercise.setPlans.map { it.reps })
+    }
+
+    @Test
+    fun routineDefaultsIgnoreRpeAsRepCount() {
+        val exercise = SavedExercise(
+            id = "rpe",
+            name = "Flexiones",
+            type = "Fuerza",
+            mainMuscle = "Pecho",
+            equipment = "Sin equipo",
+            registerMethod = "Repeticiones",
+            restSeconds = 60,
+            defaultReps = "RPE 8",
+            trackingMode = TrackingMode.REPS,
+        )
+
+        val routineExercise = buildRoutineExercise(exercise, RoutineExerciseSection.MAIN)
+
+        assertEquals("12", routineExercise.reps)
+    }
+
+    @Test
+    fun sessionProgressUsesCompletedSetsInsteadOfCurrentExerciseIndex() {
+        val routineItems = listOf(
+            RoutineExercise("push", setPlans = listOf(RoutineSetPlan(1), RoutineSetPlan(2))),
+            RoutineExercise("row", setPlans = listOf(RoutineSetPlan(1), RoutineSetPlan(2))),
+        )
+        val logs = listOf(
+            WorkoutExerciseLog(
+                exerciseId = "push",
+                setLogs = listOf(WorkoutSetLog(1, completed = true)),
+            ),
+        )
+
+        assertEquals(4, totalPlannedSetCount(routineItems))
+        assertEquals(1, completedLoggedSetCount(logs))
+        assertEquals(0.25f, sessionCompletionFraction(routineItems, logs), 0.001f)
+    }
+
+    @Test
+    fun weeklyStreakCountsCompletedWeeks() {
+        val monday = LocalDate.of(2026, 5, 11)
+        val state = LiftAppState(
+            sessions = listOf(
+                WorkoutSession("s1", "r1", monday.toString(), 30, 2),
+                WorkoutSession("s2", "r1", monday.minusWeeks(1).plusDays(2).toString(), 35, 2),
+                WorkoutSession("s3", "r1", monday.minusWeeks(3).toString(), 40, 2),
+            ),
+        )
+
+        val rows = weeklyStreakRows(state, referenceDate = monday, weeks = 4)
+
+        assertEquals(2, weeklyTrainingStreak(state, referenceDate = monday))
+        assertEquals(listOf(true, true, false, true), rows.map { it.completed })
     }
 
     private fun routine(trainingDays: Set<Int>) = SavedRoutine(

@@ -20,6 +20,9 @@ import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.rounded.CalendarMonth
+import androidx.compose.material.icons.rounded.FitnessCenter
+import androidx.compose.material.icons.rounded.KeyboardArrowDown
+import androidx.compose.material.icons.rounded.KeyboardArrowUp
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -46,12 +49,11 @@ import com.juan.lift.data.TrackingMode
 import com.juan.lift.data.effectiveSetPlans
 import com.juan.lift.data.toIsoDateOrNull
 import com.juan.lift.ui.components.LiftCard
-import com.juan.lift.ui.components.LiftExerciseRow
 import com.juan.lift.ui.components.LiftPrimaryButton
 import com.juan.lift.ui.components.LiftSecondaryButton
-import com.juan.lift.ui.components.liftIllustrationRes
 import com.juan.lift.ui.components.noRippleClickable
 import com.juan.lift.ui.theme.LiftAccentGreen
+import com.juan.lift.ui.theme.LiftAccentViolet
 import com.juan.lift.ui.theme.liftTintedSurface
 import java.time.LocalDate
 import java.time.YearMonth
@@ -97,6 +99,10 @@ fun RoutineDetailScreen(
                     OutlinedTextField(current.name, { routine = current.copy(name = it) }, label = { Text("Nombre") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
                     Spacer(Modifier.height(12.dp))
                     Text("${current.durationMinutes} min estimados desde ejercicios", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Spacer(Modifier.height(12.dp))
+                    RoutineDaysEditor(trainingDays = current.trainingDays) { days ->
+                        routine = current.copy(trainingDays = days, daysPerWeek = days.size)
+                    }
                     Spacer(Modifier.height(12.dp))
                     RoutineScheduleEditor(
                         startDate = current.startDate,
@@ -173,33 +179,112 @@ fun RoutineDetailScreen(
             item {
                 LiftCard {
                     listOf(RoutineExerciseSection.WARMUP to "Calentamiento", RoutineExerciseSection.MAIN to "Principal").forEach { (section, title) ->
-                        val sectionItems = current.exercises.filter { it.section == section }
+                        val sectionItems = current.exercises.withIndex().filter { it.value.section == section }
                         if (sectionItems.isNotEmpty()) {
                             Text(title, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
                             Spacer(Modifier.height(8.dp))
-                            sectionItems.forEachIndexed { index, item ->
+                            sectionItems.forEachIndexed { sectionIndex, indexed ->
+                                val index = indexed.index
+                                val item = indexed.value
                                 val exercise = exercises.firstOrNull { it.id == item.exerciseId }
-                                if (index > 0) Spacer(Modifier.height(12.dp))
-                                if (exercise != null) {
-                                    LiftExerciseRow(
-                                        liftIllustrationRes(exercise.illustration),
-                                        exercise.name,
-                                        "${exercise.type} · ${exercise.mainMuscle} · ${item.effectiveSetPlans().size} series · descanso ${formatRest(item.restSeconds)}",
-                                    )
-                                    item.effectiveSetPlans().forEach { plan ->
-                                        Text(
-                                            "Serie ${plan.setNumber}: ${plan.detailFor(exercise.trackingMode)}",
-                                            modifier = Modifier.padding(start = 62.dp, top = 4.dp),
-                                            style = MaterialTheme.typography.labelSmall,
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        )
-                                    }
-                                }
+                                if (sectionIndex > 0) Spacer(Modifier.height(10.dp))
+                                EditableRoutineExerciseRow(
+                                    name = exercise?.name ?: "Ejercicio",
+                                    subtitle = "${exercise?.type ?: "Registro"} · ${item.effectiveSetPlans().size} series · descanso ${formatRest(item.restSeconds)}",
+                                    setDetails = item.effectiveSetPlans().map { plan -> "Serie ${plan.setNumber}: ${plan.detailFor(exercise?.trackingMode ?: TrackingMode.REPS)}" },
+                                    restSeconds = item.restSeconds,
+                                    canMoveUp = sectionIndex > 0,
+                                    canMoveDown = sectionIndex < sectionItems.lastIndex,
+                                    onMoveUp = {
+                                        routine = current.copy(exercises = current.exercises.moveExercise(index, sectionItems[sectionIndex - 1].index))
+                                    },
+                                    onMoveDown = {
+                                        routine = current.copy(exercises = current.exercises.moveExercise(index, sectionItems[sectionIndex + 1].index))
+                                    },
+                                    onRestChange = { rest ->
+                                        routine = current.copy(exercises = current.exercises.mapIndexed { i, existing ->
+                                            if (i == index) existing.copy(
+                                                restSeconds = rest,
+                                                setPlans = existing.effectiveSetPlans().map { it.copy(restSeconds = rest) },
+                                            ) else existing
+                                        })
+                                    },
+                                    onRemove = {
+                                        routine = current.copy(exercises = current.exercises.filterIndexed { i, _ -> i != index })
+                                    },
+                                )
                             }
                             Spacer(Modifier.height(14.dp))
                         }
                     }
                 }
+            }
+        }
+    }
+}
+
+@Composable
+private fun RoutineDaysEditor(trainingDays: Set<Int>, onChange: (Set<Int>) -> Unit) {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text("Días de entreno", style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold)
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            listOf("L", "M", "X", "J", "V", "S", "D").forEachIndexed { index, label ->
+                val day = index + 1
+                val selected = day in trainingDays
+                Surface(
+                    modifier = Modifier.weight(1f).height(40.dp).noRippleClickable {
+                        onChange(if (selected) trainingDays - day else trainingDays + day)
+                    },
+                    shape = CircleShape,
+                    color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceContainerLow,
+                    shadowElevation = 0.dp,
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Text(label, style = MaterialTheme.typography.labelMedium, color = if (selected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant, fontWeight = FontWeight.Bold)
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun EditableRoutineExerciseRow(
+    name: String,
+    subtitle: String,
+    setDetails: List<String>,
+    restSeconds: Int,
+    canMoveUp: Boolean,
+    canMoveDown: Boolean,
+    onMoveUp: () -> Unit,
+    onMoveDown: () -> Unit,
+    onRestChange: (Int) -> Unit,
+    onRemove: () -> Unit,
+) {
+    Surface(modifier = Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surface, shadowElevation = 0.dp) {
+        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.size(40.dp).clip(CircleShape).background(liftTintedSurface(LiftAccentViolet, darkAlpha = 0.12f)), contentAlignment = Alignment.Center) {
+                    Icon(Icons.Rounded.FitnessCenter, contentDescription = null, tint = LiftAccentViolet, modifier = Modifier.size(20.dp))
+                }
+                Column(Modifier.weight(1f).padding(start = 10.dp)) {
+                    Text(name, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold, maxLines = 1)
+                    Text(subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
+                }
+                IconButton(onClick = onMoveUp, enabled = canMoveUp, modifier = Modifier.size(34.dp)) {
+                    Icon(Icons.Rounded.KeyboardArrowUp, contentDescription = "Subir", tint = if (canMoveUp) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.35f))
+                }
+                IconButton(onClick = onMoveDown, enabled = canMoveDown, modifier = Modifier.size(34.dp)) {
+                    Icon(Icons.Rounded.KeyboardArrowDown, contentDescription = "Bajar", tint = if (canMoveDown) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.35f))
+                }
+            }
+            setDetails.take(4).forEach { detail ->
+                Text(detail, modifier = Modifier.padding(start = 50.dp), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                LiftSecondaryButton("-5s", { onRestChange((restSeconds - 5).coerceAtLeast(0)) }, Modifier.weight(1f))
+                LiftSecondaryButton("+5s", { onRestChange((restSeconds + 5).coerceAtMost(600)) }, Modifier.weight(1f))
+                LiftSecondaryButton("Quitar", onRemove, Modifier.weight(1f))
             }
         }
     }
@@ -340,5 +425,13 @@ private fun formatRest(seconds: Int): String {
         safe < 60 -> "${safe}s"
         safe % 60 == 0 -> "${safe / 60} min"
         else -> "${safe / 60}m ${safe % 60}s"
+    }
+}
+
+private fun <T> List<T>.moveExercise(from: Int, to: Int): List<T> {
+    if (from !in indices || to !in indices || from == to) return this
+    return toMutableList().apply {
+        val item = removeAt(from)
+        add(to, item)
     }
 }

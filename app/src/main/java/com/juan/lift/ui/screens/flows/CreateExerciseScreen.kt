@@ -23,6 +23,8 @@ import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.FitnessCenter
 import androidx.compose.material.icons.rounded.ImageNotSupported
+import androidx.compose.material.icons.rounded.KeyboardArrowDown
+import androidx.compose.material.icons.rounded.KeyboardArrowUp
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -64,7 +66,6 @@ private val typeOptions = listOf("Fuerza", "Movilidad", "Core", "Cardio", "Estir
 private val muscleOptions = listOf("Piernas", "Pecho", "Espalda", "Glúteos", "Core", "Hombros")
 private val equipmentOptions = listOf("Sin equipo", "Mancuernas", "Mat", "Banda", "Tobillera")
 private val methodOptions = listOf("Repeticiones", "Tiempo", "Peso + repeticiones", "Resistencia")
-private val restOptions = listOf(30, 45, 60, 75, 90)
 private val difficultyOptions = listOf("Principiante", "Intermedio", "Avanzado")
 private val illustrationOptions = listOf(
     IllustrationChoice("Sin ilustración", ""),
@@ -266,13 +267,7 @@ fun CreateExerciseScreen(
         }
 
         item {
-            OptionSection(
-                title = "Descanso recomendado",
-                subtitle = "Ajusta el ritmo entre series o bloques.",
-                selected = "$restSeconds s",
-                options = restOptions.map { "$it s" },
-                onSelect = { restSeconds = it.removeSuffix(" s").toIntOrNull() ?: restSeconds },
-            )
+            RestSelectorCard(restSeconds = restSeconds, onChange = { restSeconds = it })
         }
 
         item {
@@ -514,6 +509,35 @@ private fun ChoiceChip(
 }
 
 @Composable
+private fun RestSelectorCard(restSeconds: Int, onChange: (Int) -> Unit) {
+    val steps = remember { (0..600 step 5).toList() }
+    val currentIndex = steps.indexOf(restSeconds).takeIf { it >= 0 }
+        ?: steps.indexOf(steps.minBy { kotlin.math.abs(it - restSeconds) })
+    SectionCard(
+        title = "Descanso recomendado",
+        subtitle = "Aplica a todas las series del ejercicio. Cambia en pasos de 5 segundos.",
+    ) {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
+            IconButton(onClick = { onChange(steps[(currentIndex - 1).coerceAtLeast(0)]) }) {
+                Icon(Icons.Rounded.KeyboardArrowDown, contentDescription = "Bajar descanso", tint = MaterialTheme.colorScheme.primary)
+            }
+            Surface(shape = CircleShape, color = liftTintedSurface(MaterialTheme.colorScheme.primary, darkAlpha = 0.14f), shadowElevation = 0.dp) {
+                Text(
+                    formatRestLabel(restSeconds),
+                    modifier = Modifier.padding(horizontal = 20.dp, vertical = 12.dp),
+                    style = MaterialTheme.typography.titleMedium,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    fontWeight = FontWeight.Bold,
+                )
+            }
+            IconButton(onClick = { onChange(steps[(currentIndex + 1).coerceAtMost(steps.lastIndex)]) }) {
+                Icon(Icons.Rounded.KeyboardArrowUp, contentDescription = "Subir descanso", tint = MaterialTheme.colorScheme.primary)
+            }
+        }
+    }
+}
+
+@Composable
 private fun MinimalTextField(
     label: String,
     value: String,
@@ -558,6 +582,15 @@ private fun MinimalTextField(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
+    }
+}
+
+private fun formatRestLabel(seconds: Int): String {
+    val safe = seconds.coerceAtLeast(0)
+    return when {
+        safe < 60 -> "${safe} s"
+        safe % 60 == 0 -> "${safe / 60} min"
+        else -> "${safe / 60} min ${safe % 60} s"
     }
 }
 

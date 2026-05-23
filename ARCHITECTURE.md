@@ -2,7 +2,7 @@
 
 ## Resumen
 
-Lift es una app Android nativa con Kotlin, Jetpack Compose, Material 3 y Navigation Compose. El estado de usuario se guarda localmente con `SharedPreferences` a traves de `LiftRepository`.
+Lift es una app Android nativa con Kotlin, Jetpack Compose, Material 3 y Navigation Compose. El estado de usuario se guarda localmente con `SharedPreferences` a traves de `LiftStateStore`, expuesto a UI mediante `LiftRepository`.
 
 No hay backend, login ni sincronizacion remota. La prioridad actual es una UI nativa clara, local-first y facil de seguir trabajando.
 
@@ -19,7 +19,7 @@ No hay backend, login ni sincronizacion remota. La prioridad actual es una UI na
 ## Mapa De Carpetas
 
 ```text
-app/src/main/java/com/example/app_de_ejercicios/
+app/src/main/java/com/juan/lift/
   MainActivity.kt
   config/
   data/
@@ -37,10 +37,13 @@ app/src/main/java/com/example/app_de_ejercicios/
 : Modelos historicos o generales de dominio. No debe depender de UI.
 
 `data/`
-: Estado persistido actual de la app, modelos guardables, codec y repositorio. `LiftRepository` expone `state` como estado Compose y persiste cada cambio. `SavedRoutine.isEnabled` junto con `startDate`/`endDate` define si una rutina puede participar como rutina activa/recomendada hoy. `RoutineSetPlan` guarda la plantilla por serie de una rutina y `WorkoutSetLog` guarda lo que paso ese dia sin modificar la plantilla.
+: Estado persistido actual de la app, modelos guardables, codec, helpers puros y repositorio. `LiftRepository` expone `state` como estado Compose y delega persistencia en `data/local/LiftStateStore`, de modo que luego se pueda cambiar `SharedPreferences` por Room, archivo, sync local o API sin rehacer pantallas. `SavedRoutine.isEnabled` junto con `startDate`/`endDate` define si una rutina puede participar como rutina activa/recomendada hoy. `RoutineSetPlan` guarda la plantilla por serie de una rutina y `WorkoutSetLog` guarda lo que paso ese dia sin modificar la plantilla.
+
+`data/local/`
+: Persistencia cruda. Hoy implementa `SharedPreferencesLiftStateStore`; no contiene reglas de UI ni calculos de producto.
 
 `config/`
-: Datos base y catalogos. La biblioteca grande de ejercicios esta partida en varios `ExerciseLibraryDataPartXX.kt` y alimenta el catalogo offline usado por `BaseExercises`.
+: Datos base y catalogos. La biblioteca grande de ejercicios esta partida en varios `ExerciseLibraryDataPartXX.kt` y alimenta el catalogo offline usado por `BaseExercises`. El catalogo y el indice de busqueda se construyen de forma lazy para no cargar cientos de ejercicios durante el arranque inicial.
 
 `ui/theme/`
 : Colores, tipografia, shapes y `LiftTheme`. La app respeta `ThemePreference.LIGHT`, `DARK` y `SYSTEM`, `ColorThemePreference` para la tematica (`GREEN`, `VIOLET_ORANGE`, `RED_BLUE`) y el flag independiente `LiftProfile.dynamicColorEnabled` para Material You/dynamic color. Dynamic color esta apagado por defecto y, si se activa, solo injerta acentos del telefono sobre las superficies Lift para no romper contraste ni materialidad.
@@ -90,7 +93,7 @@ Subflujos:
 
 ## Persistencia
 
-`LiftRepository` usa `SharedPreferences` con key `state`.
+`LiftRepository` usa `LiftStateStore`; la implementacion actual `SharedPreferencesLiftStateStore` usa store `lift_store` con key `state`.
 
 Operaciones principales:
 
@@ -101,7 +104,7 @@ Operaciones principales:
 - guardar/eliminar medida corporal
 - guardar sesion finalizada
 
-Las metricas reutilizables de semana y progreso viven en `data/LiftMetrics.kt` para que `Inicio`, `Progreso` y los tests usen el mismo calculo.
+Las metricas reutilizables de semana, racha semanal y progreso viven en `data/LiftMetrics.kt` para que `Inicio`, `Progreso` y los tests usen el mismo calculo. La sesion activa usa `SessionProgress.kt` para calcular porcentaje real por series completadas, no por indice visual del ejercicio actual.
 
 Las pantallas internas de progreso comparten esos helpers y solo leen `WorkoutSession`, `WorkoutExerciseLog` y `WorkoutSetLog`: sesiones, tiempo, racha y volumen no deben derivar datos ficticios ni compartir destino por accidente. `WorkoutSessionBuilder.kt` agrega logs por serie en sesiones reales. `week_detail` usa los mismos calculos semanales para la tarjeta grande de `Inicio`; las medidas corporales viven en `Perfil`.
 

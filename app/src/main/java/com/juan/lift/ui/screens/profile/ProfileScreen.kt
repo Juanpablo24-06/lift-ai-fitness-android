@@ -9,7 +9,6 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -30,9 +29,12 @@ import androidx.compose.material.icons.automirrored.rounded.ArrowForward
 import androidx.compose.material.icons.rounded.CalendarMonth
 import androidx.compose.material.icons.rounded.DarkMode
 import androidx.compose.material.icons.rounded.FitnessCenter
+import androidx.compose.material.icons.rounded.KeyboardArrowDown
+import androidx.compose.material.icons.rounded.KeyboardArrowUp
 import androidx.compose.material.icons.rounded.Notifications
 import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material.icons.rounded.Scale
+import androidx.compose.material.icons.rounded.Schedule
 import androidx.compose.material.icons.rounded.TrackChanges
 import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material3.Icon
@@ -55,7 +57,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.juan.lift.data.AvatarChoice
@@ -79,6 +80,7 @@ import com.juan.lift.ui.theme.LiftAccentOrange
 import com.juan.lift.ui.theme.LiftAccentViolet
 import com.juan.lift.ui.theme.liftSoftSurface
 import com.juan.lift.ui.theme.liftTintedSurface
+import java.time.LocalTime
 
 private enum class ProfileSection {
     IDENTITY,
@@ -436,19 +438,63 @@ private fun NotificationEditor(profile: LiftProfile, onChange: (LiftProfile) -> 
             Switch(checked = profile.notificationsEnabled, onCheckedChange = { onChange(profile.copy(notificationsEnabled = it)) })
         }
         Spacer(Modifier.height(12.dp))
-        OutlinedTextField(
-            value = profile.reminderTime,
-            onValueChange = { onChange(profile.copy(reminderTime = formatReminderTimeInput(it))) },
-            label = { Text("Hora") },
-            modifier = Modifier.fillMaxWidth(),
-            singleLine = true,
-            shape = MaterialTheme.shapes.large,
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-        )
+        ReminderTimeWheel(value = profile.reminderTime, onChange = { onChange(profile.copy(reminderTime = it)) })
         Spacer(Modifier.height(12.dp))
         MultiChipSection("Días activos", listOf("L", "M", "X", "J", "V", "S", "D"), profile.reminderDays.map { dayLabel(it) }.toSet()) { label ->
             val day = dayNumber(label)
             onChange(profile.copy(reminderDays = if (day in profile.reminderDays) profile.reminderDays - day else profile.reminderDays + day))
+        }
+        Spacer(Modifier.height(12.dp))
+        DetailHint("Si no eliges días, Lift puede recordarte todos los días. La hora no filtra tus días de entrenamiento.")
+    }
+}
+
+@Composable
+private fun ReminderTimeWheel(value: String, onChange: (String) -> Unit) {
+    val time = value.toReminderTime()
+    val hour12 = time.hour.to12Hour()
+    val minute = time.minute
+    val isPm = time.hour >= 12
+
+    fun commit(nextHour12: Int = hour12, nextMinute: Int = minute, nextIsPm: Boolean = isPm) {
+        val normalizedHour = when {
+            nextIsPm && nextHour12 < 12 -> nextHour12 + 12
+            !nextIsPm && nextHour12 == 12 -> 0
+            else -> nextHour12
+        }
+        onChange("%02d:%02d".format(normalizedHour, nextMinute))
+    }
+
+    Surface(modifier = Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.extraLarge, color = MaterialTheme.colorScheme.surfaceContainerLow, shadowElevation = 0.dp) {
+        Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.size(42.dp).clip(CircleShape).background(liftTintedSurface(MaterialTheme.colorScheme.primary, darkAlpha = 0.14f)), contentAlignment = Alignment.Center) {
+                Icon(Icons.Rounded.Schedule, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(21.dp))
+            }
+            Column(Modifier.weight(1f).padding(start = 12.dp)) {
+                Text("Hora preferida", style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold)
+                Text("Rueda en pasos de 5 minutos", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            ReminderWheelColumn("%02d".format(hour12), { commit(nextHour12 = if (hour12 == 12) 1 else hour12 + 1) }, { commit(nextHour12 = if (hour12 == 1) 12 else hour12 - 1) })
+            Text(":", modifier = Modifier.padding(horizontal = 4.dp), style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold)
+            ReminderWheelColumn("%02d".format(minute), { commit(nextMinute = (minute + 5) % 60) }, { commit(nextMinute = (minute + 55) % 60) })
+            Surface(modifier = Modifier.padding(start = 8.dp).height(70.dp).noRippleClickable { commit(nextIsPm = !isPm) }, shape = MaterialTheme.shapes.large, color = liftTintedSurface(LiftAccentViolet, darkAlpha = 0.14f), shadowElevation = 0.dp) {
+                Box(Modifier.padding(horizontal = 12.dp), contentAlignment = Alignment.Center) {
+                    Text(if (isPm) "PM" else "AM", style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ReminderWheelColumn(value: String, onUp: () -> Unit, onDown: () -> Unit) {
+    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+        IconButton(onClick = onUp, modifier = Modifier.size(28.dp)) {
+            Icon(Icons.Rounded.KeyboardArrowUp, contentDescription = "Subir", tint = MaterialTheme.colorScheme.primary)
+        }
+        Text(value, style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold)
+        IconButton(onClick = onDown, modifier = Modifier.size(28.dp)) {
+            Icon(Icons.Rounded.KeyboardArrowDown, contentDescription = "Bajar", tint = MaterialTheme.colorScheme.primary)
         }
     }
 }
@@ -675,12 +721,12 @@ private fun colorThemeLabel(value: ColorThemePreference): String = when (value) 
 private fun dayLabel(day: Int): String = listOf("L", "M", "X", "J", "V", "S", "D").getOrElse(day - 1) { "L" }
 private fun dayNumber(label: String): Int = listOf("L", "M", "X", "J", "V", "S", "D").indexOf(label).takeIf { it >= 0 }?.plus(1) ?: 1
 
-private fun formatReminderTimeInput(raw: String): String {
-    val digits = raw.filter(Char::isDigit).take(4)
-    return when {
-        digits.length <= 2 -> digits
-        else -> "${digits.take(2)}:${digits.drop(2)}"
-    }
+private fun String.toReminderTime(): LocalTime =
+    runCatching { LocalTime.parse(this) }.getOrDefault(LocalTime.of(8, 0))
+
+private fun Int.to12Hour(): Int {
+    val value = this % 12
+    return if (value == 0) 12 else value
 }
 
 private fun measureSummary(measure: BodyMeasure): String {

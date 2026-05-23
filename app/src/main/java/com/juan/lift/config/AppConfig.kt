@@ -13,7 +13,7 @@ object AppDefaults {
 }
 
 object ExerciseDatabase {
-    private val coreExercises: List<Exercise> = listOf(
+    private val coreExercises: List<Exercise> by lazy(LazyThreadSafetyMode.NONE) { listOf(
         Exercise("e01", "Sentadilla Goblet", listOf(MuscleGroup.CUADRICEPS, MuscleGroup.GLUTEOS), Equipment.MANCUERNAS, ExerciseType.FUERZA, Difficulty.PRINCIPIANTE, listOf(Restriction.APTO_CASA, Restriction.MANCUERNAS_LIGERAS, Restriction.SIN_OVERHEAD, Restriction.SIN_SALTO), "Sentadilla sosteniendo una mancuerna frente al pecho.", listOf("Sostén la mancuerna a la altura del pecho", "Baja controladamente flexionando rodillas", "Mantén el torso erguido"), 3, "12"),
         Exercise("e02", "Flexiones", listOf(MuscleGroup.PECHO, MuscleGroup.TRICEPS), Equipment.NINGUNO, ExerciseType.FUERZA, Difficulty.PRINCIPIANTE, listOf(Restriction.APTO_CASA, Restriction.SIN_SALTO, Restriction.MANCUERNAS_LIGERAS), "Flexión de brazos clásica en el suelo.", listOf("Manos al ancho de hombros", "Baja el pecho al suelo", "Empuja de vuelta controladamente"), 3, "RPE 8"),
         Exercise("e03", "Plancha Abdominal", listOf(MuscleGroup.CORE), Equipment.MAT_YOGA, ExerciseType.CORE, Difficulty.PRINCIPIANTE, listOf(Restriction.APTO_CASA, Restriction.SIN_SALTO, Restriction.SIN_OVERHEAD, Restriction.RODILLA_SENSIBLE), "Isométrico de core en posición prona.", listOf("Antebrazos y puntas de los pies apoyados", "Cuerpo en línea recta", "Mantén la posición"), 2, "45 seg"),
@@ -38,10 +38,12 @@ object ExerciseDatabase {
         Exercise("e22", "Flujo de Caderas", listOf(MuscleGroup.GLUTEOS, MuscleGroup.ISQUIOTIBIALES), Equipment.MAT_YOGA, ExerciseType.MOVILIDAD, Difficulty.PRINCIPIANTE, listOf(Restriction.APTO_CASA, Restriction.SIN_SALTO, Restriction.SIN_OVERHEAD, Restriction.HOMBRO_SENSIBLE, Restriction.RODILLA_SENSIBLE), "Secuencia de movilidad de cadera.", listOf("90/90, pigeon, frog", "Transiciones suaves", "Respira profundamente"), 2, "8"),
         Exercise("e23", "Press de Hombros", listOf(MuscleGroup.HOMBROS, MuscleGroup.TRICEPS), Equipment.MANCUERNAS, ExerciseType.FUERZA, Difficulty.INTERMEDIO, listOf(Restriction.APTO_CASA, Restriction.MANCUERNAS_LIGERAS, Restriction.SIN_SALTO, Restriction.RODILLA_SENSIBLE), "Press militar sentado con mancuernas.", listOf("Sentado, mancuernas a la altura de orejas", "Presiona hacia arriba", "Baja controladamente"), 3, "10"),
         Exercise("e24", "Face Pull con Banda", listOf(MuscleGroup.ESPALDA, MuscleGroup.HOMBROS), Equipment.BANDA_ELASTICA, ExerciseType.FUERZA, Difficulty.PRINCIPIANTE, listOf(Restriction.APTO_CASA, Restriction.SIN_SALTO, Restriction.RODILLA_SENSIBLE, Restriction.HOMBRO_SENSIBLE), "Tirón facial con banda elástica.", listOf("Banda a la altura de la cara", "Tira hacia atrás separando los codos", "Aprieta escápulas"), 3, "15"),
-    )
+    ) }
 
-    val all: List<Exercise> = (coreExercises + exerciseLibraryData)
-        .distinctBy { it.id }
+    val all: List<Exercise> by lazy(LazyThreadSafetyMode.NONE) {
+        (coreExercises + exerciseLibraryData)
+            .distinctBy { it.id }
+    }
 
     fun getById(id: String): Exercise? = all.find { it.id == id }
 
@@ -90,8 +92,10 @@ object ExerciseDatabase {
         val searchableText: String,
     )
 
-    private val indexedAll: List<IndexedExercise> = all.map { exercise ->
-        IndexedExercise(exercise, buildSearchableText(exercise))
+    private val indexedAll: List<IndexedExercise> by lazy(LazyThreadSafetyMode.NONE) {
+        all.map { exercise ->
+            IndexedExercise(exercise, buildSearchableText(exercise))
+        }
     }
 
     private fun buildSearchableText(exercise: Exercise): String = normalizeSearchText(

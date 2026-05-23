@@ -87,8 +87,10 @@ import com.juan.lift.data.WorkoutExerciseLog
 import com.juan.lift.data.WorkoutSetLog
 import com.juan.lift.data.WorkoutSession
 import com.juan.lift.data.buildWorkoutSessionFromLogs
-import com.juan.lift.data.completedSetCount
+import com.juan.lift.data.completedLoggedSetCount
 import com.juan.lift.data.effectiveSetPlans
+import com.juan.lift.data.sessionCompletionFraction
+import com.juan.lift.data.totalPlannedSetCount
 import com.juan.lift.training.TrainingSessionNotificationService
 import com.juan.lift.ui.components.LiftCard
 import com.juan.lift.ui.components.LiftExerciseRow
@@ -595,7 +597,9 @@ fun ActiveSessionScreen(state: LiftAppState, onBack: () -> Unit, onFinish: (Work
                     routineName = routine.name,
                     exerciseIndex = exerciseIndex,
                     totalExercises = items.size,
-                    completedSets = completedLogs.sumOf { it.completedSetCount() },
+                    completedSets = completedLoggedSetCount(completedLogs),
+                    totalSets = totalPlannedSetCount(items),
+                    progress = sessionCompletionFraction(items, completedLogs),
                 )
             }
         }
@@ -733,14 +737,20 @@ fun ActiveSessionScreen(state: LiftAppState, onBack: () -> Unit, onFinish: (Work
 }
 
 @Composable
-private fun SessionProgressPanel(routineName: String, exerciseIndex: Int, totalExercises: Int, completedSets: Int) {
-    val progress = if (totalExercises == 0) 0f else (exerciseIndex + 1).toFloat() / totalExercises.toFloat()
+private fun SessionProgressPanel(
+    routineName: String,
+    exerciseIndex: Int,
+    totalExercises: Int,
+    completedSets: Int,
+    totalSets: Int,
+    progress: Float,
+) {
     Surface(modifier = Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.extraLarge, color = liftTintedSurface(MaterialTheme.colorScheme.primary, darkAlpha = 0.1f, lightAlpha = 0.08f), shadowElevation = 0.dp) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
                     Text(routineName, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold)
-                    Text("Ejercicio ${exerciseIndex + 1} de $totalExercises · $completedSets series registradas", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text("Ejercicio ${exerciseIndex + 1} de $totalExercises · $completedSets/$totalSets series", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
                 Text("${((progress * 100).toInt()).coerceIn(0, 100)}%", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
             }

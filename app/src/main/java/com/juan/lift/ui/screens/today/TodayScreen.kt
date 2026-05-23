@@ -316,14 +316,9 @@ private fun TodayProgressCards(
             )
         }
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
-                ProgressMiniCard("Sesiones", summary.totalSessions.toString(), Icons.Rounded.CalendarToday, LiftAccentBlue, Modifier.weight(1f), onOpenSessions)
-                ProgressMiniCard("Minutos", summary.totalMinutes.toString(), Icons.Rounded.Timer, LiftAccentOrange, Modifier.weight(1f), onOpenTime)
-            }
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
-                ProgressMiniCard("Racha", summary.currentStreak.toString(), Icons.Rounded.LocalFireDepartment, StreakGold, Modifier.weight(1f), onOpenStreak)
-                ProgressMiniCard("Series", summary.completedSets.toString(), Icons.Rounded.FitnessCenter, MaterialTheme.colorScheme.primary, Modifier.weight(1f), onOpenVolume)
-            }
+            ProgressMiniWideCard("Sesiones", summary.totalSessions.toString(), "Historial guardado", Icons.Rounded.CalendarToday, LiftAccentBlue, onOpenSessions)
+            ProgressMiniWideCard("Minutos", summary.totalMinutes.toString(), "Tiempo total registrado", Icons.Rounded.Timer, LiftAccentOrange, onOpenTime)
+            WeeklyStreakBadge(weeks = summary.currentStreak, onClick = onOpenStreak)
         }
     }
 }
@@ -347,13 +342,38 @@ private fun WeekLegendItem(label: String, color: Color, modifier: Modifier = Mod
 }
 
 @Composable
-private fun ProgressMiniCard(title: String, value: String, icon: ImageVector, accent: Color, modifier: Modifier = Modifier, onClick: () -> Unit) {
-    Surface(modifier = modifier.height(104.dp).noRippleClickable(onClick = onClick), shape = MaterialTheme.shapes.large, color = liftSoftSurface(), shadowElevation = 0.dp) {
-        Column(Modifier.padding(10.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
-            Icon(icon, contentDescription = null, tint = accent, modifier = Modifier.size(22.dp))
-            Spacer(Modifier.height(8.dp))
-            Text(value, style = MaterialTheme.typography.headlineMedium, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold, maxLines = 1)
-            Text(title, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
+private fun ProgressMiniWideCard(title: String, value: String, subtitle: String, icon: ImageVector, accent: Color, onClick: () -> Unit) {
+    Surface(modifier = Modifier.fillMaxWidth().height(78.dp).noRippleClickable(onClick = onClick), shape = MaterialTheme.shapes.extraLarge, color = liftSoftSurface(), shadowElevation = 0.dp) {
+        Row(Modifier.padding(horizontal = 14.dp), verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.size(40.dp).clip(CircleShape).background(liftTintedSurface(accent, darkAlpha = 0.13f)), contentAlignment = Alignment.Center) {
+                Icon(icon, contentDescription = null, tint = accent, modifier = Modifier.size(21.dp))
+            }
+            Column(Modifier.weight(1f).padding(start = 12.dp)) {
+                Text(title, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold, maxLines = 1)
+                Text(subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
+            }
+            Text(value, style = MaterialTheme.typography.headlineSmall, color = accent, fontWeight = FontWeight.Bold, maxLines = 1)
+        }
+    }
+}
+
+@Composable
+private fun WeeklyStreakBadge(weeks: Int, onClick: () -> Unit) {
+    Surface(modifier = Modifier.fillMaxWidth().height(88.dp).noRippleClickable(onClick = onClick), shape = MaterialTheme.shapes.extraLarge, color = liftTintedSurface(StreakGold, darkAlpha = 0.1f), shadowElevation = 0.dp) {
+        Row(Modifier.padding(horizontal = 14.dp), verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.size(48.dp).clip(CircleShape).background(liftTintedSurface(MaterialTheme.colorScheme.primary, darkAlpha = 0.14f)), contentAlignment = Alignment.Center) {
+                Image(
+                    painter = painterResource(R.drawable.lift_logo_mark),
+                    contentDescription = null,
+                    modifier = Modifier.size(38.dp),
+                    contentScale = ContentScale.Fit,
+                )
+            }
+            Column(Modifier.weight(1f).padding(start = 12.dp)) {
+                Text("Racha semanal", style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold, maxLines = 1)
+                Text("Semanas con entrenamiento registrado", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
+            }
+            Text("$weeks", style = MaterialTheme.typography.headlineSmall, color = StreakGold, fontWeight = FontWeight.Bold, maxLines = 1)
         }
     }
 }
