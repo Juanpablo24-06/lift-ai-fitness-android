@@ -26,7 +26,7 @@ class LiftMetricsTest {
     }
 
     @Test
-    fun weeklyStatusClassifiesDoneExtraPendingMissedAndEmptyDays() {
+    fun weeklyStatusClassifiesDoneExtraPendingAndEmptyDays() {
         val monday = LocalDate.of(2026, 5, 11)
         val saturday = monday.plusDays(5)
         val routine = routine(trainingDays = setOf(1, 3, 7), durationMinutes = 35)
@@ -51,10 +51,9 @@ class LiftMetricsTest {
         assertEquals(22, week[1].displayMinutes(saturday))
         assertTrue(week[1].extra)
 
-        assertEquals(WeekDayTrainingState.MISSED, week[2].trainingState(saturday))
+        assertEquals(WeekDayTrainingState.EMPTY, week[2].trainingState(saturday))
         assertEquals(35, week[2].plannedMinutes)
-        assertEquals(35, week[2].displayMinutes(saturday))
-        assertTrue(week[2].missed(saturday))
+        assertEquals(0, week[2].displayMinutes(saturday))
 
         assertEquals(WeekDayTrainingState.EMPTY, week[3].trainingState(saturday))
         assertEquals(0, week[3].displayMinutes(saturday))

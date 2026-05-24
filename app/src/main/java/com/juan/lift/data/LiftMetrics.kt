@@ -16,23 +16,21 @@ data class WeekDayStatus(
     val completed: Boolean get() = planned && actualMinutes > 0
     val extra: Boolean get() = !planned && actualMinutes > 0
     fun pending(today: LocalDate): Boolean = planned && actualMinutes == 0 && !date.isBefore(today)
-    fun missed(today: LocalDate): Boolean = planned && date.isBefore(today) && actualMinutes == 0
     fun displayMinutes(today: LocalDate): Int = when {
         actualMinutes > 0 -> actualMinutes
-        planned -> plannedMinutes
+        pending(today) -> plannedMinutes
         else -> 0
     }
     fun trainingState(today: LocalDate): WeekDayTrainingState = when {
         completed -> WeekDayTrainingState.DONE
         extra -> WeekDayTrainingState.EXTRA
         pending(today) -> WeekDayTrainingState.PENDING
-        missed(today) -> WeekDayTrainingState.MISSED
         else -> WeekDayTrainingState.EMPTY
     }
 }
 
 @Immutable
-enum class WeekDayTrainingState { DONE, PENDING, EXTRA, MISSED, EMPTY }
+enum class WeekDayTrainingState { DONE, PENDING, EXTRA, EMPTY }
 
 @Immutable
 data class ProgressSummary(

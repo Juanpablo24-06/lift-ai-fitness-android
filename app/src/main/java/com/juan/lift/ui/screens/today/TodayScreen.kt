@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -67,7 +66,6 @@ import com.juan.lift.ui.theme.LiftAccentGreen
 import com.juan.lift.ui.theme.LiftAccentMint
 import com.juan.lift.ui.theme.LiftAccentOrange
 import com.juan.lift.ui.theme.LiftAccentViolet
-import com.juan.lift.ui.theme.LiftError
 import com.juan.lift.ui.theme.StreakGold
 import com.juan.lift.ui.theme.liftSoftSurface
 import com.juan.lift.ui.theme.liftTintedSurface
@@ -147,13 +145,7 @@ private fun TodayHeader(name: String) {
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
-            Spacer(Modifier.height(4.dp))
-            Text(
-                text = "Organiza el entrenamiento sin fricción.",
-                style = MaterialTheme.typography.titleMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            Spacer(Modifier.height(22.dp))
+            Spacer(Modifier.height(14.dp))
             InfoPill(
                 text = todayLabel(),
                 icon = Icons.Rounded.CalendarToday,
@@ -306,9 +298,9 @@ private fun WeekBarChart(
                 modifier = Modifier
                     .weight(1f)
                     .fillMaxHeight()
-                    .padding(end = 20.dp),
+                    .padding(start = 4.dp, end = 8.dp),
             ) {
-                WeekChartGuideLines(visible = scaleMax > 0)
+                WeekChartGuideLines(maxValue = scaleMax, midValue = midValue)
                 Row(
                     modifier = Modifier.fillMaxSize(),
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -319,14 +311,14 @@ private fun WeekBarChart(
                     }
                 }
             }
-            WeekTimeAxis(maxValue = scaleMax, midValue = midValue, modifier = Modifier.width(58.dp).fillMaxHeight())
+            WeekTimeAxis(maxValue = scaleMax, midValue = midValue, modifier = Modifier.width(46.dp).fillMaxHeight())
         }
         Spacer(Modifier.height(8.dp))
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Row(
                 modifier = Modifier
                     .weight(1f)
-                    .padding(end = 20.dp),
+                    .padding(start = 4.dp, end = 8.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 weekStatus.forEach { day ->
@@ -339,19 +331,20 @@ private fun WeekBarChart(
                     )
                 }
             }
-            Spacer(Modifier.width(58.dp))
+            Spacer(Modifier.width(46.dp))
         }
     }
 }
 
 @Composable
-private fun WeekChartGuideLines(visible: Boolean) {
+private fun WeekChartGuideLines(maxValue: Int, midValue: Int) {
     val lineColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.32f)
     Canvas(Modifier.fillMaxSize()) {
-        if (!visible) return@Canvas
+        if (maxValue <= 0) return@Canvas
         val dash = PathEffect.dashPathEffect(floatArrayOf(10f, 9f), 0f)
-        val top = 2.dp.toPx()
-        val middle = size.height * 0.28f
+        val barMaxHeight = weekChartBarMaxHeight.toPx()
+        val top = size.height - barMaxHeight
+        val middle = size.height - barMaxHeight * (midValue.toFloat() / maxValue.toFloat()).coerceIn(0f, 1f)
         drawLine(
             color = lineColor,
             start = Offset(0f, top),
@@ -381,7 +374,7 @@ private fun WeekDayBar(
     val minutes = day.displayMinutes(today)
     val state = day.trainingState(today)
     val barHeight = if (scaleMax > 0 && state != WeekDayTrainingState.EMPTY && minutes > 0) {
-        (118f * (minutes.toFloat() / scaleMax.toFloat()).coerceIn(0.08f, 1f)).coerceAtLeast(22f).dp
+        weekChartBarMaxHeight * (minutes.toFloat() / scaleMax.toFloat()).coerceIn(0.08f, 1f)
     } else {
         0.dp
     }
@@ -390,8 +383,7 @@ private fun WeekDayBar(
             Box(
                 Modifier
                     .width(24.dp)
-                    .heightIn(min = 22.dp)
-                    .height(barHeight)
+                    .height(barHeight.coerceAtLeast(22.dp))
                     .clip(CircleShape)
                     .background(weekStatusColor(day, today)),
             )
@@ -405,7 +397,7 @@ private fun WeekTimeAxis(maxValue: Int, midValue: Int, modifier: Modifier = Modi
         if (maxValue > 0) {
             Text(
                 "$maxValue min",
-                modifier = Modifier.align(Alignment.TopStart),
+                modifier = Modifier.align(Alignment.TopStart).padding(top = 10.dp),
                 style = MaterialTheme.typography.labelMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 fontWeight = FontWeight.SemiBold,
@@ -413,7 +405,7 @@ private fun WeekTimeAxis(maxValue: Int, midValue: Int, modifier: Modifier = Modi
             )
             Text(
                 "$midValue min",
-                modifier = Modifier.align(Alignment.TopStart).padding(top = 31.dp),
+                modifier = Modifier.align(Alignment.TopStart).padding(top = 66.dp),
                 style = MaterialTheme.typography.labelMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 fontWeight = FontWeight.SemiBold,
@@ -638,18 +630,14 @@ fun WeekDetailScreen(state: LiftAppState, onBack: () -> Unit) {
             val accent = weekStatusColor(day, today)
             val routines = day.plannedRoutineIds.mapNotNull { routinesById[it] }
             val stateForDay = day.trainingState(today)
-            val minutesText = when {
-                day.actualMinutes > 0 -> "${day.actualMinutes} min"
-                day.plannedMinutes > 0 -> "${day.plannedMinutes} min"
-                else -> ""
-            }
+            val minutes = day.displayMinutes(today)
+            val minutesText = if (minutes > 0) "$minutes min" else ""
             Surface(modifier = Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.extraLarge, color = liftTintedSurface(accent, darkAlpha = 0.08f, lightAlpha = 0.07f), shadowElevation = 0.dp) {
                 Row(Modifier.padding(18.dp), verticalAlignment = Alignment.CenterVertically) {
                     Surface(shape = CircleShape, color = when {
                         stateForDay == WeekDayTrainingState.DONE -> DoneColor.copy(alpha = 0.18f)
                         stateForDay == WeekDayTrainingState.EXTRA -> LiftAccentViolet.copy(alpha = 0.16f)
                         stateForDay == WeekDayTrainingState.PENDING -> LiftAccentOrange.copy(alpha = 0.16f)
-                        stateForDay == WeekDayTrainingState.MISSED -> LiftError.copy(alpha = 0.14f)
                         else -> MaterialTheme.colorScheme.surfaceContainerHigh
                     }) {
                         Text(day.label, modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp), style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold)
@@ -661,7 +649,6 @@ fun WeekDetailScreen(state: LiftAppState, onBack: () -> Unit) {
                                 WeekDayTrainingState.DONE -> "Sesión registrada"
                                 WeekDayTrainingState.EXTRA -> "Sesión extra registrada"
                                 WeekDayTrainingState.PENDING -> "Rutina pendiente"
-                                WeekDayTrainingState.MISSED -> "Sin sesión registrada"
                                 WeekDayTrainingState.EMPTY -> "Recuperación o sin plan"
                             },
                             style = MaterialTheme.typography.bodySmall,
@@ -703,7 +690,6 @@ private fun weekStatusColor(day: WeekDayStatus, today: LocalDate): Color = when 
     day.trainingState(today) == WeekDayTrainingState.DONE -> DoneColor
     day.trainingState(today) == WeekDayTrainingState.PENDING -> LiftAccentOrange
     day.trainingState(today) == WeekDayTrainingState.EXTRA -> LiftAccentViolet
-    day.trainingState(today) == WeekDayTrainingState.MISSED -> LiftError
     else -> MaterialTheme.colorScheme.surfaceContainerHigh
 }
 
@@ -719,4 +705,6 @@ private fun Int.niceWeekChartCeiling(): Int {
 }
 
 private fun weekChartMidValue(scaleMax: Int): Int =
-    if (scaleMax <= 0) 0 else ((scaleMax * 3 + 3) / 4).coerceAtLeast(1)
+    if (scaleMax <= 0) 0 else (scaleMax / 2).coerceAtLeast(1)
+
+private val weekChartBarMaxHeight = 112.dp
