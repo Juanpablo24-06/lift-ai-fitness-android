@@ -1,5 +1,9 @@
 package com.juan.lift.ui.screens.today
 
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -25,7 +29,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.AccessTime
 import androidx.compose.material.icons.rounded.CalendarToday
 import androidx.compose.material.icons.rounded.FitnessCenter
-import androidx.compose.material.icons.rounded.LocalFireDepartment
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Timer
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
@@ -35,9 +38,14 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
@@ -248,14 +256,13 @@ private fun ActiveWeekCard(weekStatus: List<WeekDayStatus>, onClick: () -> Unit)
     val targetDays = weekStatus.count { it.planned }
     val completedDays = weekStatus.count { it.trainingState(today) == WeekDayTrainingState.DONE }
     val realMinutes = weekStatus.sumOf { it.actualMinutes }
-    val scaleMax = (weekStatus.maxOfOrNull { it.displayMinutes(today) } ?: 0).niceWeekChartCeiling()
     Surface(
         modifier = Modifier.fillMaxWidth().noRippleClickable(onClick = onClick),
         shape = MaterialTheme.shapes.extraLarge,
         color = liftSoftSurface(),
         shadowElevation = 0.dp,
     ) {
-        Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(18.dp)) {
+        Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text("Tu semana", style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold)
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -279,8 +286,39 @@ private fun ActiveWeekCard(weekStatus: List<WeekDayStatus>, onClick: () -> Unit)
                     Text("$realMinutes min", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, fontWeight = FontWeight.SemiBold)
                 }
             }
-            WeekBarChart(weekStatus = weekStatus, today = today, scaleMax = scaleMax)
+            WeekDotStrip(weekStatus = weekStatus, today = today)
             WeekLegend()
+        }
+    }
+}
+
+@Composable
+private fun WeekDotStrip(weekStatus: List<WeekDayStatus>, today: LocalDate) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        weekStatus.forEach { day ->
+            val active = day.trainingState(today) != WeekDayTrainingState.EMPTY
+            Column(
+                modifier = Modifier.weight(1f),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Box(
+                    Modifier
+                        .size(if (day.date == today) 16.dp else 13.dp)
+                        .clip(CircleShape)
+                        .background(if (active) weekStatusColor(day, today) else MaterialTheme.colorScheme.surfaceContainerHighest),
+                )
+                Text(
+                    day.label,
+                    style = MaterialTheme.typography.labelMedium,
+                    color = if (day.date == today) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
+                    fontWeight = if (day.date == today) FontWeight.Bold else FontWeight.SemiBold,
+                )
+            }
         }
     }
 }
@@ -290,8 +328,18 @@ private fun WeekBarChart(
     weekStatus: List<WeekDayStatus>,
     today: LocalDate,
     scaleMax: Int,
+    animateFromDots: Boolean = false,
 ) {
     val midValue = weekChartMidValue(scaleMax)
+    var expanded by remember(animateFromDots) { mutableStateOf(!animateFromDots) }
+    LaunchedEffect(animateFromDots) {
+        if (animateFromDots) expanded = true
+    }
+    val chartAlpha by animateFloatAsState(
+        targetValue = if (expanded) 1f else 0f,
+        animationSpec = tween(durationMillis = 420, delayMillis = 160, easing = FastOutSlowInEasing),
+        label = "weekChartAxisAlpha",
+    )
     Column {
         Row(Modifier.fillMaxWidth().height(132.dp)) {
             Box(
@@ -300,18 +348,24 @@ private fun WeekBarChart(
                     .fillMaxHeight()
                     .padding(start = 4.dp, end = 8.dp),
             ) {
-                WeekChartGuideLines(maxValue = scaleMax, midValue = midValue)
+                WeekChartGuideLines(maxValue = scaleMax, midValue = midValue, alpha = chartAlpha)
                 Row(
                     modifier = Modifier.fillMaxSize(),
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalAlignment = Alignment.Bottom,
                 ) {
                     weekStatus.forEach { day ->
-                        WeekDayBar(day = day, today = today, scaleMax = scaleMax, modifier = Modifier.weight(1f))
+                        WeekDayBar(
+                            day = day,
+                            today = today,
+                            scaleMax = scaleMax,
+                            expanded = expanded,
+                            modifier = Modifier.weight(1f),
+                        )
                     }
                 }
             }
-            WeekTimeAxis(maxValue = scaleMax, midValue = midValue, modifier = Modifier.width(46.dp).fillMaxHeight())
+            WeekTimeAxis(maxValue = scaleMax, midValue = midValue, modifier = Modifier.width(46.dp).fillMaxHeight().alpha(chartAlpha))
         }
         Spacer(Modifier.height(8.dp))
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -337,7 +391,7 @@ private fun WeekBarChart(
 }
 
 @Composable
-private fun WeekChartGuideLines(maxValue: Int, midValue: Int) {
+private fun WeekChartGuideLines(maxValue: Int, midValue: Int, alpha: Float) {
     val lineColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.32f)
     Canvas(Modifier.fillMaxSize()) {
         if (maxValue <= 0) return@Canvas
@@ -346,7 +400,7 @@ private fun WeekChartGuideLines(maxValue: Int, midValue: Int) {
         val top = size.height - barMaxHeight
         val middle = size.height - barMaxHeight * (midValue.toFloat() / maxValue.toFloat()).coerceIn(0f, 1f)
         drawLine(
-            color = lineColor,
+            color = lineColor.copy(alpha = lineColor.alpha * alpha),
             start = Offset(0f, top),
             end = Offset(size.width, top),
             strokeWidth = 1.dp.toPx(),
@@ -354,7 +408,7 @@ private fun WeekChartGuideLines(maxValue: Int, midValue: Int) {
             pathEffect = dash,
         )
         drawLine(
-            color = lineColor,
+            color = lineColor.copy(alpha = lineColor.alpha * alpha),
             start = Offset(0f, middle),
             end = Offset(size.width, middle),
             strokeWidth = 1.dp.toPx(),
@@ -369,25 +423,35 @@ private fun WeekDayBar(
     day: WeekDayStatus,
     today: LocalDate,
     scaleMax: Int,
+    expanded: Boolean,
     modifier: Modifier = Modifier,
 ) {
     val minutes = day.displayMinutes(today)
     val state = day.trainingState(today)
-    val barHeight = if (scaleMax > 0 && state != WeekDayTrainingState.EMPTY && minutes > 0) {
+    val hasValue = scaleMax > 0 && state != WeekDayTrainingState.EMPTY && minutes > 0
+    val targetHeight = if (hasValue) {
         weekChartBarMaxHeight * (minutes.toFloat() / scaleMax.toFloat()).coerceIn(0.08f, 1f)
     } else {
-        0.dp
+        weekChartDotSize
     }
+    val animatedHeight by animateDpAsState(
+        targetValue = if (expanded) targetHeight.coerceAtLeast(weekChartDotSize) else weekChartDotSize,
+        animationSpec = tween(durationMillis = 680, easing = FastOutSlowInEasing),
+        label = "weekBarHeight",
+    )
+    val animatedWidth by animateDpAsState(
+        targetValue = if (expanded && hasValue) weekChartBarWidth else weekChartDotSize,
+        animationSpec = tween(durationMillis = 680, easing = FastOutSlowInEasing),
+        label = "weekBarWidth",
+    )
     Box(modifier = modifier.fillMaxHeight(), contentAlignment = Alignment.BottomCenter) {
-        if (barHeight > 0.dp) {
-            Box(
-                Modifier
-                    .width(24.dp)
-                    .height(barHeight.coerceAtLeast(22.dp))
-                    .clip(CircleShape)
-                    .background(weekStatusColor(day, today)),
-            )
-        }
+        Box(
+            Modifier
+                .width(animatedWidth)
+                .height(animatedHeight)
+                .clip(CircleShape)
+                .background(if (hasValue) weekStatusColor(day, today) else MaterialTheme.colorScheme.surfaceContainerHighest),
+        )
     }
 }
 
@@ -580,6 +644,7 @@ fun WeekDetailScreen(state: LiftAppState, onBack: () -> Unit) {
     val planned = week.count { it.planned }
     val completed = week.count { it.trainingState(today) == WeekDayTrainingState.DONE }
     val extra = week.count { it.trainingState(today) == WeekDayTrainingState.EXTRA }
+    val scaleMax = (week.maxOfOrNull { it.displayMinutes(today) } ?: 0).niceWeekChartCeiling()
     LazyColumn(
         modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background),
         contentPadding = PaddingValues(20.dp),
@@ -604,25 +669,8 @@ fun WeekDetailScreen(state: LiftAppState, onBack: () -> Unit) {
                         WeekStat("Hecho", completed.toString(), DoneColor, Modifier.weight(1f))
                         WeekStat("Extra", extra.toString(), LiftAccentViolet, Modifier.weight(1f))
                     }
-                    Row(horizontalArrangement = Arrangement.spacedBy(7.dp), modifier = Modifier.fillMaxWidth()) {
-                        week.forEach { day ->
-                            val accent = weekStatusColor(day, today)
-                            Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
-                                Box(
-                                    Modifier
-                                        .fillMaxWidth()
-                                        .height(if (day.date == today) 48.dp else 40.dp)
-                                        .clip(CircleShape)
-                                        .background(liftTintedSurface(accent, darkAlpha = if (day.date == today) 0.28f else 0.14f, lightAlpha = 0.12f)),
-                                    contentAlignment = Alignment.Center,
-                                ) {
-                                    Text(day.label, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold)
-                                }
-                                Spacer(Modifier.height(6.dp))
-                                Box(Modifier.size(if (day.completed) 8.dp else 6.dp).clip(CircleShape).background(accent))
-                            }
-                        }
-                    }
+                    WeekBarChart(weekStatus = week, today = today, scaleMax = scaleMax, animateFromDots = true)
+                    WeekLegend()
                 }
             }
         }
@@ -708,3 +756,5 @@ private fun weekChartMidValue(scaleMax: Int): Int =
     if (scaleMax <= 0) 0 else (scaleMax / 2).coerceAtLeast(1)
 
 private val weekChartBarMaxHeight = 112.dp
+private val weekChartBarWidth = 24.dp
+private val weekChartDotSize = 13.dp

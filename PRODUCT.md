@@ -68,7 +68,7 @@ Reglas especificas:
 - Tocar el bloque principal no abre detalle por ahora; el CTA `Empezar` inicia la sesion.
 - El bloque principal no debe usar luces de borde ni efectos decorativos alrededor; el foco debe estar en la rutina, la duracion y el CTA.
 - La entrada animada de modulos debe sentirse premium y ligera; no repetir la animacion completa cada vez que el usuario vuelve a `Inicio` dentro de la misma sesion.
-- `Tu semana` muestra 7 barras verticales. Verde es entrenamiento hecho en dia planificado, naranja es plan pendiente, morado es entrenamiento extra en dia no planificado y los dias sin plan ni sesion no dibujan barra.
+- `Tu semana` en `Inicio` muestra 7 puntos semanales. Al tocarla abre el detalle semanal, donde esos puntos se estiran con una transicion suave a barras verticales con minutos a la derecha. Verde es entrenamiento hecho en dia planificado, naranja es plan pendiente, morado es entrenamiento extra en dia no planificado y los dias sin plan ni sesion no dibujan barra.
 - `Próximo paso` no se muestra en `Inicio`; ese detalle pertenece al flujo de sesion/entrenamiento.
 
 ### Rutinas
