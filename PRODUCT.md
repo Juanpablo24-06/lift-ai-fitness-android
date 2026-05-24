@@ -68,7 +68,7 @@ Reglas especificas:
 - Tocar el bloque principal no abre detalle por ahora; el CTA `Empezar` inicia la sesion.
 - El bloque principal no debe usar luces de borde ni efectos decorativos alrededor; el foco debe estar en la rutina, la duracion y el CTA.
 - La entrada animada de modulos debe sentirse premium y ligera; no repetir la animacion completa cada vez que el usuario vuelve a `Inicio` dentro de la misma sesion.
-- La semana muestra 7 barras, sin circulos inferiores ni chip de estado. Las barras representan completado, planificado pendiente, perdido o recuperacion/no plan.
+- `Tu semana` muestra 7 barras verticales. Verde es entrenamiento hecho en dia planificado, naranja es plan pendiente, morado es entrenamiento extra en dia no planificado y los dias sin plan ni sesion no dibujan barra. Los dias planificados pasados sin sesion usan rojo como estado visual silencioso, sin leyenda ni texto visible que lo nombre.
 - `Próximo paso` no se muestra en `Inicio`; ese detalle pertenece al flujo de sesion/entrenamiento.
 
 ### Rutinas

@@ -9,9 +9,11 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -41,6 +43,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
@@ -52,6 +56,7 @@ import com.juan.lift.R
 import com.juan.lift.data.LiftAppState
 import com.juan.lift.data.SavedRoutine
 import com.juan.lift.data.WeekDayStatus
+import com.juan.lift.data.WeekDayTrainingState
 import com.juan.lift.data.progressSummary
 import com.juan.lift.data.weeklyTrainingStatus
 import com.juan.lift.ui.components.noRippleClickable
@@ -61,6 +66,8 @@ import com.juan.lift.ui.theme.LiftAccentBlue
 import com.juan.lift.ui.theme.LiftAccentGreen
 import com.juan.lift.ui.theme.LiftAccentMint
 import com.juan.lift.ui.theme.LiftAccentOrange
+import com.juan.lift.ui.theme.LiftAccentViolet
+import com.juan.lift.ui.theme.LiftError
 import com.juan.lift.ui.theme.StreakGold
 import com.juan.lift.ui.theme.liftSoftSurface
 import com.juan.lift.ui.theme.liftTintedSurface
@@ -246,45 +253,172 @@ private fun TodaySessionCard(
 @Composable
 private fun ActiveWeekCard(weekStatus: List<WeekDayStatus>, onClick: () -> Unit) {
     val today = LocalDate.now()
-    val target = weekStatus.count { it.planned }
-    val completed = weekStatus.count { it.completed }
+    val targetDays = weekStatus.count { it.planned }
+    val completedDays = weekStatus.count { it.trainingState(today) == WeekDayTrainingState.DONE }
+    val realMinutes = weekStatus.sumOf { it.actualMinutes }
+    val scaleMax = (weekStatus.maxOfOrNull { it.displayMinutes(today) } ?: 0).niceWeekChartCeiling()
     Surface(
         modifier = Modifier.fillMaxWidth().noRippleClickable(onClick = onClick),
         shape = MaterialTheme.shapes.extraLarge,
         color = liftSoftSurface(),
         shadowElevation = 0.dp,
     ) {
-        Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-            Column {
-                Text("Semana", style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold)
-                Spacer(Modifier.height(6.dp))
-                if (target == 0) {
-                    Text("Sin plan", style = MaterialTheme.typography.headlineLarge, color = LiftAccentBlue, fontWeight = FontWeight.Bold)
-                } else {
-                    Row(verticalAlignment = Alignment.Bottom) {
-                        Text(completed.toString(), style = MaterialTheme.typography.headlineLarge, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
+        Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(18.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("Tu semana", style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold)
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    if (targetDays == 0) {
+                        Text("Sin plan", style = MaterialTheme.typography.headlineSmall, color = LiftAccentBlue, fontWeight = FontWeight.Bold)
+                    } else {
+                        Text(completedDays.toString(), style = MaterialTheme.typography.headlineLarge, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
                         Spacer(Modifier.width(6.dp))
-                        Text("de $target días", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text("de $targetDays días", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, fontWeight = FontWeight.SemiBold)
+                    }
+                    Spacer(Modifier.width(14.dp))
+                    Box(
+                        Modifier
+                            .width(1.dp)
+                            .height(28.dp)
+                            .background(MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.38f)),
+                    )
+                    Spacer(Modifier.width(14.dp))
+                    Icon(Icons.Rounded.AccessTime, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(22.dp))
+                    Spacer(Modifier.width(7.dp))
+                    Text("$realMinutes min", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, fontWeight = FontWeight.SemiBold)
+                }
+            }
+            WeekBarChart(weekStatus = weekStatus, today = today, scaleMax = scaleMax)
+            WeekLegend()
+        }
+    }
+}
+
+@Composable
+private fun WeekBarChart(
+    weekStatus: List<WeekDayStatus>,
+    today: LocalDate,
+    scaleMax: Int,
+) {
+    val midValue = weekChartMidValue(scaleMax)
+    Column {
+        Row(Modifier.fillMaxWidth().height(132.dp)) {
+            Box(
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxHeight()
+                    .padding(end = 20.dp),
+            ) {
+                WeekChartGuideLines(visible = scaleMax > 0)
+                Row(
+                    modifier = Modifier.fillMaxSize(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.Bottom,
+                ) {
+                    weekStatus.forEach { day ->
+                        WeekDayBar(day = day, today = today, scaleMax = scaleMax, modifier = Modifier.weight(1f))
                     }
                 }
             }
-            Row(horizontalArrangement = Arrangement.spacedBy(5.dp), modifier = Modifier.fillMaxWidth()) {
+            WeekTimeAxis(maxValue = scaleMax, midValue = midValue, modifier = Modifier.width(58.dp).fillMaxHeight())
+        }
+        Spacer(Modifier.height(8.dp))
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Row(
+                modifier = Modifier
+                    .weight(1f)
+                    .padding(end = 20.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
                 weekStatus.forEach { day ->
-                    Box(
-                        modifier = Modifier
-                            .weight(1f)
-                            .height(14.dp)
-                            .clip(CircleShape)
-                            .background(weekStatusColor(day, today)),
+                    Text(
+                        day.label,
+                        modifier = Modifier.weight(1f),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = if (day.date == today) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
+                        fontWeight = if (day.date == today) FontWeight.Bold else FontWeight.SemiBold,
                     )
                 }
             }
-            Row(horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
-                weekStatus.forEach { day ->
-                    Text(day.label, style = MaterialTheme.typography.labelMedium, color = if (day.date == today) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant, fontWeight = if (day.date == today) FontWeight.Bold else FontWeight.Medium)
-                }
-            }
-            WeekLegend()
+            Spacer(Modifier.width(58.dp))
+        }
+    }
+}
+
+@Composable
+private fun WeekChartGuideLines(visible: Boolean) {
+    val lineColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.32f)
+    Canvas(Modifier.fillMaxSize()) {
+        if (!visible) return@Canvas
+        val dash = PathEffect.dashPathEffect(floatArrayOf(10f, 9f), 0f)
+        val top = 2.dp.toPx()
+        val middle = size.height * 0.28f
+        drawLine(
+            color = lineColor,
+            start = Offset(0f, top),
+            end = Offset(size.width, top),
+            strokeWidth = 1.dp.toPx(),
+            cap = StrokeCap.Round,
+            pathEffect = dash,
+        )
+        drawLine(
+            color = lineColor,
+            start = Offset(0f, middle),
+            end = Offset(size.width, middle),
+            strokeWidth = 1.dp.toPx(),
+            cap = StrokeCap.Round,
+            pathEffect = dash,
+        )
+    }
+}
+
+@Composable
+private fun WeekDayBar(
+    day: WeekDayStatus,
+    today: LocalDate,
+    scaleMax: Int,
+    modifier: Modifier = Modifier,
+) {
+    val minutes = day.displayMinutes(today)
+    val state = day.trainingState(today)
+    val barHeight = if (scaleMax > 0 && state != WeekDayTrainingState.EMPTY && minutes > 0) {
+        (118f * (minutes.toFloat() / scaleMax.toFloat()).coerceIn(0.08f, 1f)).coerceAtLeast(22f).dp
+    } else {
+        0.dp
+    }
+    Box(modifier = modifier.fillMaxHeight(), contentAlignment = Alignment.BottomCenter) {
+        if (barHeight > 0.dp) {
+            Box(
+                Modifier
+                    .width(24.dp)
+                    .heightIn(min = 22.dp)
+                    .height(barHeight)
+                    .clip(CircleShape)
+                    .background(weekStatusColor(day, today)),
+            )
+        }
+    }
+}
+
+@Composable
+private fun WeekTimeAxis(maxValue: Int, midValue: Int, modifier: Modifier = Modifier) {
+    Box(modifier = modifier) {
+        if (maxValue > 0) {
+            Text(
+                "$maxValue min",
+                modifier = Modifier.align(Alignment.TopStart),
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                fontWeight = FontWeight.SemiBold,
+                maxLines = 1,
+            )
+            Text(
+                "$midValue min",
+                modifier = Modifier.align(Alignment.TopStart).padding(top = 31.dp),
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                fontWeight = FontWeight.SemiBold,
+                maxLines = 1,
+            )
         }
     }
 }
@@ -330,7 +464,7 @@ private fun WeekLegend() {
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
         WeekLegendItem("Hecho", DoneColor, Modifier.weight(1f))
         WeekLegendItem("Pendiente", LiftAccentOrange, Modifier.weight(1.2f))
-        WeekLegendItem("Plan", MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.58f), Modifier.weight(1f))
+        WeekLegendItem("Extra", LiftAccentViolet, Modifier.weight(1f))
     }
 }
 
@@ -452,8 +586,8 @@ fun WeekDetailScreen(state: LiftAppState, onBack: () -> Unit) {
     val week = remember(state.routines, state.sessions, today) { weeklyTrainingStatus(state, referenceDate = today) }
     val routinesById = remember(state.routines) { state.routines.associateBy { it.id } }
     val planned = week.count { it.planned }
-    val completed = week.count { it.completed }
-    val missed = week.count { it.missed(today) }
+    val completed = week.count { it.trainingState(today) == WeekDayTrainingState.DONE }
+    val extra = week.count { it.trainingState(today) == WeekDayTrainingState.EXTRA }
     LazyColumn(
         modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background),
         contentPadding = PaddingValues(20.dp),
@@ -465,7 +599,7 @@ fun WeekDetailScreen(state: LiftAppState, onBack: () -> Unit) {
                     Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Atrás", tint = MaterialTheme.colorScheme.onSurface)
                 }
                 Column(Modifier.padding(start = 12.dp)) {
-                    Text("Semana", style = MaterialTheme.typography.headlineMedium, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold)
+                    Text("Tu semana", style = MaterialTheme.typography.headlineMedium, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold)
                     Text("Plan y sesiones registradas con datos locales.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
@@ -476,7 +610,7 @@ fun WeekDetailScreen(state: LiftAppState, onBack: () -> Unit) {
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
                         WeekStat("Plan", planned.toString(), LiftAccentBlue, Modifier.weight(1f))
                         WeekStat("Hecho", completed.toString(), DoneColor, Modifier.weight(1f))
-                        WeekStat("Pendiente", missed.toString(), LiftAccentOrange, Modifier.weight(1f))
+                        WeekStat("Extra", extra.toString(), LiftAccentViolet, Modifier.weight(1f))
                     }
                     Row(horizontalArrangement = Arrangement.spacedBy(7.dp), modifier = Modifier.fillMaxWidth()) {
                         week.forEach { day ->
@@ -503,12 +637,19 @@ fun WeekDetailScreen(state: LiftAppState, onBack: () -> Unit) {
         items(week, key = { it.date }) { day ->
             val accent = weekStatusColor(day, today)
             val routines = day.plannedRoutineIds.mapNotNull { routinesById[it] }
+            val stateForDay = day.trainingState(today)
+            val minutesText = when {
+                day.actualMinutes > 0 -> "${day.actualMinutes} min"
+                day.plannedMinutes > 0 -> "${day.plannedMinutes} min"
+                else -> ""
+            }
             Surface(modifier = Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.extraLarge, color = liftTintedSurface(accent, darkAlpha = 0.08f, lightAlpha = 0.07f), shadowElevation = 0.dp) {
                 Row(Modifier.padding(18.dp), verticalAlignment = Alignment.CenterVertically) {
                     Surface(shape = CircleShape, color = when {
-                        day.completed -> DoneColor.copy(alpha = 0.18f)
-                        day.missed(today) -> LiftAccentOrange.copy(alpha = 0.16f)
-                        day.planned -> MaterialTheme.colorScheme.surfaceContainerHighest
+                        stateForDay == WeekDayTrainingState.DONE -> DoneColor.copy(alpha = 0.18f)
+                        stateForDay == WeekDayTrainingState.EXTRA -> LiftAccentViolet.copy(alpha = 0.16f)
+                        stateForDay == WeekDayTrainingState.PENDING -> LiftAccentOrange.copy(alpha = 0.16f)
+                        stateForDay == WeekDayTrainingState.MISSED -> LiftError.copy(alpha = 0.14f)
                         else -> MaterialTheme.colorScheme.surfaceContainerHigh
                     }) {
                         Text(day.label, modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp), style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold)
@@ -516,11 +657,12 @@ fun WeekDetailScreen(state: LiftAppState, onBack: () -> Unit) {
                     Column(Modifier.weight(1f).padding(start = 14.dp)) {
                         Text(day.date.format(DateTimeFormatter.ofPattern("EEEE d", Locale.forLanguageTag("es-ES"))).replaceFirstChar { it.uppercase() }, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold)
                         Text(
-                            when {
-                                day.completed -> "Sesión registrada"
-                                day.missed(today) -> "Plan pendiente sin registrar"
-                                day.planned -> "Rutina planificada"
-                                else -> "Recuperación o sin plan"
+                            when (stateForDay) {
+                                WeekDayTrainingState.DONE -> "Sesión registrada"
+                                WeekDayTrainingState.EXTRA -> "Sesión extra registrada"
+                                WeekDayTrainingState.PENDING -> "Rutina pendiente"
+                                WeekDayTrainingState.MISSED -> "Sin sesión registrada"
+                                WeekDayTrainingState.EMPTY -> "Recuperación o sin plan"
                             },
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -537,7 +679,9 @@ fun WeekDetailScreen(state: LiftAppState, onBack: () -> Unit) {
                             )
                         }
                     }
-                    Text("${day.completedRoutineIds.size}/${day.plannedRoutineIds.size}", style = MaterialTheme.typography.titleSmall, color = accent, fontWeight = FontWeight.Bold)
+                    if (minutesText.isNotBlank()) {
+                        Text(minutesText, style = MaterialTheme.typography.titleSmall, color = accent, fontWeight = FontWeight.Bold)
+                    }
                 }
             }
         }
@@ -556,8 +700,23 @@ private fun WeekStat(label: String, value: String, accent: Color, modifier: Modi
 
 @Composable
 private fun weekStatusColor(day: WeekDayStatus, today: LocalDate): Color = when {
-    day.completed -> DoneColor
-    day.missed(today) -> LiftAccentOrange
-    day.planned -> MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.42f)
+    day.trainingState(today) == WeekDayTrainingState.DONE -> DoneColor
+    day.trainingState(today) == WeekDayTrainingState.PENDING -> LiftAccentOrange
+    day.trainingState(today) == WeekDayTrainingState.EXTRA -> LiftAccentViolet
+    day.trainingState(today) == WeekDayTrainingState.MISSED -> LiftError
     else -> MaterialTheme.colorScheme.surfaceContainerHigh
 }
+
+private fun Int.niceWeekChartCeiling(): Int {
+    if (this <= 0) return 0
+    val step = when {
+        this <= 30 -> 5
+        this <= 90 -> 10
+        this <= 180 -> 15
+        else -> 30
+    }
+    return ((this + step - 1) / step) * step
+}
+
+private fun weekChartMidValue(scaleMax: Int): Int =
+    if (scaleMax <= 0) 0 else ((scaleMax * 3 + 3) / 4).coerceAtLeast(1)

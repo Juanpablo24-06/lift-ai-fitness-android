@@ -9,11 +9,30 @@ data class WeekDayStatus(
     val date: LocalDate,
     val plannedRoutineIds: Set<String>,
     val completedRoutineIds: Set<String>,
+    val plannedMinutes: Int = 0,
+    val actualMinutes: Int = 0,
 ) {
     val planned: Boolean get() = plannedRoutineIds.isNotEmpty()
-    val completed: Boolean get() = planned && completedRoutineIds.any { it in plannedRoutineIds }
-    fun missed(today: LocalDate): Boolean = planned && date.isBefore(today) && !completed
+    val completed: Boolean get() = planned && actualMinutes > 0
+    val extra: Boolean get() = !planned && actualMinutes > 0
+    fun pending(today: LocalDate): Boolean = planned && actualMinutes == 0 && !date.isBefore(today)
+    fun missed(today: LocalDate): Boolean = planned && date.isBefore(today) && actualMinutes == 0
+    fun displayMinutes(today: LocalDate): Int = when {
+        actualMinutes > 0 -> actualMinutes
+        planned -> plannedMinutes
+        else -> 0
+    }
+    fun trainingState(today: LocalDate): WeekDayTrainingState = when {
+        completed -> WeekDayTrainingState.DONE
+        extra -> WeekDayTrainingState.EXTRA
+        pending(today) -> WeekDayTrainingState.PENDING
+        missed(today) -> WeekDayTrainingState.MISSED
+        else -> WeekDayTrainingState.EMPTY
+    }
 }
+
+@Immutable
+enum class WeekDayTrainingState { DONE, PENDING, EXTRA, MISSED, EMPTY }
 
 @Immutable
 data class ProgressSummary(
@@ -44,25 +63,30 @@ fun weeklyTrainingStatus(
 ): List<WeekDayStatus> {
     val monday = referenceDate.minusDays((referenceDate.dayOfWeek.value - 1).toLong())
     val labels = listOf("L", "M", "X", "J", "V", "S", "D")
-    val completedByDate = mutableMapOf<LocalDate, MutableSet<String>>()
+    val sessionsByDate = mutableMapOf<LocalDate, MutableList<WorkoutSession>>()
     state.sessions.forEach { session ->
         val date = session.date.toIsoDateOrNull() ?: return@forEach
-        completedByDate.getOrPut(date) { mutableSetOf() } += session.routineId
+        sessionsByDate.getOrPut(date) { mutableListOf() } += session
     }
 
     return labels.mapIndexed { index, label ->
         val date = monday.plusDays(index.toLong())
         val plannedRoutineIds = mutableSetOf<String>()
+        var plannedMinutes = 0
         state.routines.forEach { routine ->
             if (routine.isActiveOn(date) && date.dayOfWeek.value in routine.trainingDays) {
                 plannedRoutineIds += routine.id
+                plannedMinutes += routine.durationMinutes.coerceAtLeast(0)
             }
         }
+        val sessions = sessionsByDate[date].orEmpty()
         WeekDayStatus(
             label = label,
             date = date,
             plannedRoutineIds = plannedRoutineIds,
-            completedRoutineIds = completedByDate[date].orEmpty(),
+            completedRoutineIds = sessions.map { it.routineId }.toSet(),
+            plannedMinutes = plannedMinutes,
+            actualMinutes = sessions.sumOf { it.minutes.coerceAtLeast(0) },
         )
     }
 }

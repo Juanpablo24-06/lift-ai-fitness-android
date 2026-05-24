@@ -26,6 +26,46 @@ class LiftMetricsTest {
     }
 
     @Test
+    fun weeklyStatusClassifiesDoneExtraPendingMissedAndEmptyDays() {
+        val monday = LocalDate.of(2026, 5, 11)
+        val saturday = monday.plusDays(5)
+        val routine = routine(trainingDays = setOf(1, 3, 7), durationMinutes = 35)
+        val state = LiftAppState(
+            routines = listOf(routine),
+            sessions = listOf(
+                WorkoutSession("s1", routine.id, monday.toString(), 40, 3),
+                WorkoutSession("s2", routine.id, monday.toString(), 5, 1),
+                WorkoutSession("s3", "free", monday.plusDays(1).toString(), 22, 0),
+            ),
+        )
+
+        val week = weeklyTrainingStatus(state, referenceDate = saturday)
+
+        assertEquals(WeekDayTrainingState.DONE, week[0].trainingState(saturday))
+        assertEquals(45, week[0].actualMinutes)
+        assertEquals(45, week[0].displayMinutes(saturday))
+        assertTrue(week[0].completed)
+
+        assertEquals(WeekDayTrainingState.EXTRA, week[1].trainingState(saturday))
+        assertEquals(22, week[1].actualMinutes)
+        assertEquals(22, week[1].displayMinutes(saturday))
+        assertTrue(week[1].extra)
+
+        assertEquals(WeekDayTrainingState.MISSED, week[2].trainingState(saturday))
+        assertEquals(35, week[2].plannedMinutes)
+        assertEquals(35, week[2].displayMinutes(saturday))
+        assertTrue(week[2].missed(saturday))
+
+        assertEquals(WeekDayTrainingState.EMPTY, week[3].trainingState(saturday))
+        assertEquals(0, week[3].displayMinutes(saturday))
+
+        assertEquals(WeekDayTrainingState.PENDING, week[6].trainingState(saturday))
+        assertEquals(35, week[6].plannedMinutes)
+        assertEquals(35, week[6].displayMinutes(saturday))
+        assertTrue(week[6].pending(saturday))
+    }
+
+    @Test
     fun progressSummaryUsesOnlyStoredSessions() {
         val monday = LocalDate.of(2026, 5, 11)
         val sessions = listOf(
@@ -170,13 +210,13 @@ class LiftMetricsTest {
         assertEquals(listOf(true, true, false, true), rows.map { it.completed })
     }
 
-    private fun routine(trainingDays: Set<Int>) = SavedRoutine(
+    private fun routine(trainingDays: Set<Int>, durationMinutes: Int = 45) = SavedRoutine(
         id = "r1",
         name = "Base",
         objective = "Fuerza",
         level = "Principiante",
         daysPerWeek = trainingDays.size,
-        durationMinutes = 45,
+        durationMinutes = durationMinutes,
         trainingDays = trainingDays,
         suggestedTime = "07:30",
         exercises = listOf(RoutineExercise("base_sentadilla_goblet")),
