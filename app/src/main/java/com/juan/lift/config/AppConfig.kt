@@ -2,8 +2,6 @@ package com.juan.lift.config
 
 import com.juan.lift.types.*
 import java.text.Normalizer
-import java.time.DayOfWeek
-import java.time.LocalDate
 import java.util.Locale
 
 object AppDefaults {
@@ -13,7 +11,7 @@ object AppDefaults {
 }
 
 object ExerciseDatabase {
-    private val coreExercises: List<Exercise> by lazy(LazyThreadSafetyMode.NONE) { listOf(
+    private val coreExercises: List<Exercise> by lazy(LazyThreadSafetyMode.PUBLICATION) { listOf(
         Exercise("e01", "Sentadilla Goblet", listOf(MuscleGroup.CUADRICEPS, MuscleGroup.GLUTEOS), Equipment.MANCUERNAS, ExerciseType.FUERZA, Difficulty.PRINCIPIANTE, listOf(Restriction.APTO_CASA, Restriction.MANCUERNAS_LIGERAS, Restriction.SIN_OVERHEAD, Restriction.SIN_SALTO), "Sentadilla sosteniendo una mancuerna frente al pecho.", listOf("Sostén la mancuerna a la altura del pecho", "Baja controladamente flexionando rodillas", "Mantén el torso erguido"), 3, "12"),
         Exercise("e02", "Flexiones", listOf(MuscleGroup.PECHO, MuscleGroup.TRICEPS), Equipment.NINGUNO, ExerciseType.FUERZA, Difficulty.PRINCIPIANTE, listOf(Restriction.APTO_CASA, Restriction.SIN_SALTO, Restriction.MANCUERNAS_LIGERAS), "Flexión de brazos clásica en el suelo.", listOf("Manos al ancho de hombros", "Baja el pecho al suelo", "Empuja de vuelta controladamente"), 3, "RPE 8"),
         Exercise("e03", "Plancha Abdominal", listOf(MuscleGroup.CORE), Equipment.MAT_YOGA, ExerciseType.CORE, Difficulty.PRINCIPIANTE, listOf(Restriction.APTO_CASA, Restriction.SIN_SALTO, Restriction.SIN_OVERHEAD, Restriction.RODILLA_SENSIBLE), "Isométrico de core en posición prona.", listOf("Antebrazos y puntas de los pies apoyados", "Cuerpo en línea recta", "Mantén la posición"), 2, "45 seg"),
@@ -40,7 +38,7 @@ object ExerciseDatabase {
         Exercise("e24", "Face Pull con Banda", listOf(MuscleGroup.ESPALDA, MuscleGroup.HOMBROS), Equipment.BANDA_ELASTICA, ExerciseType.FUERZA, Difficulty.PRINCIPIANTE, listOf(Restriction.APTO_CASA, Restriction.SIN_SALTO, Restriction.RODILLA_SENSIBLE, Restriction.HOMBRO_SENSIBLE), "Tirón facial con banda elástica.", listOf("Banda a la altura de la cara", "Tira hacia atrás separando los codos", "Aprieta escápulas"), 3, "15"),
     ) }
 
-    val all: List<Exercise> by lazy(LazyThreadSafetyMode.NONE) {
+    val all: List<Exercise> by lazy(LazyThreadSafetyMode.PUBLICATION) {
         (coreExercises + exerciseLibraryData)
             .distinctBy { it.id }
     }
@@ -86,13 +84,14 @@ object ExerciseDatabase {
 
     private val combiningMarksRegex = Regex("\\p{Mn}+")
     private val nonAlphanumericRegex = Regex("[^\\p{L}\\p{Nd}]+")
+    private val whitespaceRegex = Regex("\\s+")
 
     private data class IndexedExercise(
         val exercise: Exercise,
         val searchableText: String,
     )
 
-    private val indexedAll: List<IndexedExercise> by lazy(LazyThreadSafetyMode.NONE) {
+    private val indexedAll: List<IndexedExercise> by lazy(LazyThreadSafetyMode.PUBLICATION) {
         all.map { exercise ->
             IndexedExercise(exercise, buildSearchableText(exercise))
         }
@@ -125,71 +124,5 @@ object ExerciseDatabase {
         .replace(combiningMarksRegex, "")
         .replace(nonAlphanumericRegex, " ")
         .trim()
-        .replace(Regex("\\s+"), " ")
-}
-
-object SampleData {
-
-    val profile = UserProfile(
-        name = "Juan",
-        avatarStyle = ProfileAvatarStyle.HOMBRE,
-        level = Difficulty.PRINCIPIANTE,
-        goals = listOf("Movilidad Articular", "Fuerza Funcional"),
-        sensitiveAreas = listOf(
-            SensitiveArea("Hombro (Derecho)", "Moderado"),
-            SensitiveArea("Rodilla (Izquierda)", "Recuperado"),
-        ),
-        availableEquipment = listOf(Equipment.MANCUERNAS, Equipment.MAT_YOGA),
-        activeDays = listOf(
-            DayOfWeek.MONDAY, DayOfWeek.TUESDAY, DayOfWeek.WEDNESDAY,
-            DayOfWeek.THURSDAY, DayOfWeek.FRIDAY, DayOfWeek.SATURDAY,
-        ),
-    )
-
-    private val db = ExerciseDatabase.all
-
-    val warmup = PlannedExercise(db.first { it.id == "e12" }, 1, "5 min", 0)
-
-    val todayPlan = DayPlan(
-        dayOfWeek = LocalDate.now().dayOfWeek,
-        dayType = DayType.FUERZA_A,
-        label = "Fuerza A (Básico)",
-        warmup = warmup,
-        exercises = listOf(
-            PlannedExercise(db.first { it.id == "e01" }, 3, "12", 60),
-            PlannedExercise(db.first { it.id == "e02" }, 3, "RPE 8", 60),
-            PlannedExercise(db.first { it.id == "e03" }, 2, "45 seg", 45),
-            PlannedExercise(db.first { it.id == "e04" }, 3, "12", 60),
-            PlannedExercise(db.first { it.id == "e05" }, 3, "15", 45),
-        ),
-        estimatedMinutes = 45,
-        intensity = IntensityLevel.MEDIA,
-    )
-
-    val weekPlan = WeekPlan(
-        weekNumber = 12,
-        name = "Enfoque",
-        days = listOf(
-            todayPlan,
-            DayPlan(DayOfWeek.TUESDAY, DayType.POSTURA, "Postura", listOf(PlannedExercise(db.first { it.id == "e07" }, 2, "10", 30)), warmup, 20, IntensityLevel.BAJA),
-            DayPlan(DayOfWeek.WEDNESDAY, DayType.DESCANSO_ACTIVO, "Descanso Activo", listOf(PlannedExercise(db.first { it.id == "e15" }, 1, "30 min", 0)), null, 30, IntensityLevel.BAJA),
-            DayPlan(DayOfWeek.THURSDAY, DayType.FUERZA_B, "Fuerza B", listOf(PlannedExercise(db.first { it.id == "e19" }, 3, "12", 60), PlannedExercise(db.first { it.id == "e23" }, 3, "10", 60), PlannedExercise(db.first { it.id == "e06" }, 2, "30 seg", 45)), warmup, 40, IntensityLevel.MEDIA),
-            DayPlan(DayOfWeek.FRIDAY, DayType.MOVILIDAD, "Movilidad", listOf(PlannedExercise(db.first { it.id == "e22" }, 2, "8", 30), PlannedExercise(db.first { it.id == "e13" }, 2, "10", 30)), warmup, 25, IntensityLevel.BAJA),
-            DayPlan(DayOfWeek.SATURDAY, DayType.CARDIO, "Ritual Cardio", listOf(PlannedExercise(db.first { it.id == "e15" }, 1, "30 min", 0)), null, 30, IntensityLevel.BAJA),
-        ),
-    )
-
-    val sessionLogs = listOf(
-        SessionLog("s01", LocalDate.now().minusDays(1), DayType.POSTURA, "Movilidad de Cadera", listOf(
-            LoggedExercise("e22", "Flujo de Caderas", ExerciseStatus.HECHO, listOf(CompletedSet(1, 8), CompletedSet(2, 8)), 6, 0, null),
-        ), 22, true),
-        SessionLog("s02", LocalDate.now().minusDays(2), DayType.FUERZA_A, "Empuje Estructural", listOf(
-            LoggedExercise("e08", "Flexiones Diamante", ExerciseStatus.HECHO, listOf(CompletedSet(1, 12), CompletedSet(2, 12), CompletedSet(3, 12)), 8, 0, "Hombro estable, sin molestias."),
-            LoggedExercise("e20", "Sentadilla Isométrica", ExerciseStatus.HECHO, listOf(CompletedSet(1, 0, null, 45), CompletedSet(2, 0, null, 45)), 7, 1, null),
-        ), 38, true),
-    )
-
-    val currentStreak = 14
-    val completionPercent = 92
-    val stabilityPercent = 88
+        .replace(whitespaceRegex, " ")
 }

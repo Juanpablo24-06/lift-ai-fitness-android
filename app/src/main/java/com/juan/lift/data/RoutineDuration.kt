@@ -3,6 +3,7 @@ package com.juan.lift.data
 private const val DEFAULT_REP_SECONDS = 4
 private const val DEFAULT_SET_SECONDS = 45
 private const val EXERCISE_TRANSITION_SECONDS = 15
+private val routineDurationNumberRegex = Regex("\\d+")
 
 fun estimateRoutineDurationMinutes(
     routine: SavedRoutine,
@@ -53,4 +54,4 @@ private fun estimateSetWorkSeconds(
 }
 
 private fun String.firstNumberOrNull(): Int? =
-    Regex("\\d+").find(this)?.value?.toIntOrNull()
+    routineDurationNumberRegex.find(this)?.value?.toIntOrNull()

@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -35,6 +36,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -47,21 +49,27 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.juan.lift.R
-import com.juan.lift.data.BaseExercises
+import com.juan.lift.data.ExerciseCatalogSnapshot
 import com.juan.lift.data.LiftAppState
 import com.juan.lift.data.SavedExercise
+import com.juan.lift.data.exerciseCatalogSnapshot
 import com.juan.lift.ui.components.LiftCard
 import com.juan.lift.ui.components.LiftExerciseDetailScreen
 import com.juan.lift.ui.components.LiftFilterChip
 import com.juan.lift.ui.components.LiftIllustration
 import com.juan.lift.ui.components.LiftPrimaryButton
 import com.juan.lift.ui.components.LiftSearchBar
+import com.juan.lift.ui.components.LiftSecondaryButton
 import com.juan.lift.ui.components.liftIllustrationRes
+import com.juan.lift.ui.components.liftIllustrationThumbRes
 import com.juan.lift.ui.components.hasLiftIllustration
 import com.juan.lift.ui.components.noRippleClickable
 import com.juan.lift.ui.theme.LiftAccentGreen
 import com.juan.lift.ui.theme.LiftAccentViolet
 import com.juan.lift.ui.theme.liftTintedSurface
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.withContext
 
 private data class SpotlightExercise(
     val title: String,
@@ -109,6 +117,9 @@ private val spotlightExercises = listOf(
     ),
 )
 
+private const val BaseExercisePageSize = 40
+private const val CustomExercisePageSize = 40
+
 @Composable
 fun ExerciseLibraryScreen(
     state: LiftAppState,
@@ -122,33 +133,50 @@ fun ExerciseLibraryScreen(
     var renderedExercise by remember { mutableStateOf<SavedExercise?>(null) }
     val listState = rememberLazyListState()
     val filters = listOf("Todos", "Fuerza", "Movilidad", "Core", "Piernas", "Espalda", "Sin equipo")
-    val visibleBaseExercises = BaseExercises.all.filter { exercise ->
-        val matchesQuery = query.isBlank() ||
-            exercise.name.contains(query, ignoreCase = true) ||
-            exercise.type.contains(query, ignoreCase = true) ||
-            exercise.mainMuscle.contains(query, ignoreCase = true) ||
-            exercise.secondaryMuscles.contains(query, ignoreCase = true) ||
-            exercise.equipment.contains(query, ignoreCase = true) ||
-            exercise.description.contains(query, ignoreCase = true)
-        val matchesFilter = when (filter) {
-            "Todos" -> true
-            "Sin equipo" -> exercise.equipment == "Sin equipo"
-            else -> exercise.type == filter || exercise.mainMuscle == filter
+    var catalog by remember(state.customExercises) { mutableStateOf<ExerciseCatalogSnapshot?>(null) }
+    var loadingCatalog by remember(state.customExercises) { mutableStateOf(true) }
+    var visibleBaseExercises by remember(state.customExercises) { mutableStateOf(emptyList<SavedExercise>()) }
+    var visibleCustomExercises by remember(state.customExercises) { mutableStateOf(emptyList<SavedExercise>()) }
+    var baseExerciseLimit by remember(state.customExercises) { mutableStateOf(BaseExercisePageSize) }
+    var hasMoreBaseExercises by remember(state.customExercises) { mutableStateOf(false) }
+    var customExerciseLimit by remember(state.customExercises) { mutableStateOf(CustomExercisePageSize) }
+    var hasMoreCustomExercises by remember(state.customExercises) { mutableStateOf(false) }
+
+    LaunchedEffect(query, filter) {
+        baseExerciseLimit = BaseExercisePageSize
+        customExerciseLimit = CustomExercisePageSize
+    }
+
+    LaunchedEffect(state.customExercises) {
+        loadingCatalog = true
+        catalog = withContext(Dispatchers.Default) {
+            exerciseCatalogSnapshot(state.customExercises)
         }
-        matchesQuery && matchesFilter
-    }.take(80)
-    val visibleCustomExercises = state.customExercises.filter { exercise ->
-        val matchesQuery = query.isBlank() ||
-            exercise.name.contains(query, ignoreCase = true) ||
-            exercise.type.contains(query, ignoreCase = true) ||
-            exercise.mainMuscle.contains(query, ignoreCase = true) ||
-            exercise.equipment.contains(query, ignoreCase = true)
-        val matchesFilter = when (filter) {
-            "Todos" -> true
-            "Sin equipo" -> exercise.equipment == "Sin equipo"
-            else -> exercise.type == filter
+    }
+
+    LaunchedEffect(catalog, query, filter, baseExerciseLimit, customExerciseLimit) {
+        val currentCatalog = catalog ?: return@LaunchedEffect
+        loadingCatalog = true
+        if (query.isNotBlank()) delay(90)
+        val results = withContext(Dispatchers.Default) {
+            val base = currentCatalog.filterBaseExercises(query = query, filter = filter, limit = baseExerciseLimit + 1)
+            val custom = currentCatalog.filterCustomExercises(query = query, filter = filter, limit = customExerciseLimit + 1)
+            base to custom
         }
-        matchesQuery && matchesFilter
+        val (base, custom) = results
+        hasMoreBaseExercises = base.size > baseExerciseLimit
+        visibleBaseExercises = base.take(baseExerciseLimit)
+        hasMoreCustomExercises = custom.size > customExerciseLimit
+        visibleCustomExercises = custom.take(customExerciseLimit)
+        loadingCatalog = false
+    }
+
+    LaunchedEffect(catalog) {
+        val currentCatalog = catalog ?: return@LaunchedEffect
+        delay(350)
+        withContext(Dispatchers.Default) {
+            currentCatalog.prewarmSearchIndexes()
+        }
     }
 
     fun openExercise(exercise: SavedExercise) {
@@ -217,8 +245,7 @@ fun ExerciseLibraryScreen(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
-                    items(filters.size) { index ->
-                        val label = filters[index]
+                    items(filters, key = { it }) { label ->
                         LiftFilterChip(
                             label = label,
                             selected = filter == label,
@@ -232,19 +259,65 @@ fun ExerciseLibraryScreen(
                 if (state.customExercises.isEmpty()) {
                     PersonalLibraryEmptyCard(onCreateExercise = onCreateExercise)
                 } else {
-                    CustomLibraryCard(
-                        exercises = visibleCustomExercises,
-                        onOpenExercise = ::openExercise,
-                        onDeleteExercise = onDeleteExercise,
-                    )
+                    CustomLibraryHeaderCard()
+                }
+            }
+
+            if (state.customExercises.isNotEmpty()) {
+                if (loadingCatalog && visibleCustomExercises.isEmpty()) {
+                    item {
+                        LiftCard(color = MaterialTheme.colorScheme.surfaceContainerLow) {
+                            Text(
+                                text = "Preparando biblioteca personal...",
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                    }
+                } else if (visibleCustomExercises.isEmpty()) {
+                    item {
+                        LiftCard(color = MaterialTheme.colorScheme.surfaceContainerLow) {
+                            Text(
+                                text = "No hay ejercicios personalizados que coincidan con este filtro.",
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                    }
+                } else {
+                    items(visibleCustomExercises, key = { it.id }, contentType = { "custom-exercise" }) { exercise ->
+                        CustomExerciseRow(
+                            exercise = exercise,
+                            onClick = { openExercise(exercise) },
+                            onDelete = { onDeleteExercise(exercise.id) },
+                        )
+                    }
+                    if (hasMoreCustomExercises) {
+                        item {
+                            LiftSecondaryButton(
+                                text = "Mostrar más",
+                                onClick = { customExerciseLimit += CustomExercisePageSize },
+                            )
+                        }
+                    }
                 }
             }
 
             item {
-                SectionLabel("Catálogo base · ${BaseExercises.all.size} ejercicios")
+                SectionLabel(catalog?.let { "Catálogo base · ${it.baseCount} ejercicios" } ?: "Catálogo base")
             }
 
-            if (visibleBaseExercises.isEmpty()) {
+            if (loadingCatalog && visibleBaseExercises.isEmpty()) {
+                item {
+                    LiftCard(color = MaterialTheme.colorScheme.surfaceContainerLow) {
+                        Text(
+                            text = "Preparando catálogo...",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
+            } else if (visibleBaseExercises.isEmpty()) {
                 item {
                     LiftCard(color = MaterialTheme.colorScheme.surfaceContainerLow) {
                         Text(
@@ -255,12 +328,19 @@ fun ExerciseLibraryScreen(
                     }
                 }
             } else {
-                items(visibleBaseExercises.size) { index ->
-                    val exercise = visibleBaseExercises[index]
+                items(visibleBaseExercises, key = { it.id }, contentType = { "base-exercise" }) { exercise ->
                     BaseExerciseRow(
                         exercise = exercise,
                         onClick = { openExercise(exercise) },
                     )
+                }
+                if (hasMoreBaseExercises) {
+                    item {
+                        LiftSecondaryButton(
+                            text = "Mostrar más",
+                            onClick = { baseExerciseLimit += BaseExercisePageSize },
+                        )
+                    }
                 }
             }
 
@@ -334,35 +414,14 @@ private fun PersonalLibraryEmptyCard(onCreateExercise: () -> Unit) {
 }
 
 @Composable
-private fun CustomLibraryCard(
-    exercises: List<SavedExercise>,
-    onOpenExercise: (SavedExercise) -> Unit,
-    onDeleteExercise: (String) -> Unit,
-) {
+private fun CustomLibraryHeaderCard() {
     LiftCard(color = MaterialTheme.colorScheme.surfaceContainerLow) {
-        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Text(
-                text = "Tu biblioteca",
-                style = MaterialTheme.typography.titleMedium,
-                color = MaterialTheme.colorScheme.onSurface,
-                fontWeight = FontWeight.SemiBold,
-            )
-            if (exercises.isEmpty()) {
-                Text(
-                    text = "No hay ejercicios personalizados que coincidan con este filtro.",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            } else {
-                exercises.forEach { exercise ->
-                    CustomExerciseRow(
-                        exercise = exercise,
-                        onClick = { onOpenExercise(exercise) },
-                        onDelete = { onDeleteExercise(exercise.id) },
-                    )
-                }
-            }
-        }
+        Text(
+            text = "Tu biblioteca",
+            style = MaterialTheme.typography.titleMedium,
+            color = MaterialTheme.colorScheme.onSurface,
+            fontWeight = FontWeight.SemiBold,
+        )
     }
 }
 
@@ -443,7 +502,7 @@ private fun ExerciseLibraryThumb(exercise: SavedExercise) {
             shadowElevation = 0.dp,
         ) {
             Box(contentAlignment = Alignment.Center) {
-                LiftIllustration(liftIllustrationRes(exercise.illustration), size = 42.dp)
+                LiftIllustration(liftIllustrationThumbRes(exercise.illustration), size = 42.dp)
             }
         }
     } else {

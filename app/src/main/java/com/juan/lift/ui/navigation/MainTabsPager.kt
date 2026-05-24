@@ -20,6 +20,7 @@ import com.juan.lift.data.LiftProfile
 import com.juan.lift.ui.screens.profile.ProfileScreen
 import com.juan.lift.ui.screens.today.TodayScreen
 import com.juan.lift.ui.screens.train.TrainScreen
+import kotlinx.coroutines.delay
 import kotlin.math.abs
 
 private const val ManualSwipeSelectionThreshold = 0.08f
@@ -57,6 +58,12 @@ fun MainTabsPager(
     var trainSearchActive by remember { mutableStateOf(false) }
     var trainOverlayOpen by remember { mutableStateOf(false) }
     var profileOverlayOpen by remember { mutableStateOf(false) }
+    var prewarmAdjacentPages by remember { mutableStateOf(false) }
+
+    LaunchedEffect(Unit) {
+        delay(250)
+        prewarmAdjacentPages = true
+    }
 
     LaunchedEffect(selectedIndex, trainOverlayOpen, profileOverlayOpen) {
         val overlayOpen = when (tabs[selectedIndex]) {
@@ -135,7 +142,7 @@ fun MainTabsPager(
     HorizontalPager(
         state = pagerState,
         modifier = Modifier.fillMaxSize(),
-        beyondViewportPageCount = 0,
+        beyondViewportPageCount = if (prewarmAdjacentPages) 1 else 0,
         userScrollEnabled = !trainSearchActive,
     ) { page ->
         when (tabs[page]) {

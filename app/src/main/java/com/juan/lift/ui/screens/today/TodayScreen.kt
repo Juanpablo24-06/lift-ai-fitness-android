@@ -50,7 +50,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.juan.lift.R
 import com.juan.lift.data.LiftAppState
-import com.juan.lift.data.LiftRepository
 import com.juan.lift.data.SavedRoutine
 import com.juan.lift.data.WeekDayStatus
 import com.juan.lift.data.progressSummary
@@ -81,11 +80,13 @@ fun TodayScreen(
     onOpenProgressVolume: () -> Unit,
     onOpenWeek: () -> Unit,
 ) {
+    val today = LocalDate.now()
+    val todayIso = remember(today) { today.toString() }
     val routine = state.activeRoutine
     val completedToday = routine != null && state.sessions.any { session ->
-        session.routineId == routine.id && session.date == LiftRepository.todayIso()
+        session.routineId == routine.id && session.date == todayIso
     }
-    val weekStatus = remember(state.routines, state.sessions) { weeklyTrainingStatus(state) }
+    val weekStatus = remember(state.routines, state.sessions, today) { weeklyTrainingStatus(state, referenceDate = today) }
 
     LazyColumn(
         modifier = Modifier
@@ -297,7 +298,8 @@ private fun TodayProgressCards(
     onOpenStreak: () -> Unit,
     onOpenVolume: () -> Unit,
 ) {
-    val summary = remember(state.sessions) { progressSummary(state) }
+    val today = LocalDate.now()
+    val summary = remember(state.sessions, today) { progressSummary(state, referenceDate = today) }
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Text(
@@ -446,8 +448,9 @@ private fun todayLabel(): String {
 
 @Composable
 fun WeekDetailScreen(state: LiftAppState, onBack: () -> Unit) {
-    val week = remember(state.routines, state.sessions) { weeklyTrainingStatus(state) }
     val today = LocalDate.now()
+    val week = remember(state.routines, state.sessions, today) { weeklyTrainingStatus(state, referenceDate = today) }
+    val routinesById = remember(state.routines) { state.routines.associateBy { it.id } }
     val planned = week.count { it.planned }
     val completed = week.count { it.completed }
     val missed = week.count { it.missed(today) }
@@ -497,10 +500,9 @@ fun WeekDetailScreen(state: LiftAppState, onBack: () -> Unit) {
                 }
             }
         }
-        items(week.size) { index ->
-            val day = week[index]
+        items(week, key = { it.date }) { day ->
             val accent = weekStatusColor(day, today)
-            val routines = state.routines.filter { it.id in day.plannedRoutineIds }
+            val routines = day.plannedRoutineIds.mapNotNull { routinesById[it] }
             Surface(modifier = Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.extraLarge, color = liftTintedSurface(accent, darkAlpha = 0.08f, lightAlpha = 0.07f), shadowElevation = 0.dp) {
                 Row(Modifier.padding(18.dp), verticalAlignment = Alignment.CenterVertically) {
                     Surface(shape = CircleShape, color = when {

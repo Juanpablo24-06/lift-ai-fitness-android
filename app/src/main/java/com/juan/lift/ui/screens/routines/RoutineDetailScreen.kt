@@ -40,13 +40,15 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import com.juan.lift.data.BaseExercises
 import com.juan.lift.data.LiftAppState
 import com.juan.lift.data.LiftValidators
+import com.juan.lift.data.RoutineExercise
 import com.juan.lift.data.RoutineExerciseSection
+import com.juan.lift.data.SavedExercise
 import com.juan.lift.data.SavedRoutine
 import com.juan.lift.data.TrackingMode
 import com.juan.lift.data.effectiveSetPlans
+import com.juan.lift.data.exerciseCatalogSnapshot
 import com.juan.lift.data.toIsoDateOrNull
 import com.juan.lift.ui.components.LiftCard
 import com.juan.lift.ui.components.LiftPrimaryButton
@@ -75,7 +77,26 @@ fun RoutineDetailScreen(
     var error by remember { mutableStateOf("") }
     var dateTarget by remember { mutableStateOf<DetailDateTarget?>(null) }
     var calendarMonth by remember { mutableStateOf(YearMonth.now()) }
-    val exercises = BaseExercises.all + state.customExercises
+    val exerciseCatalog = remember(state.customExercises) { exerciseCatalogSnapshot(state.customExercises) }
+    val exerciseRows = remember(routine?.exercises, exerciseCatalog) {
+        routine?.exercises
+            ?.withIndex()
+            ?.map { indexed ->
+                val item = indexed.value
+                val exercise = exerciseCatalog.find(item.exerciseId)
+                val plans = item.effectiveSetPlans()
+                RoutineDetailExerciseRow(
+                    index = indexed.index,
+                    item = item,
+                    section = item.section,
+                    exercise = exercise,
+                    setDetails = plans.map { plan -> "Serie ${plan.setNumber}: ${plan.detailFor(exercise?.trackingMode ?: TrackingMode.REPS)}" },
+                    setCount = plans.size,
+                )
+            }
+            .orEmpty()
+            .groupBy { it.section }
+    }
 
     LazyColumn(
         modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background),
@@ -179,19 +200,18 @@ fun RoutineDetailScreen(
             item {
                 LiftCard {
                     listOf(RoutineExerciseSection.WARMUP to "Calentamiento", RoutineExerciseSection.MAIN to "Principal").forEach { (section, title) ->
-                        val sectionItems = current.exercises.withIndex().filter { it.value.section == section }
+                        val sectionItems = exerciseRows[section].orEmpty()
                         if (sectionItems.isNotEmpty()) {
                             Text(title, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
                             Spacer(Modifier.height(8.dp))
-                            sectionItems.forEachIndexed { sectionIndex, indexed ->
-                                val index = indexed.index
-                                val item = indexed.value
-                                val exercise = exercises.firstOrNull { it.id == item.exerciseId }
+                            sectionItems.forEachIndexed { sectionIndex, row ->
+                                val index = row.index
+                                val item = row.item
                                 if (sectionIndex > 0) Spacer(Modifier.height(10.dp))
                                 EditableRoutineExerciseRow(
-                                    name = exercise?.name ?: "Ejercicio",
-                                    subtitle = "${exercise?.type ?: "Registro"} · ${item.effectiveSetPlans().size} series · descanso ${formatRest(item.restSeconds)}",
-                                    setDetails = item.effectiveSetPlans().map { plan -> "Serie ${plan.setNumber}: ${plan.detailFor(exercise?.trackingMode ?: TrackingMode.REPS)}" },
+                                    name = row.exercise?.name ?: "Ejercicio",
+                                    subtitle = "${row.exercise?.type ?: "Registro"} · ${row.setCount} series · descanso ${formatRest(item.restSeconds)}",
+                                    setDetails = row.setDetails,
                                     restSeconds = item.restSeconds,
                                     canMoveUp = sectionIndex > 0,
                                     canMoveDown = sectionIndex < sectionItems.lastIndex,
@@ -222,6 +242,15 @@ fun RoutineDetailScreen(
         }
     }
 }
+
+private data class RoutineDetailExerciseRow(
+    val index: Int,
+    val item: RoutineExercise,
+    val section: RoutineExerciseSection,
+    val exercise: SavedExercise?,
+    val setDetails: List<String>,
+    val setCount: Int,
+)
 
 @Composable
 private fun RoutineDaysEditor(trainingDays: Set<Int>, onChange: (Set<Int>) -> Unit) {

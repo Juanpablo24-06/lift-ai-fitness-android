@@ -213,3 +213,11 @@ Motivo: repetir descanso en cada serie hacia la creacion mas larga y ruidosa. El
 Decision: el splash usa un vector transparente propio de Lift sobre fondo negro y no declara `windowSplashScreenIconBackgroundColor`. El launcher reutiliza el mismo simbolo sobre fondo Lift oscuro.
 
 Motivo: el fondo de icono de Android estaba generando un cuadrado visible detras del logo. La marca debe sentirse integrada, como Gmail al abrir, no como una imagen pegada.
+
+## 2026-05-24 - Catalogo Y Assets Optimizados Como Base
+
+Decision: Lift mantiene el mismo diseno visible, pero el catalogo de ejercicios queda organizado alrededor de `ExerciseCatalogSnapshot`, assets livianos y carga bajo demanda.
+
+Motivo: el usuario quiere seguir agregando funciones sin que `Entrenar`, biblioteca o sesion activa se traben en telefono modesto. El catalogo puede crecer mucho, por lo que la app no debe reconstruir listas/mapas completos ni decodificar imagenes grandes para miniaturas.
+
+Regla practica: usar `exerciseCatalogSnapshot(customExercises)` como unica entrada para base + personalizados. Usar `find(id)` para lookups puntuales, `byId` solo cuando de verdad se necesita el mapa completo, `filterExercises`/`filterBaseExercises`/`filterCustomExercises` para busqueda, y paginar resultados con `LazyColumn` keyed. Las filas usan `thumb_*`; las imagenes de mayor resolucion quedan para detalles o ilustraciones grandes.

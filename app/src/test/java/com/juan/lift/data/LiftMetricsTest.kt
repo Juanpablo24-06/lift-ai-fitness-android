@@ -131,6 +131,29 @@ class LiftMetricsTest {
     }
 
     @Test
+    fun sessionProgressUsesEffectiveSetPlansForLegacyRoutineItems() {
+        val legacyItem = RoutineExercise(
+            exerciseId = "legacy_push",
+            sets = 3,
+            reps = "10",
+            setPlans = emptyList(),
+        )
+        val updatedItem = RoutineExercise(
+            exerciseId = "weighted_row",
+            sets = 1,
+            setPlans = listOf(
+                RoutineSetPlan(setNumber = 2, reps = "8"),
+                RoutineSetPlan(setNumber = 1, reps = "10"),
+            ),
+        )
+
+        assertEquals(listOf(1, 2, 3), legacyItem.effectiveSetPlans().map { it.setNumber })
+        assertEquals(listOf("10", "10", "10"), legacyItem.effectiveSetPlans().map { it.reps })
+        assertEquals(listOf(1, 2), updatedItem.effectiveSetPlans().map { it.setNumber })
+        assertEquals(5, totalPlannedSetCount(listOf(legacyItem, updatedItem)))
+    }
+
+    @Test
     fun weeklyStreakCountsCompletedWeeks() {
         val monday = LocalDate.of(2026, 5, 11)
         val state = LiftAppState(

@@ -1,6 +1,5 @@
 package com.juan.lift.ui.screens.routines
 
-import androidx.annotation.DrawableRes
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -22,10 +21,8 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
-import androidx.compose.material.icons.automirrored.rounded.ArrowForward
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.CalendarMonth
-import androidx.compose.material.icons.rounded.EventAvailable
 import androidx.compose.material.icons.rounded.FitnessCenter
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Schedule
@@ -34,6 +31,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -73,6 +71,8 @@ fun RoutinesScreen(
     onToggleRoutine: (String, Boolean) -> Unit,
     onStartRoutine: (String) -> Unit,
 ) {
+    val routineSectionState = rememberRoutineSectionState(state)
+
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(start = 20.dp, top = 18.dp, end = 20.dp, bottom = BottomNavClearance),
@@ -80,6 +80,7 @@ fun RoutinesScreen(
     ) {
         item { RoutinesHeader(onBack = onBack) }
         routinesSectionItems(
+            sectionState = routineSectionState,
             state = state,
             onCreateRoutine = onCreateRoutine,
             onOpenRoutine = onOpenRoutine,
@@ -89,7 +90,30 @@ fun RoutinesScreen(
     }
 }
 
-fun LazyListScope.routinesSectionItems(
+internal data class RoutineSectionState(
+    val today: LocalDate,
+    val orderedRoutines: List<SavedRoutine>,
+    val activeCount: Int,
+)
+
+@Composable
+internal fun rememberRoutineSectionState(state: LiftAppState): RoutineSectionState {
+    val today = LocalDate.now()
+    return remember(state.routines, today) {
+        val orderedRoutines = state.routines.sortedWith(
+            compareBy<SavedRoutine> { routineSortRank(it, today) }
+                .thenBy { it.name.lowercase() },
+        )
+        RoutineSectionState(
+            today = today,
+            orderedRoutines = orderedRoutines,
+            activeCount = state.routines.count { it.isActiveOn(today) },
+        )
+    }
+}
+
+internal fun LazyListScope.routinesSectionItems(
+    sectionState: RoutineSectionState,
     state: LiftAppState,
     onCreateRoutine: () -> Unit,
     onOpenRoutine: (String) -> Unit,
@@ -99,12 +123,6 @@ fun LazyListScope.routinesSectionItems(
     showCreateActions: Boolean = true,
     showReadySummary: Boolean = true,
 ) {
-    val today = LocalDate.now()
-    val orderedRoutines = state.routines.sortedWith(
-        compareBy<SavedRoutine> { routineSortRank(it, today) }
-            .thenBy { it.name.lowercase() },
-    )
-
     if (showSectionTitle) item { RoutinesSectionHeader() }
 
     if (state.routines.isEmpty()) {
@@ -113,19 +131,19 @@ fun LazyListScope.routinesSectionItems(
         if (showReadySummary) {
             item {
                 RoutineReadySummary(
-                    count = state.routines.count { it.isActiveOn(today) },
+                    count = sectionState.activeCount,
                     onCreateRoutine = onCreateRoutine,
                     showCreateAction = showCreateActions,
                 )
             }
         }
-        items(orderedRoutines) { routine ->
+        items(sectionState.orderedRoutines, key = { it.id }, contentType = { "routine-card" }) { routine ->
             RoutinePlanningCard(
                 routine = routine,
                 onOpenRoutine = onOpenRoutine,
                 onToggleRoutine = onToggleRoutine,
                 onStartRoutine = onStartRoutine,
-                isToday = routine.isActiveOn(today) && today.dayOfWeek.value in routine.trainingDays,
+                isToday = routine.isActiveOn(sectionState.today) && sectionState.today.dayOfWeek.value in routine.trainingDays,
             )
         }
     }
@@ -186,150 +204,6 @@ private fun RoutinesHeader(onBack: () -> Unit) {
         Column(modifier = Modifier.padding(start = 14.dp)) {
             Text("Rutinas", style = MaterialTheme.typography.displayMedium, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold)
             Text("Gestiona tus planes de entrenamiento.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        }
-    }
-}
-
-@Composable
-private fun WeeklyOrbit(onCreateRoutine: () -> Unit) {
-    Surface(modifier = Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.extraLarge, color = MaterialTheme.colorScheme.surface, shadowElevation = 0.dp) {
-        Box(Modifier.height(360.dp).padding(10.dp), contentAlignment = Alignment.Center) {
-            Canvas(Modifier.fillMaxSize()) {
-                val center = Offset(size.width / 2f, size.height / 2f)
-                val radius = size.minDimension * 0.36f
-                drawCircle(
-                    color = Color(0xFFD8C79A),
-                    radius = radius,
-                    center = center,
-                    style = androidx.compose.ui.graphics.drawscope.Stroke(width = 2f),
-                )
-                dayPositions(radius, center).forEachIndexed { index, offset ->
-                    drawCircle(
-                        color = if (index % 2 == 0) Color(0xFFF1F3EA) else Color(0xFFE3EDF3),
-                        radius = 42f,
-                        center = offset,
-                    )
-                }
-            }
-            dayPositionsUi().forEach { data ->
-                Surface(
-                    modifier = Modifier.align(data.alignment).padding(data.padding),
-                    shape = CircleShape,
-                    color = if (data.cool) liftBlueSurface() else MaterialTheme.colorScheme.surfaceContainerLow,
-                    shadowElevation = 1.dp,
-                ) {
-                    Text(
-                        data.label,
-                        modifier = Modifier.padding(horizontal = 13.dp, vertical = 12.dp),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurface,
-                        fontWeight = FontWeight.Bold,
-                    )
-                }
-            }
-            Surface(modifier = Modifier.size(188.dp), shape = CircleShape, color = MaterialTheme.colorScheme.surfaceContainerHigh) {
-                Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center, modifier = Modifier.padding(20.dp)) {
-                    LiftIllustration(R.drawable.lift_routine_notebook, size = 76.dp)
-                    Text("Aún no tienes\nuna rutina", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
-                    Spacer(Modifier.height(12.dp))
-                    Surface(
-                        modifier = Modifier
-                            .fillMaxWidth(0.76f)
-                            .height(46.dp)
-                            .noRippleClickable(onClick = onCreateRoutine),
-                        shape = CircleShape,
-                        color = MaterialTheme.colorScheme.primary,
-                    ) {
-                        Box(contentAlignment = Alignment.Center) {
-                            Text(
-                                "Diseñar rutina",
-                                style = MaterialTheme.typography.labelMedium,
-                                color = MaterialTheme.colorScheme.onPrimary,
-                                fontWeight = FontWeight.Bold,
-                            )
-                        }
-                    }
-                }
-            }
-        }
-    }
-}
-
-private data class OrbitDay(val label: String, val alignment: Alignment, val padding: PaddingValues, val cool: Boolean)
-
-private fun dayPositionsUi() = listOf(
-    OrbitDay("LUN", Alignment.TopCenter, PaddingValues(top = 18.dp), false),
-    OrbitDay("MAR", Alignment.CenterEnd, PaddingValues(end = 8.dp, bottom = 122.dp), true),
-    OrbitDay("MIÉ", Alignment.CenterEnd, PaddingValues(end = 28.dp, top = 120.dp), false),
-    OrbitDay("VIE", Alignment.BottomCenter, PaddingValues(bottom = 16.dp), true),
-    OrbitDay("SÁB", Alignment.CenterStart, PaddingValues(start = 30.dp, top = 120.dp), true),
-    OrbitDay("DOM", Alignment.CenterStart, PaddingValues(start = 8.dp, bottom = 122.dp), false),
-)
-
-private fun dayPositions(radius: Float, center: Offset): List<Offset> {
-    return listOf(-90f, -30f, 35f, 90f, 145f, 210f).map { degrees ->
-        val radians = Math.toRadians(degrees.toDouble())
-        Offset(
-            x = center.x + kotlin.math.cos(radians).toFloat() * radius,
-            y = center.y + kotlin.math.sin(radians).toFloat() * radius,
-        )
-    }
-}
-
-@Composable
-private fun WeekConfigSummary() {
-    Surface(modifier = Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.extraLarge, color = MaterialTheme.colorScheme.surface, shadowElevation = 1.dp) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            SummaryLine(Icons.Rounded.CalendarMonth, "Días por semana", "Sin definir")
-            SummaryLine(Icons.Rounded.FitnessCenter, "Duración por sesión", "Sin definir")
-            SummaryLine(Icons.Rounded.EventAvailable, "Equipo principal", "Sin definir")
-        }
-    }
-}
-
-@Composable
-private fun SummaryLine(icon: androidx.compose.ui.graphics.vector.ImageVector, label: String, value: String) {
-    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(19.dp))
-        Text(label, modifier = Modifier.weight(1f).padding(start = 12.dp), style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurface)
-        Text(value, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-    }
-}
-
-@Composable
-private fun SimpleStartCard(onCreateRoutine: () -> Unit) {
-    Surface(modifier = Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.extraLarge, color = liftTintedSurface(LiftAccentGreen, darkAlpha = 0.08f), shadowElevation = 0.dp) {
-        Row(Modifier.padding(18.dp), verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f)) {
-                Text("Una buena rutina empieza simple", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold)
-                Spacer(Modifier.height(6.dp))
-                Text("Elige tus días, agrega ejercicios y deja que la constancia haga el resto.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
-            LiftIllustration(R.drawable.lift_home_equipment, size = 86.dp)
-        }
-    }
-    Spacer(Modifier.height(12.dp))
-    LiftPrimaryButton("Crear rutina", onCreateRoutine, icon = Icons.AutoMirrored.Rounded.ArrowForward)
-}
-
-@Composable
-private fun TemplateRow(onCreateRoutine: () -> Unit) {
-    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Text("Plantillas para empezar", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold)
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-            TemplateTile("Casa\n3 días", R.drawable.lift_suggestion_home, liftTintedSurface(LiftAccentGreen, darkAlpha = 0.08f), Modifier.weight(1f), onCreateRoutine)
-            TemplateTile("Movilidad\nsuave", R.drawable.lift_yoga_mat, liftBlueSurface(), Modifier.weight(1f), onCreateRoutine)
-            TemplateTile("Cuerpo\ncompleto", R.drawable.lift_kettlebell_dumbbell, liftTintedSurface(LiftAccentOrange, darkAlpha = 0.1f), Modifier.weight(1f), onCreateRoutine)
-        }
-    }
-}
-
-@Composable
-private fun TemplateTile(title: String, @DrawableRes image: Int, color: Color, modifier: Modifier, onClick: () -> Unit) {
-    Surface(modifier = modifier.height(136.dp).noRippleClickable(onClick = onClick), shape = MaterialTheme.shapes.large, color = color) {
-        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.SpaceBetween, horizontalAlignment = Alignment.CenterHorizontally) {
-            Text(title, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
-            LiftIllustration(image, size = 58.dp)
         }
     }
 }

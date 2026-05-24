@@ -39,6 +39,8 @@ app/src/main/java/com/juan/lift/
 `data/`
 : Estado persistido actual de la app, modelos guardables, codec, helpers puros y repositorio. `LiftRepository` expone `state` como estado Compose y delega persistencia en `data/local/LiftStateStore`, de modo que luego se pueda cambiar `SharedPreferences` por Room, archivo, sync local o API sin rehacer pantallas. `SavedRoutine.isEnabled` junto con `startDate`/`endDate` define si una rutina puede participar como rutina activa/recomendada hoy. `RoutineSetPlan` guarda la plantilla por serie de una rutina y `WorkoutSetLog` guarda lo que paso ese dia sin modificar la plantilla.
 
+`ExerciseCatalogSnapshot` centraliza la vista combinada de ejercicios base y personalizados: lista deduplicada, `byId`, conteos y filtros de busqueda/categoria. Las pantallas que necesitan catalogo deben crearlo con `remember(state.customExercises) { exerciseCatalogSnapshot(state.customExercises) }` y reutilizarlo, en vez de reconstruir listas o mapas durante recomposiciones, busquedas o timers.
+
 `data/local/`
 : Persistencia cruda. Hoy implementa `SharedPreferencesLiftStateStore`; no contiene reglas de UI ni calculos de producto.
 

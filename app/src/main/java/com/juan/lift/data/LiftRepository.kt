@@ -5,16 +5,50 @@ import androidx.compose.runtime.mutableStateOf
 import com.juan.lift.data.local.LiftStateStore
 import com.juan.lift.data.local.SharedPreferencesLiftStateStore
 import java.time.LocalDate
+import java.util.concurrent.atomic.AtomicInteger
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 
-class LiftRepository(private val store: LiftStateStore) {
+class LiftRepository(
+    private val store: LiftStateStore,
+    saveDispatcher: CoroutineDispatcher = Dispatchers.IO,
+) {
     constructor(context: Context) : this(SharedPreferencesLiftStateStore(context))
+
+    private val saveScope = CoroutineScope(SupervisorJob() + saveDispatcher)
+    private val saveMutex = Mutex()
+    private val saveVersion = AtomicInteger(0)
+
+    @Volatile
+    private var latestSaveJob: Job? = null
 
     val state = mutableStateOf(store.load())
 
     fun update(transform: (LiftAppState) -> LiftAppState) {
         val next = transform(state.value)
         state.value = next
-        store.save(next)
+        scheduleSave(next)
+    }
+
+    private fun scheduleSave(snapshot: LiftAppState) {
+        val version = saveVersion.incrementAndGet()
+        latestSaveJob = saveScope.launch {
+            saveMutex.withLock {
+                if (version == saveVersion.get()) {
+                    store.save(snapshot)
+                }
+            }
+        }
+    }
+
+    internal suspend fun awaitPendingSaves() {
+        latestSaveJob?.join()
     }
 
     fun completeOnboarding(profile: LiftProfile) = update { it.copy(onboardingCompleted = true, profile = profile) }

@@ -41,16 +41,17 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.juan.lift.R
-import com.juan.lift.data.BaseExercises
 import com.juan.lift.data.LiftAppState
 import com.juan.lift.data.ProgressSummary
 import com.juan.lift.data.RoutineExerciseSection
 import com.juan.lift.data.SavedExercise
 import com.juan.lift.data.WorkoutSession
 import com.juan.lift.data.WeeklyStreakRow
+import com.juan.lift.data.ExerciseCatalogSnapshot
 import com.juan.lift.data.completedDurationSeconds
 import com.juan.lift.data.completedRepCount
 import com.juan.lift.data.completedSetCount
+import com.juan.lift.data.exerciseCatalogSnapshot
 import com.juan.lift.data.progressSummary
 import com.juan.lift.data.toIsoDateOrNull
 import com.juan.lift.data.weeklyStreakRows
@@ -77,7 +78,11 @@ fun ProgressScreen(
     onOpenStreak: () -> Unit,
     onOpenVolume: () -> Unit,
 ) {
-    val summary = progressSummary(state)
+    val today = LocalDate.now()
+    val summary = remember(state.sessions, today) { progressSummary(state, referenceDate = today) }
+    val notebookData = remember(state.sessions, today) { progressNotebookData(state.sessions, today) }
+    val recentSessions = remember(state.sessions) { state.sessions.takeLast(4).reversed() }
+    val dataTruthStats = remember(state.sessions) { dataTruthStats(state.sessions) }
     val hasData = state.hasRealProgress
 
     LazyColumn(
@@ -89,11 +94,11 @@ fun ProgressScreen(
         item { MetricWideCard("Sesiones", "${summary.totalSessions}", "Historial con ejercicios y registros reales.", Icons.Rounded.CalendarMonth, LiftAccentViolet, liftBlueSurface(), onOpenSessions) }
         item { MetricWideCard("Tiempo", "${summary.totalMinutes} min", "Minutos guardados por día y por semana.", Icons.Rounded.Timer, LiftAccentOrange, liftTintedSurface(LiftAccentOrange, darkAlpha = 0.1f), onOpenTime) }
         item { MetricWideCard("Ejercicios", "${summary.completedExercises}", "Detalle de series, reps, peso y tiempo.", Icons.Rounded.FitnessCenter, LiftAccentViolet, liftTintedSurface(LiftAccentViolet, darkAlpha = 0.1f), onOpenVolume) }
-        item { ProgressNotebook(sessions = state.sessions) }
-        if (state.sessions.isNotEmpty()) {
-            item { SessionHistoryCard(sessions = state.sessions) }
+        item { ProgressNotebook(data = notebookData) }
+        if (recentSessions.isNotEmpty()) {
+            item { SessionHistoryCard(sessions = recentSessions) }
         }
-        item { DataTruthCard(state = state) }
+        item { DataTruthCard(stats = dataTruthStats) }
     }
 }
 
@@ -136,9 +141,8 @@ private fun MetricWideCard(title: String, value: String, body: String, icon: Ima
 }
 
 @Composable
-private fun ProgressNotebook(sessions: List<WorkoutSession>) {
-    val hasData = sessions.isNotEmpty()
-    val totalExerciseMarks = sessions.sumOf { it.completedExercises }
+private fun ProgressNotebook(data: ProgressNotebookData) {
+    val hasData = data.hasData
     Surface(modifier = Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.extraLarge, color = MaterialTheme.colorScheme.surfaceContainerLow, shadowElevation = 0.dp) {
         Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(18.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -148,13 +152,13 @@ private fun ProgressNotebook(sessions: List<WorkoutSession>) {
                 }
                 LiftIllustration(R.drawable.lift_progress_chart, size = 70.dp)
             }
-            CalendarGrid(sessions = sessions)
-            WeeklyTrace(sessions = sessions)
+            CalendarGrid(activeDates = data.activeDates, gridDates = data.gridDates)
+            WeeklyTrace(data = data)
             Surface(modifier = Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.large, color = if (hasData) liftTintedSurface(LiftAccentViolet, darkAlpha = 0.08f) else MaterialTheme.colorScheme.surfaceContainerHigh) {
                 Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
                     Icon(Icons.AutoMirrored.Rounded.TrendingUp, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
                     Text(
-                        if (hasData) "$totalExerciseMarks ejercicios registrados esta etapa" else "Registra una sesión para activar esto",
+                        if (hasData) "${data.totalExerciseMarks} ejercicios registrados esta etapa" else "Registra una sesión para activar esto",
                         modifier = Modifier.padding(start = 12.dp),
                         style = MaterialTheme.typography.titleSmall,
                         color = MaterialTheme.colorScheme.onSurface,
@@ -167,10 +171,7 @@ private fun ProgressNotebook(sessions: List<WorkoutSession>) {
 }
 
 @Composable
-private fun CalendarGrid(sessions: List<WorkoutSession>) {
-    val activeDates = sessions.map { it.date }.toSet()
-    val today = LocalDate.now()
-    val gridDates = (27 downTo 0).map { today.minusDays(it.toLong()).toString() }
+private fun CalendarGrid(activeDates: Set<String>, gridDates: List<String>) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Row(horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
             listOf("L", "M", "X", "J", "V", "S", "D").forEach {
@@ -197,16 +198,13 @@ private fun CalendarGrid(sessions: List<WorkoutSession>) {
 }
 
 @Composable
-private fun WeeklyTrace(sessions: List<WorkoutSession>) {
-    if (sessions.isEmpty()) {
+private fun WeeklyTrace(data: ProgressNotebookData) {
+    if (!data.hasData) {
         Surface(modifier = Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surfaceContainerHigh) {
             Text("Sin sesiones suficientes para dibujar una tendencia.", modifier = Modifier.padding(14.dp), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         return
     }
-    val recent = sessions.takeLast(6)
-    val maxMinutes = recent.maxOf { it.minutes }.coerceAtLeast(1)
-    val points = recent.map { session -> 0.85f - (session.minutes.toFloat() / maxMinutes.toFloat()) * 0.55f }
     val emptyTraceColor = MaterialTheme.colorScheme.outlineVariant
     val activeTraceColor = LiftAccentViolet.copy(alpha = 0.62f)
     val activeDotColor = LiftAccentMint.copy(alpha = 0.86f)
@@ -214,24 +212,24 @@ private fun WeeklyTrace(sessions: List<WorkoutSession>) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
             Text("Ritmo semanal", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold)
             Text(
-                if (sessions.isEmpty()) "Sin datos" else "${sessions.sumOf { it.minutes }} min",
+                "${data.totalMinutes} min",
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
         Canvas(Modifier.fillMaxWidth().height(76.dp)) {
-            val step = size.width / (points.lastIndex.coerceAtLeast(1))
-            points.zipWithNext().forEachIndexed { index, pair ->
+            val step = size.width / (data.tracePoints.lastIndex.coerceAtLeast(1))
+            data.tracePoints.zipWithNext().forEachIndexed { index, pair ->
                 drawLine(
-                    color = if (sessions.isEmpty()) emptyTraceColor else activeTraceColor,
+                    color = activeTraceColor,
                     start = Offset(step * index, size.height * pair.first),
                     end = Offset(step * (index + 1), size.height * pair.second),
                     strokeWidth = 3f,
                 )
             }
-            points.forEachIndexed { index, y ->
+            data.tracePoints.forEachIndexed { index, y ->
                 drawCircle(Color.White, 7f, Offset(step * index, size.height * y))
-                drawCircle(if (sessions.isEmpty()) emptyTraceColor else activeDotColor, 5f, Offset(step * index, size.height * y))
+                drawCircle(activeDotColor, 5f, Offset(step * index, size.height * y))
             }
         }
     }
@@ -242,7 +240,7 @@ private fun SessionHistoryCard(sessions: List<WorkoutSession>) {
     Surface(modifier = Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.extraLarge, color = MaterialTheme.colorScheme.surfaceContainerLow, shadowElevation = 0.dp) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Text("Últimas sesiones", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold)
-            sessions.takeLast(4).reversed().forEach { session ->
+            sessions.forEach { session ->
                 LiftSettingsRow(
                     icon = Icons.Rounded.Timer,
                     title = session.date,
@@ -254,15 +252,15 @@ private fun SessionHistoryCard(sessions: List<WorkoutSession>) {
 }
 
 @Composable
-private fun DataTruthCard(state: LiftAppState) {
+private fun DataTruthCard(stats: DataTruthStats) {
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Text("Datos conectados", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold)
         Surface(modifier = Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.extraLarge, color = MaterialTheme.colorScheme.surfaceContainerLow, shadowElevation = 0.dp) {
             Column(Modifier.padding(vertical = 8.dp)) {
-                LiftSettingsRow(Icons.Rounded.CalendarMonth, "Sesiones", "${state.sessions.size} guardadas")
-                LiftSettingsRow(Icons.Rounded.FitnessCenter, "Ejercicios", "${state.sessions.sumOf { it.completedExercises }} completados")
-                LiftSettingsRow(Icons.AutoMirrored.Rounded.TrendingUp, "Series", "${state.sessions.sumOf { session -> session.completedSets.takeIf { it > 0 } ?: session.exerciseLogs.sumOf { it.completedSetCount() } }} registradas")
-                LiftSettingsRow(Icons.Rounded.Timer, "Detalle", if (state.sessions.any { it.exerciseLogs.isNotEmpty() }) "Series y repeticiones disponibles" else "Se activará con próximas sesiones")
+                LiftSettingsRow(Icons.Rounded.CalendarMonth, "Sesiones", "${stats.sessions} guardadas")
+                LiftSettingsRow(Icons.Rounded.FitnessCenter, "Ejercicios", "${stats.completedExercises} completados")
+                LiftSettingsRow(Icons.AutoMirrored.Rounded.TrendingUp, "Series", "${stats.completedSets} registradas")
+                LiftSettingsRow(Icons.Rounded.Timer, "Detalle", if (stats.hasSetDetail) "Series y repeticiones disponibles" else "Se activará con próximas sesiones")
             }
         }
     }
@@ -270,11 +268,13 @@ private fun DataTruthCard(state: LiftAppState) {
 
 @Composable
 fun ProgressSessionsScreen(state: LiftAppState, onBack: () -> Unit) {
-    val summary = progressSummary(state)
+    val today = LocalDate.now()
+    val summary = remember(state.sessions, today) { progressSummary(state, referenceDate = today) }
+    val periodStats = remember(state.sessions, today) { sessionPeriodStats(state.sessions, today) }
     val sessions = remember(state.sessions) {
         state.sessions.sortedWith(compareByDescending<WorkoutSession> { it.date.toIsoDateOrNull() ?: LocalDate.MIN }.thenByDescending { it.id })
     }
-    val exercises = remember(state.customExercises) { (BaseExercises.all + state.customExercises).distinctBy { it.id }.associateBy { it.id } }
+    val exerciseCatalog = remember(state.customExercises) { exerciseCatalogSnapshot(state.customExercises) }
     LazyColumn(
         modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background),
         contentPadding = PaddingValues(start = 20.dp, top = 18.dp, end = 20.dp, bottom = 24.dp),
@@ -282,12 +282,12 @@ fun ProgressSessionsScreen(state: LiftAppState, onBack: () -> Unit) {
     ) {
         item { ProgressDetailHeader("Sesiones", "Historial guardado en este dispositivo.", Icons.Rounded.CalendarMonth, LiftAccentViolet, onBack) }
         item { ProgressSummaryBand(summary = summary, accent = LiftAccentViolet) }
-        item { SessionPeriodSummary(sessions = state.sessions) }
+        item { SessionPeriodSummary(stats = periodStats) }
         if (sessions.isEmpty()) {
             item { EmptyProgressDetail("Aún no hay sesiones", "Completa un entrenamiento desde Inicio o Entrenar y aquí aparecerá el historial real.") }
         } else {
-            items(sessions) { session ->
-                SessionDetailCard(state = state, session = session, exercises = exercises)
+            items(sessions, key = { it.id }) { session ->
+                SessionDetailCard(state = state, session = session, exerciseLookup = exerciseCatalog::find)
             }
         }
     }
@@ -295,14 +295,20 @@ fun ProgressSessionsScreen(state: LiftAppState, onBack: () -> Unit) {
 
 @Composable
 fun ProgressTimeScreen(state: LiftAppState, onBack: () -> Unit) {
-    val summary = progressSummary(state)
     val today = LocalDate.now()
+    val summary = remember(state.sessions, today) { progressSummary(state, referenceDate = today) }
     val monday = today.minusDays((today.dayOfWeek.value - 1).toLong())
-    val weekMinutes = (0..6).map { offset ->
-        val date = monday.plusDays(offset.toLong())
-        date to state.sessions.filter { it.date == date.toString() }.sumOf { it.minutes }
+    val weekMinutes = remember(state.sessions, today) {
+        val minutesByDate = state.sessions.groupBy { it.date }
+            .mapValues { (_, sessions) -> sessions.sumOf { it.minutes } }
+        (0..6).map { offset ->
+            val date = monday.plusDays(offset.toLong())
+            date to (minutesByDate[date.toString()] ?: 0)
+        }
     }
     val maxMinutes = weekMinutes.maxOf { it.second }.coerceAtLeast(1)
+    val recentSessions = remember(state.sessions) { state.sessions.takeLast(10).reversed() }
+    val exerciseCatalog = remember(state.customExercises) { exerciseCatalogSnapshot(state.customExercises) }
     LazyColumn(
         modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background),
         contentPadding = PaddingValues(start = 20.dp, top = 18.dp, end = 20.dp, bottom = 24.dp),
@@ -330,8 +336,8 @@ fun ProgressTimeScreen(state: LiftAppState, onBack: () -> Unit) {
             item { EmptyProgressDetail("Sin tiempo registrado", "El cronómetro de sesión se guarda al terminar un entrenamiento.") }
         } else {
             item { SectionText("Últimos registros") }
-            items(state.sessions.takeLast(10).reversed()) { session ->
-                SessionDetailCard(state = state, session = session, compact = true)
+            items(recentSessions, key = { it.id }) { session ->
+                SessionDetailCard(state = state, session = session, exerciseLookup = exerciseCatalog::find, compact = true)
             }
         }
     }
@@ -339,8 +345,9 @@ fun ProgressTimeScreen(state: LiftAppState, onBack: () -> Unit) {
 
 @Composable
 fun ProgressStreakScreen(state: LiftAppState, onBack: () -> Unit) {
-    val summary = progressSummary(state)
-    val weeks = remember(state.sessions) { weeklyStreakRows(state, weeks = 10) }
+    val today = LocalDate.now()
+    val summary = remember(state.sessions, today) { progressSummary(state, referenceDate = today) }
+    val weeks = remember(state.sessions, today) { weeklyStreakRows(state, referenceDate = today, weeks = 10) }
     LazyColumn(
         modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background),
         contentPadding = PaddingValues(start = 20.dp, top = 18.dp, end = 20.dp, bottom = 24.dp),
@@ -364,7 +371,7 @@ fun ProgressStreakScreen(state: LiftAppState, onBack: () -> Unit) {
             item { EmptyProgressDetail("Sin racha todavía", "Guarda una sesión para iniciar tu registro de constancia.") }
         } else {
             item { SectionText("Últimas semanas") }
-            items(weeks) { row ->
+            items(weeks, key = { it.weekStart }) { row ->
                 WeeklyStreakCard(row)
             }
         }
@@ -373,9 +380,10 @@ fun ProgressStreakScreen(state: LiftAppState, onBack: () -> Unit) {
 
 @Composable
 fun ProgressVolumeScreen(state: LiftAppState, onBack: () -> Unit) {
-    val summary = progressSummary(state)
-    val exercises = remember(state.customExercises) { (BaseExercises.all + state.customExercises).distinctBy { it.id }.associateBy { it.id } }
-    val rows = remember(state.sessions, exercises) { exerciseVolumeRows(state, exercises) }
+    val today = LocalDate.now()
+    val summary = remember(state.sessions, today) { progressSummary(state, referenceDate = today) }
+    val exerciseCatalog = remember(state.customExercises) { exerciseCatalogSnapshot(state.customExercises) }
+    val rows = remember(state.sessions, exerciseCatalog) { exerciseVolumeRows(state, exerciseCatalog) }
     LazyColumn(
         modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background),
         contentPadding = PaddingValues(start = 20.dp, top = 18.dp, end = 20.dp, bottom = 24.dp),
@@ -394,7 +402,7 @@ fun ProgressVolumeScreen(state: LiftAppState, onBack: () -> Unit) {
         if (rows.isEmpty()) {
             item { EmptyProgressDetail("Sin detalle de volumen", "Las próximas sesiones con series completadas activarán este detalle por ejercicio.") }
         } else {
-            items(rows) { row -> ExerciseVolumeCard(row = row) }
+            items(rows, key = { it.exerciseId }) { row -> ExerciseVolumeCard(row = row) }
         }
     }
 }
@@ -469,19 +477,22 @@ private fun SectionText(text: String) {
 }
 
 @Composable
-private fun SessionDetailCard(state: LiftAppState, session: WorkoutSession, compact: Boolean = false) {
-    val exercises = remember(state.customExercises) { (BaseExercises.all + state.customExercises).distinctBy { it.id }.associateBy { it.id } }
-    SessionDetailCard(state = state, session = session, exercises = exercises, compact = compact)
-}
-
-@Composable
 private fun SessionDetailCard(
     state: LiftAppState,
     session: WorkoutSession,
-    exercises: Map<String, SavedExercise>,
+    exerciseLookup: (String) -> SavedExercise?,
     compact: Boolean = false,
 ) {
-    val routineName = state.routines.firstOrNull { it.id == session.routineId }?.name ?: if (session.routineId == "free") "Entrenamiento libre" else "Rutina eliminada"
+    val routineName = remember(state.routines, session.routineId) {
+        state.routines.firstOrNull { it.id == session.routineId }?.name
+            ?: if (session.routineId == "free") "Entrenamiento libre" else "Rutina eliminada"
+    }
+    val completedSets = remember(session) {
+        session.completedSets.takeIf { it > 0 } ?: session.exerciseLogs.sumOf { it.completedSetCount() }
+    }
+    val completedReps = remember(session) {
+        session.completedReps.takeIf { it > 0 } ?: session.exerciseLogs.sumOf { it.completedRepCount() }
+    }
     Surface(modifier = Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.extraLarge, color = MaterialTheme.colorScheme.surfaceContainerLow, shadowElevation = 0.dp) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -497,13 +508,13 @@ private fun SessionDetailCard(
             if (!compact) {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
                     TinyStat("Ejercicios", session.completedExercises.toString(), Modifier.weight(1f))
-                    TinyStat("Series", (session.completedSets.takeIf { it > 0 } ?: session.exerciseLogs.sumOf { it.completedSetCount() }).toString(), Modifier.weight(1f))
-                    TinyStat("Reps", (session.completedReps.takeIf { it > 0 } ?: session.exerciseLogs.sumOf { it.completedRepCount() }).toString(), Modifier.weight(1f))
+                    TinyStat("Series", completedSets.toString(), Modifier.weight(1f))
+                    TinyStat("Reps", completedReps.toString(), Modifier.weight(1f))
                 }
                 if (session.exerciseLogs.isNotEmpty()) {
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         session.exerciseLogs.forEach { log ->
-                            SessionExerciseLogRow(log = log, exercise = exercises[log.exerciseId])
+                            SessionExerciseLogRow(log = log, exercise = exerciseLookup(log.exerciseId))
                         }
                     }
                 }
@@ -513,21 +524,12 @@ private fun SessionDetailCard(
 }
 
 @Composable
-private fun SessionPeriodSummary(sessions: List<WorkoutSession>) {
-    val today = LocalDate.now()
-    val monday = today.minusDays((today.dayOfWeek.value - 1).toLong())
-    val monthStart = today.withDayOfMonth(1)
-    val weekSessions = sessions.filter { session ->
-        session.date.toIsoDateOrNull()?.let { !it.isBefore(monday) && !it.isAfter(today) } == true
-    }
-    val monthSessions = sessions.filter { session ->
-        session.date.toIsoDateOrNull()?.let { !it.isBefore(monthStart) && !it.isAfter(today) } == true
-    }
+private fun SessionPeriodSummary(stats: SessionPeriodStats) {
     Surface(modifier = Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.extraLarge, color = liftTintedSurface(LiftAccentViolet, darkAlpha = 0.08f), shadowElevation = 0.dp) {
         Row(Modifier.padding(16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            TinyStat("Semana", "${weekSessions.sumOf { it.minutes }} min", Modifier.weight(1f))
-            TinyStat("Mes", "${monthSessions.sumOf { it.minutes }} min", Modifier.weight(1f))
-            TinyStat("Ejerc.", monthSessions.sumOf { it.completedExercises }.toString(), Modifier.weight(1f))
+            TinyStat("Semana", "${stats.weekMinutes} min", Modifier.weight(1f))
+            TinyStat("Mes", "${stats.monthMinutes} min", Modifier.weight(1f))
+            TinyStat("Ejerc.", stats.monthExercises.toString(), Modifier.weight(1f))
         }
     }
 }
@@ -583,19 +585,107 @@ private data class ExerciseVolumeRow(
     val mainSets: Int,
 )
 
-private fun exerciseVolumeRows(state: LiftAppState, exercises: Map<String, SavedExercise>): List<ExerciseVolumeRow> {
-    return state.sessions
-        .flatMap { it.exerciseLogs }
-        .groupBy { it.exerciseId }
-        .map { (exerciseId, logs) ->
+private data class MutableExerciseVolume(
+    var sets: Int = 0,
+    var reps: Int = 0,
+    var durationSeconds: Int = 0,
+    var warmupSets: Int = 0,
+    var mainSets: Int = 0,
+)
+
+private data class ProgressNotebookData(
+    val hasData: Boolean,
+    val totalExerciseMarks: Int,
+    val totalMinutes: Int,
+    val activeDates: Set<String>,
+    val gridDates: List<String>,
+    val tracePoints: List<Float>,
+)
+
+private data class DataTruthStats(
+    val sessions: Int,
+    val completedExercises: Int,
+    val completedSets: Int,
+    val hasSetDetail: Boolean,
+)
+
+private data class SessionPeriodStats(
+    val weekMinutes: Int,
+    val monthMinutes: Int,
+    val monthExercises: Int,
+)
+
+private fun progressNotebookData(sessions: List<WorkoutSession>, today: LocalDate): ProgressNotebookData {
+    val recent = sessions.takeLast(6)
+    val maxMinutes = recent.maxOfOrNull { it.minutes }?.coerceAtLeast(1) ?: 1
+    return ProgressNotebookData(
+        hasData = sessions.isNotEmpty(),
+        totalExerciseMarks = sessions.sumOf { it.completedExercises },
+        totalMinutes = sessions.sumOf { it.minutes },
+        activeDates = sessions.map { it.date }.toSet(),
+        gridDates = (27 downTo 0).map { today.minusDays(it.toLong()).toString() },
+        tracePoints = recent.map { session -> 0.85f - (session.minutes.toFloat() / maxMinutes.toFloat()) * 0.55f },
+    )
+}
+
+private fun dataTruthStats(sessions: List<WorkoutSession>): DataTruthStats =
+    DataTruthStats(
+        sessions = sessions.size,
+        completedExercises = sessions.sumOf { it.completedExercises },
+        completedSets = sessions.sumOf { session ->
+            session.completedSets.takeIf { it > 0 } ?: session.exerciseLogs.sumOf { it.completedSetCount() }
+        },
+        hasSetDetail = sessions.any { it.exerciseLogs.isNotEmpty() },
+    )
+
+private fun sessionPeriodStats(sessions: List<WorkoutSession>, today: LocalDate): SessionPeriodStats {
+    val monday = today.minusDays((today.dayOfWeek.value - 1).toLong())
+    val monthStart = today.withDayOfMonth(1)
+    var weekMinutes = 0
+    var monthMinutes = 0
+    var monthExercises = 0
+    sessions.forEach { session ->
+        val date = session.date.toIsoDateOrNull() ?: return@forEach
+        if (!date.isBefore(monthStart) && !date.isAfter(today)) {
+            monthMinutes += session.minutes
+            monthExercises += session.completedExercises
+        }
+        if (!date.isBefore(monday) && !date.isAfter(today)) {
+            weekMinutes += session.minutes
+        }
+    }
+    return SessionPeriodStats(
+        weekMinutes = weekMinutes,
+        monthMinutes = monthMinutes,
+        monthExercises = monthExercises,
+    )
+}
+
+private fun exerciseVolumeRows(state: LiftAppState, exerciseCatalog: ExerciseCatalogSnapshot): List<ExerciseVolumeRow> {
+    val volumeByExercise = LinkedHashMap<String, MutableExerciseVolume>()
+    state.sessions.forEach { session ->
+        session.exerciseLogs.forEach { log ->
+            val volume = volumeByExercise.getOrPut(log.exerciseId) { MutableExerciseVolume() }
+            volume.sets += log.setsCompleted
+            volume.reps += log.repsCompleted
+            volume.durationSeconds += log.durationSeconds
+            when (log.section) {
+                RoutineExerciseSection.WARMUP -> volume.warmupSets += log.setsCompleted
+                RoutineExerciseSection.MAIN -> volume.mainSets += log.setsCompleted
+            }
+        }
+    }
+
+    return volumeByExercise
+        .map { (exerciseId, volume) ->
             ExerciseVolumeRow(
-                exercise = exercises[exerciseId],
+                exercise = exerciseCatalog.find(exerciseId),
                 exerciseId = exerciseId,
-                sets = logs.sumOf { it.setsCompleted },
-                reps = logs.sumOf { it.repsCompleted },
-                durationSeconds = logs.sumOf { it.durationSeconds },
-                warmupSets = logs.filter { it.section == RoutineExerciseSection.WARMUP }.sumOf { it.setsCompleted },
-                mainSets = logs.filter { it.section == RoutineExerciseSection.MAIN }.sumOf { it.setsCompleted },
+                sets = volume.sets,
+                reps = volume.reps,
+                durationSeconds = volume.durationSeconds,
+                warmupSets = volume.warmupSets,
+                mainSets = volume.mainSets,
             )
         }
         .sortedWith(compareByDescending<ExerciseVolumeRow> { it.sets }.thenBy { it.exercise?.name ?: it.exerciseId })

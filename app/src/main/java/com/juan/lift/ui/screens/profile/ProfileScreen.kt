@@ -235,6 +235,7 @@ private fun ProfileSectionScreen(
     onAddMeasure: () -> Unit,
     onDeleteMeasure: (String) -> Unit,
 ) {
+    val orderedMeasures = remember(measures) { measures.asReversed() }
     LazyColumn(
         modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background),
         contentPadding = PaddingValues(start = 20.dp, top = 18.dp, end = 20.dp, bottom = 28.dp),
@@ -284,7 +285,7 @@ private fun ProfileSectionScreen(
                         EmptyMeasuresCard()
                     }
                 } else {
-                    items(measures.reversed()) { measure ->
+                    items(orderedMeasures, key = { it.id }) { measure ->
                         MeasureProfileRow(measure = measure, onDelete = { onDeleteMeasure(measure.id) })
                     }
                 }

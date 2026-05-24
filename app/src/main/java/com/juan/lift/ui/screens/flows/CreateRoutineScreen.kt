@@ -29,7 +29,6 @@ import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.CalendarMonth
 import androidx.compose.material.icons.rounded.Check
-import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.FitnessCenter
 import androidx.compose.material.icons.rounded.KeyboardArrowDown
 import androidx.compose.material.icons.rounded.KeyboardArrowUp
@@ -43,6 +42,7 @@ import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
@@ -58,7 +58,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import com.juan.lift.data.BaseExercises
+import com.juan.lift.data.ExerciseCatalogSnapshot
 import com.juan.lift.data.LiftStateCodec
 import com.juan.lift.data.LiftValidators
 import com.juan.lift.data.RoutineExercise
@@ -70,11 +70,13 @@ import com.juan.lift.data.TrackingMode
 import com.juan.lift.data.buildRoutineExercise
 import com.juan.lift.data.effectiveSetPlans
 import com.juan.lift.data.estimateRoutineDurationMinutes
+import com.juan.lift.data.exerciseCatalogSnapshot
 import com.juan.lift.ui.components.LiftIllustration
 import com.juan.lift.ui.components.LiftPrimaryButton
 import com.juan.lift.ui.components.LiftSearchBar
 import com.juan.lift.ui.components.LiftSecondaryButton
 import com.juan.lift.ui.components.liftIllustrationRes
+import com.juan.lift.ui.components.liftIllustrationThumbRes
 import com.juan.lift.ui.components.hasLiftIllustration
 import com.juan.lift.ui.components.noRippleClickable
 import com.juan.lift.ui.theme.LiftAccentGreen
@@ -87,6 +89,11 @@ import java.time.LocalTime
 import java.time.YearMonth
 import java.time.format.TextStyle
 import java.util.Locale
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.withContext
+
+private const val ExercisePickerPageSize = 40
 
 private object RoutineDraft {
     var name = ""
@@ -319,11 +326,48 @@ fun CreateRoutineStep2Screen(
     val warmupAdded = remember { mutableStateListOf<RoutineExercise>().apply { addAll(RoutineDraft.warmupExercises) } }
     val mainAdded = remember { mutableStateListOf<RoutineExercise>().apply { addAll(RoutineDraft.mainExercises) } }
     var error by remember { mutableStateOf("") }
-    val allExercises = remember(exercises) { (BaseExercises.all + exercises).distinctBy { it.id } }
+    var exerciseCatalog by remember(exercises) { mutableStateOf<ExerciseCatalogSnapshot?>(null) }
+
+    LaunchedEffect(exercises) {
+        exerciseCatalog = withContext(Dispatchers.Default) {
+            exerciseCatalogSnapshot(exercises)
+        }
+    }
 
     fun saveDraft() {
         RoutineDraft.warmupExercises = warmupAdded.toList()
         RoutineDraft.mainExercises = mainAdded.toList()
+    }
+
+    fun saveRoutine() {
+        val catalog = exerciseCatalog
+        if (catalog == null) {
+            error = "Preparando ejercicios. Intenta de nuevo en un momento."
+            return
+        }
+        saveDraft()
+        val draftRoutine = SavedRoutine(
+            id = LiftStateCodec.newId("routine"),
+            name = RoutineDraft.name.ifBlank { "Mi rutina" },
+            objective = "",
+            level = "",
+            daysPerWeek = RoutineDraft.trainingDays.size,
+            durationMinutes = 0,
+            trainingDays = RoutineDraft.trainingDays,
+            suggestedTime = RoutineDraft.suggestedTime,
+            exercises = warmupAdded.toList() + mainAdded.toList(),
+            restSeconds = mainAdded.firstOrNull()?.restSeconds ?: warmupAdded.firstOrNull()?.restSeconds ?: 60,
+            startDate = RoutineDraft.startDate,
+            endDate = RoutineDraft.endDate,
+        )
+        val routine = draftRoutine.copy(durationMinutes = estimateRoutineDurationMinutes(draftRoutine, catalog.all))
+        val validation = LiftValidators.validateRoutine(routine)
+        if (validation == null) {
+            onSave(routine)
+            RoutineDraft.reset()
+        } else {
+            error = validation
+        }
     }
 
     FlowScaffold("Ejercicios", "Arma la plantilla que vas a entrenar.", CreateRoutineSection.EXERCISES, {
@@ -336,7 +380,7 @@ fun CreateRoutineStep2Screen(
                 emptyText = "Sin calentamiento. Puedes dejarlo asi.",
                 accent = LiftAccentOrange,
                 exercises = warmupAdded,
-                allExercises = allExercises,
+                exerciseById = exerciseCatalog?.byId.orEmpty(),
                 onAdd = {
                     saveDraft()
                     onAddExercise(RoutineExerciseSection.WARMUP)
@@ -353,7 +397,7 @@ fun CreateRoutineStep2Screen(
                 emptyText = "Aun no hay ejercicios principales.",
                 accent = MaterialTheme.colorScheme.primary,
                 exercises = mainAdded,
-                allExercises = allExercises,
+                exerciseById = exerciseCatalog?.byId.orEmpty(),
                 onAdd = {
                     saveDraft()
                     onAddExercise(RoutineExerciseSection.MAIN)
@@ -380,29 +424,7 @@ fun CreateRoutineStep2Screen(
                 nextText = "Guardar rutina",
                 nextVisible = mainAdded.isNotEmpty(),
             ) {
-                saveDraft()
-                val draftRoutine = SavedRoutine(
-                    id = LiftStateCodec.newId("routine"),
-                    name = RoutineDraft.name.ifBlank { "Mi rutina" },
-                    objective = "",
-                    level = "",
-                    daysPerWeek = RoutineDraft.trainingDays.size,
-                    durationMinutes = 0,
-                    trainingDays = RoutineDraft.trainingDays,
-                    suggestedTime = RoutineDraft.suggestedTime,
-                    exercises = warmupAdded.toList() + mainAdded.toList(),
-                    restSeconds = mainAdded.firstOrNull()?.restSeconds ?: warmupAdded.firstOrNull()?.restSeconds ?: 60,
-                    startDate = RoutineDraft.startDate,
-                    endDate = RoutineDraft.endDate,
-                )
-                val routine = draftRoutine.copy(durationMinutes = estimateRoutineDurationMinutes(draftRoutine, allExercises))
-                val validation = LiftValidators.validateRoutine(routine)
-                if (validation == null) {
-                    onSave(routine)
-                    RoutineDraft.reset()
-                } else {
-                    error = validation
-                }
+                saveRoutine()
             }
         }
     }
@@ -418,7 +440,11 @@ fun CreateRoutineAddExerciseScreen(
     val targetSection = sectionArg.toRoutineSectionOrMain()
     var query by remember { mutableStateOf("") }
     var filter by remember { mutableStateOf("Todos") }
-    val allExercises = remember(exercises) { (BaseExercises.all + exercises).distinctBy { it.id } }
+    var exerciseCatalog by remember(exercises) { mutableStateOf<ExerciseCatalogSnapshot?>(null) }
+    var loadingCatalog by remember(exercises) { mutableStateOf(true) }
+    var available by remember(exercises) { mutableStateOf(emptyList<SavedExercise>()) }
+    var availableLimit by remember(exercises) { mutableStateOf(ExercisePickerPageSize) }
+    var hasMoreAvailable by remember(exercises) { mutableStateOf(false) }
     val filters = listOf("Todos", "Piernas", "Pecho", "Espalda", "Core", "Movilidad", "Sin equipo")
     val selectedIds = remember(targetSection) {
         mutableStateListOf<String>().apply {
@@ -427,22 +453,35 @@ fun CreateRoutineAddExerciseScreen(
             .distinct())
         }
     }
-    val available = remember(query, filter, allExercises) {
-        allExercises
-            .filter { exercise ->
-                val matchesQuery = query.isBlank() ||
-                    exercise.name.contains(query, ignoreCase = true) ||
-                    exercise.mainMuscle.contains(query, ignoreCase = true) ||
-                    exercise.secondaryMuscles.contains(query, ignoreCase = true) ||
-                    exercise.description.contains(query, ignoreCase = true)
-                val matchesFilter = when (filter) {
-                    "Todos" -> true
-                    "Sin equipo" -> exercise.equipment.equals("Sin equipo", ignoreCase = true)
-                    else -> exercise.mainMuscle.contains(filter, ignoreCase = true) || exercise.type.equals(filter, ignoreCase = true)
-                }
-                matchesQuery && matchesFilter
-            }
-            .take(40)
+    LaunchedEffect(query, filter, targetSection) {
+        availableLimit = ExercisePickerPageSize
+    }
+
+    LaunchedEffect(exercises) {
+        loadingCatalog = true
+        exerciseCatalog = withContext(Dispatchers.Default) {
+            exerciseCatalogSnapshot(exercises)
+        }
+    }
+
+    LaunchedEffect(exerciseCatalog, query, filter, availableLimit) {
+        val catalog = exerciseCatalog ?: return@LaunchedEffect
+        loadingCatalog = true
+        if (query.isNotBlank()) delay(90)
+        val results = withContext(Dispatchers.Default) {
+            catalog.filterExercises(query = query, filter = filter, limit = availableLimit + 1)
+        }
+        hasMoreAvailable = results.size > availableLimit
+        available = results.take(availableLimit)
+        loadingCatalog = false
+    }
+
+    LaunchedEffect(exerciseCatalog) {
+        val catalog = exerciseCatalog ?: return@LaunchedEffect
+        delay(350)
+        withContext(Dispatchers.Default) {
+            catalog.prewarmSearchIndexes()
+        }
     }
 
     FlowScaffold(
@@ -486,7 +525,7 @@ fun CreateRoutineAddExerciseScreen(
                 Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     LiftSearchBar(query, { query = it }, "Buscar ejercicio o musculo")
                     LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-                        items(filters) { option ->
+                        items(filters, key = { it }) { option ->
                             DecisionChip(option, filter == option) { filter = option }
                         }
                     }
@@ -501,7 +540,15 @@ fun CreateRoutineAddExerciseScreen(
                 fontWeight = FontWeight.Bold,
             )
         }
-        if (available.isEmpty()) {
+        if (loadingCatalog && available.isEmpty()) {
+            item {
+                Surface(modifier = Modifier.fillMaxWidth().height(120.dp), shape = MaterialTheme.shapes.extraLarge, color = MaterialTheme.colorScheme.surfaceContainerLow, shadowElevation = 0.dp) {
+                    Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(18.dp)) {
+                        Text("Preparando ejercicios...", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
+                    }
+                }
+            }
+        } else if (available.isEmpty()) {
             item {
                 Surface(modifier = Modifier.fillMaxWidth().height(120.dp), shape = MaterialTheme.shapes.extraLarge, color = MaterialTheme.colorScheme.surfaceContainerLow, shadowElevation = 0.dp) {
                     Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(18.dp)) {
@@ -510,8 +557,7 @@ fun CreateRoutineAddExerciseScreen(
                 }
             }
         } else {
-            items(available.size) { index ->
-                val exercise = available[index]
+            items(available, key = { it.id }, contentType = { "exercise-picker-row" }) { exercise ->
                 ExerciseAddRow(
                     exercise = exercise,
                     selected = exercise.id in selectedIds,
@@ -522,6 +568,14 @@ fun CreateRoutineAddExerciseScreen(
                         if (!added) selectedIds.remove(exercise.id)
                     },
                 )
+            }
+            if (hasMoreAvailable) {
+                item {
+                    LiftSecondaryButton(
+                        text = "Mostrar más",
+                        onClick = { availableLimit += ExercisePickerPageSize },
+                    )
+                }
             }
         }
     }
@@ -787,7 +841,7 @@ private fun RoutineExerciseSectionCard(
     emptyText: String,
     accent: Color,
     exercises: List<RoutineExercise>,
-    allExercises: List<SavedExercise>,
+    exerciseById: Map<String, SavedExercise>,
     onAdd: () -> Unit,
     onUpdate: (Int, RoutineExercise) -> Unit,
     onRemove: (Int) -> Unit,
@@ -833,7 +887,7 @@ private fun RoutineExerciseSectionCard(
                     exercises.forEachIndexed { index, item ->
                         CompactRoutineExerciseRow(
                             index = index,
-                            exercise = allExercises.firstOrNull { it.id == item.exerciseId },
+                            exercise = exerciseById[item.exerciseId],
                             canMoveUp = index > 0,
                             canMoveDown = index < exercises.lastIndex,
                             onMoveUp = { onMoveUp(index) },
@@ -844,61 +898,13 @@ private fun RoutineExerciseSectionCard(
             } else {
                 exercises.forEachIndexed { index, item ->
                     RoutineExerciseEditor(
-                        exercise = allExercises.firstOrNull { it.id == item.exerciseId },
+                        exercise = exerciseById[item.exerciseId],
                         item = item,
                         onChange = { onUpdate(index, it) },
                         onRemove = { onRemove(index) },
                         onMoveUp = if (index > 0) ({ onMoveUp(index) }) else null,
                         onMoveDown = if (index < exercises.lastIndex) ({ onMoveDown(index) }) else null,
                     )
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun ExercisePickerPanel(
-    targetSection: RoutineExerciseSection,
-    query: String,
-    onQueryChange: (String) -> Unit,
-    filter: String,
-    filters: List<String>,
-    onFilterChange: (String) -> Unit,
-    available: List<SavedExercise>,
-    selectedIds: Set<String>,
-    onClose: () -> Unit,
-    onSelect: (SavedExercise) -> Unit,
-) {
-    Surface(modifier = Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.extraLarge, color = MaterialTheme.colorScheme.surface, shadowElevation = 0.dp) {
-        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.weight(1f)) {
-                    Text(if (targetSection == RoutineExerciseSection.WARMUP) "Anadir calentamiento" else "Anadir principal", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold)
-                    Text("El ejercicio queda marcado en su lugar.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
-                IconButton(onClick = onClose) {
-                    Icon(Icons.Rounded.Close, contentDescription = "Cerrar", tint = MaterialTheme.colorScheme.primary)
-                }
-            }
-            LiftSearchBar(query, onQueryChange, "Buscar ejercicio o musculo")
-            LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-                items(filters) { option ->
-                    DecisionChip(option, filter == option) { onFilterChange(option) }
-                }
-            }
-            if (available.isEmpty()) {
-                Text("No encontramos ejercicios con ese filtro.", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
-            } else {
-                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    available.forEach { exercise ->
-                        ExerciseAddRow(
-                            exercise = exercise,
-                            selected = exercise.id in selectedIds,
-                            targetSection = targetSection,
-                            onClick = { onSelect(exercise) },
-                        )
-                    }
                 }
             }
         }
@@ -1106,7 +1112,7 @@ private fun ExerciseThumb(exercise: SavedExercise) {
     Surface(modifier = Modifier.size(58.dp), shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surface, shadowElevation = 0.dp) {
         Box(contentAlignment = Alignment.Center) {
             if (hasLiftIllustration(exercise.illustration)) {
-                LiftIllustration(liftIllustrationRes(exercise.illustration), size = 54.dp)
+                LiftIllustration(liftIllustrationThumbRes(exercise.illustration), size = 54.dp)
             } else {
                 Icon(Icons.Rounded.FitnessCenter, contentDescription = null, tint = LiftAccentViolet, modifier = Modifier.size(26.dp))
             }

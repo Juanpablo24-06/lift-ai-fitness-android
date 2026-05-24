@@ -1,5 +1,6 @@
 package com.juan.lift.types
 
+import androidx.compose.runtime.Immutable
 import java.time.DayOfWeek
 import java.time.LocalDate
 
@@ -60,6 +61,7 @@ enum class ProfileAvatarStyle(val displayName: String) {
 
 // ── Exercise ─────────────────────────────────────────────────────────────
 
+@Immutable
 data class Exercise(
     val id: String,
     val name: String,
@@ -78,6 +80,7 @@ data class Exercise(
 
 // ── Routine / Weekly Plan ────────────────────────────────────────────────
 
+@Immutable
 data class PlannedExercise(
     val exercise: Exercise,
     val sets: Int = 3,
@@ -85,6 +88,7 @@ data class PlannedExercise(
     val restSeconds: Int = 60,
 )
 
+@Immutable
 data class DayPlan(
     val dayOfWeek: DayOfWeek,
     val dayType: DayType,
@@ -95,6 +99,7 @@ data class DayPlan(
     val intensity: IntensityLevel = IntensityLevel.MEDIA,
 )
 
+@Immutable
 data class WeekPlan(
     val weekNumber: Int = 1,
     val name: String = "Enfoque",
@@ -103,6 +108,7 @@ data class WeekPlan(
 
 // ── Active Session ───────────────────────────────────────────────────────
 
+@Immutable
 data class CompletedSet(
     val setNumber: Int,
     val reps: Int = 0,
@@ -110,6 +116,7 @@ data class CompletedSet(
     val durationSeconds: Int? = null,
 )
 
+@Immutable
 data class SessionExercise(
     val planned: PlannedExercise,
     val status: ExerciseStatus = ExerciseStatus.PENDIENTE,
@@ -121,6 +128,7 @@ data class SessionExercise(
 
 // ── History / Progress ───────────────────────────────────────────────────
 
+@Immutable
 data class SessionLog(
     val id: String,
     val date: LocalDate,
@@ -132,6 +140,7 @@ data class SessionLog(
     val notes: String? = null,
 )
 
+@Immutable
 data class LoggedExercise(
     val exerciseId: String,
     val exerciseName: String,
@@ -144,11 +153,13 @@ data class LoggedExercise(
 
 // ── User Profile ─────────────────────────────────────────────────────────
 
+@Immutable
 data class SensitiveArea(
     val name: String,
     val severity: String,
 )
 
+@Immutable
 data class UserProfile(
     val name: String = "Usuario",
     val avatarStyle: ProfileAvatarStyle = ProfileAvatarStyle.HOMBRE,

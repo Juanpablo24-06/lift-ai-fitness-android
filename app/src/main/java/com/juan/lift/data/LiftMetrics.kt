@@ -1,7 +1,9 @@
 package com.juan.lift.data
 
+import androidx.compose.runtime.Immutable
 import java.time.LocalDate
 
+@Immutable
 data class WeekDayStatus(
     val label: String,
     val date: LocalDate,
@@ -13,6 +15,7 @@ data class WeekDayStatus(
     fun missed(today: LocalDate): Boolean = planned && date.isBefore(today) && !completed
 }
 
+@Immutable
 data class ProgressSummary(
     val totalSessions: Int,
     val totalMinutes: Int,
@@ -25,6 +28,7 @@ data class ProgressSummary(
     val lastSession: WorkoutSession?,
 )
 
+@Immutable
 data class WeeklyStreakRow(
     val weekStart: LocalDate,
     val weekEnd: LocalDate,
@@ -40,21 +44,25 @@ fun weeklyTrainingStatus(
 ): List<WeekDayStatus> {
     val monday = referenceDate.minusDays((referenceDate.dayOfWeek.value - 1).toLong())
     val labels = listOf("L", "M", "X", "J", "V", "S", "D")
-    val completedByDate = state.sessions
-        .mapNotNull { session -> session.date.toIsoDateOrNull()?.let { date -> date to session.routineId } }
-        .groupBy({ it.first }, { it.second })
+    val completedByDate = mutableMapOf<LocalDate, MutableSet<String>>()
+    state.sessions.forEach { session ->
+        val date = session.date.toIsoDateOrNull() ?: return@forEach
+        completedByDate.getOrPut(date) { mutableSetOf() } += session.routineId
+    }
 
     return labels.mapIndexed { index, label ->
         val date = monday.plusDays(index.toLong())
-        val plannedRoutineIds = state.routines
-            .filter { routine -> routine.isActiveOn(date) && date.dayOfWeek.value in routine.trainingDays }
-            .map { it.id }
-            .toSet()
+        val plannedRoutineIds = mutableSetOf<String>()
+        state.routines.forEach { routine ->
+            if (routine.isActiveOn(date) && date.dayOfWeek.value in routine.trainingDays) {
+                plannedRoutineIds += routine.id
+            }
+        }
         WeekDayStatus(
             label = label,
             date = date,
             plannedRoutineIds = plannedRoutineIds,
-            completedRoutineIds = completedByDate[date].orEmpty().toSet(),
+            completedRoutineIds = completedByDate[date].orEmpty(),
         )
     }
 }
@@ -65,26 +73,43 @@ fun progressSummary(
 ): ProgressSummary {
     val monday = referenceDate.minusDays((referenceDate.dayOfWeek.value - 1).toLong())
     val sunday = monday.plusDays(6)
-    val sessionsWithDate = state.sessions.mapNotNull { session ->
-        session.date.toIsoDateOrNull()?.let { date -> date to session }
+    var totalMinutes = 0
+    var sessionsThisWeek = 0
+    var minutesThisWeek = 0
+    var completedExercises = 0
+    var completedSets = 0
+    var completedReps = 0
+    var lastSession: WorkoutSession? = null
+    var lastSessionDate: LocalDate? = null
+
+    state.sessions.forEach { session ->
+        totalMinutes += session.minutes
+        completedExercises += session.completedExercises
+        completedSets += session.completedSets.takeIf { it > 0 } ?: session.exerciseLogs.sumOf { it.completedSetCount() }
+        completedReps += session.completedReps.takeIf { it > 0 } ?: session.exerciseLogs.sumOf { it.completedRepCount() }
+
+        val date = session.date.toIsoDateOrNull()
+        if (date != null) {
+            if (!date.isBefore(monday) && !date.isAfter(sunday)) {
+                sessionsThisWeek += 1
+                minutesThisWeek += session.minutes
+            }
+            if (lastSessionDate == null || date.isAfter(lastSessionDate)) {
+                lastSessionDate = date
+                lastSession = session
+            }
+        }
     }
-    val weekSessions = sessionsWithDate
-        .filter { (date, _) -> !date.isBefore(monday) && !date.isAfter(sunday) }
-        .map { it.second }
-    val lastSession = sessionsWithDate.maxByOrNull { it.first }?.second
+
     return ProgressSummary(
         totalSessions = state.sessions.size,
-        totalMinutes = state.sessions.sumOf { it.minutes },
-        sessionsThisWeek = weekSessions.size,
-        minutesThisWeek = weekSessions.sumOf { it.minutes },
+        totalMinutes = totalMinutes,
+        sessionsThisWeek = sessionsThisWeek,
+        minutesThisWeek = minutesThisWeek,
         currentStreak = weeklyTrainingStreak(state, referenceDate),
-        completedExercises = state.sessions.sumOf { it.completedExercises },
-        completedSets = state.sessions.sumOf { session ->
-            session.completedSets.takeIf { it > 0 } ?: session.exerciseLogs.sumOf { it.completedSetCount() }
-        },
-        completedReps = state.sessions.sumOf { session ->
-            session.completedReps.takeIf { it > 0 } ?: session.exerciseLogs.sumOf { it.completedRepCount() }
-        },
+        completedExercises = completedExercises,
+        completedSets = completedSets,
+        completedReps = completedReps,
         lastSession = lastSession,
     )
 }
@@ -95,18 +120,28 @@ fun weeklyStreakRows(
     weeks: Int = 8,
 ): List<WeeklyStreakRow> {
     val currentMonday = referenceDate.minusDays((referenceDate.dayOfWeek.value - 1).toLong())
-    return (0 until weeks.coerceAtLeast(1)).map { offset ->
+    val rowCount = weeks.coerceAtLeast(1)
+    val rows = List(rowCount) { offset ->
         val start = currentMonday.minusWeeks(offset.toLong())
-        val end = start.plusDays(6)
-        val sessions = state.sessions.filter { session ->
-            val date = session.date.toIsoDateOrNull()
-            date != null && !date.isBefore(start) && !date.isAfter(end)
-        }
+        MutableWeeklyStreakRow(start = start, end = start.plusDays(6))
+    }
+    val oldest = rows.last().start
+
+    state.sessions.forEach { session ->
+        val date = session.date.toIsoDateOrNull() ?: return@forEach
+        if (date.isBefore(oldest) || date.isAfter(referenceDate)) return@forEach
+        val offset = ((currentMonday.toEpochDay() - date.minusDays((date.dayOfWeek.value - 1).toLong()).toEpochDay()) / 7).toInt()
+        val row = rows.getOrNull(offset) ?: return@forEach
+        row.sessionCount += 1
+        row.minutes += session.minutes
+    }
+
+    return rows.map { row ->
         WeeklyStreakRow(
-            weekStart = start,
-            weekEnd = end,
-            sessionCount = sessions.size,
-            minutes = sessions.sumOf { it.minutes },
+            weekStart = row.start,
+            weekEnd = row.end,
+            sessionCount = row.sessionCount,
+            minutes = row.minutes,
         )
     }
 }
@@ -117,3 +152,10 @@ fun weeklyTrainingStreak(
 ): Int = weeklyStreakRows(state, referenceDate, weeks = 16)
     .takeWhile { it.completed }
     .count()
+
+private data class MutableWeeklyStreakRow(
+    val start: LocalDate,
+    val end: LocalDate,
+    var sessionCount: Int = 0,
+    var minutes: Int = 0,
+)

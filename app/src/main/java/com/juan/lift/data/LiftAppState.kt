@@ -1,5 +1,6 @@
 package com.juan.lift.data
 
+import androidx.compose.runtime.Immutable
 import com.juan.lift.config.ExerciseDatabase
 import com.juan.lift.types.Exercise
 import com.juan.lift.types.ExerciseType
@@ -13,6 +14,7 @@ enum class ColorThemePreference { GREEN, VIOLET_ORANGE, RED_BLUE }
 enum class TrackingMode { REPS, TIME, WEIGHT_REPS, RESISTANCE }
 enum class RoutineExerciseSection { WARMUP, MAIN }
 
+@Immutable
 data class LiftProfile(
     val name: String = "",
     val avatar: AvatarChoice = AvatarChoice.NEUTRAL,
@@ -27,6 +29,7 @@ data class LiftProfile(
     val reminderDays: Set<Int> = emptySet(),
 )
 
+@Immutable
 data class SavedExercise(
     val id: String,
     val name: String,
@@ -47,6 +50,7 @@ data class SavedExercise(
     val instructions: List<String> = emptyList(),
 )
 
+@Immutable
 data class RoutineExercise(
     val exerciseId: String,
     val restSeconds: Int = 60,
@@ -57,6 +61,7 @@ data class RoutineExercise(
     val setPlans: List<RoutineSetPlan> = emptyList(),
 )
 
+@Immutable
 data class RoutineSetPlan(
     val setNumber: Int = 1,
     val reps: String = "12",
@@ -65,6 +70,7 @@ data class RoutineSetPlan(
     val restSeconds: Int = 60,
 )
 
+@Immutable
 data class SavedRoutine(
     val id: String,
     val name: String,
@@ -88,6 +94,7 @@ data class SavedRoutine(
     }
 }
 
+@Immutable
 data class BodyMeasure(
     val id: String,
     val date: String,
@@ -100,6 +107,7 @@ data class BodyMeasure(
     val note: String = "",
 )
 
+@Immutable
 data class WorkoutSession(
     val id: String,
     val routineId: String,
@@ -111,6 +119,7 @@ data class WorkoutSession(
     val exerciseLogs: List<WorkoutExerciseLog> = emptyList(),
 )
 
+@Immutable
 data class WorkoutExerciseLog(
     val exerciseId: String,
     val section: RoutineExerciseSection = RoutineExerciseSection.MAIN,
@@ -121,6 +130,7 @@ data class WorkoutExerciseLog(
     val setLogs: List<WorkoutSetLog> = emptyList(),
 )
 
+@Immutable
 data class WorkoutSetLog(
     val setNumber: Int = 1,
     val repsCompleted: Int = 0,
@@ -130,6 +140,7 @@ data class WorkoutSetLog(
     val completed: Boolean = true,
 )
 
+@Immutable
 data class LiftAppState(
     val onboardingCompleted: Boolean = false,
     val profile: LiftProfile = LiftProfile(),
@@ -149,7 +160,10 @@ data class LiftAppState(
 }
 
 object BaseExercises {
-    private val legacyCore: List<SavedExercise> by lazy(LazyThreadSafetyMode.NONE) { listOf(
+    private val catalogIdSanitizerRegex = Regex("[^a-z0-9]+")
+    private val repsNumberRegex = Regex("\\d+")
+
+    private val legacyCore: List<SavedExercise> by lazy(LazyThreadSafetyMode.PUBLICATION) { listOf(
         SavedExercise("base_sentadilla_silla", "Sentadilla a silla", "Fuerza", "Piernas", equipment = "Sin equipo", registerMethod = "Repeticiones", restSeconds = 45, illustration = "lift_exercise_sentadilla_silla", isCustom = false, description = "Fortalece piernas y glúteos usando una silla como referencia para controlar profundidad y postura."),
         SavedExercise("base_sentadilla_goblet", "Sentadilla goblet", "Fuerza", "Piernas", equipment = "Mancuernas", registerMethod = "Peso + repeticiones", restSeconds = 75, illustration = "lift_exercise_sentadilla_goblet", isCustom = false, trackingMode = TrackingMode.WEIGHT_REPS, description = "Trabaja piernas, glúteos y core sosteniendo una mancuerna al frente para mantener el torso estable."),
         SavedExercise("base_remo_una_mano_mancuerna", "Remo a una mano con mancuerna", "Fuerza", "Espalda", equipment = "Mancuernas", registerMethod = "Peso + repeticiones", restSeconds = 75, illustration = "lift_exercise_remo_una_mano_mancuerna", isCustom = false, trackingMode = TrackingMode.WEIGHT_REPS, description = "Fortalece espalda y brazos con apoyo unilateral, ayudando a corregir desequilibrios entre lados."),
@@ -172,7 +186,7 @@ object BaseExercises {
         SavedExercise("base_elevacion_talones_pie", "Elevación de talones de pie", "Fuerza", "Pantorrillas", equipment = "Sin equipo", registerMethod = "Repeticiones", restSeconds = 45, illustration = "lift_exercise_elevacion_talones_pie", isCustom = false, description = "Trabaja pantorrillas y estabilidad de tobillo elevando los talones desde una postura firme."),
     ) }
 
-    val all: List<SavedExercise> by lazy(LazyThreadSafetyMode.NONE) {
+    val all: List<SavedExercise> by lazy(LazyThreadSafetyMode.PUBLICATION) {
         (legacyCore + ExerciseDatabase.all.map { it.toSavedExercise() })
             .distinctBy { it.id }
             .sortedWith(compareBy<SavedExercise> { it.type }.thenBy { it.name.lowercase(Locale.ROOT) })
@@ -202,7 +216,7 @@ object BaseExercises {
     }
 
     private fun String.safeCatalogId(): String = lowercase(Locale.ROOT)
-        .replace(Regex("[^a-z0-9]+"), "_")
+        .replace(catalogIdSanitizerRegex, "_")
         .trim('_')
         .ifBlank { "exercise" }
 
@@ -246,7 +260,7 @@ object BaseExercises {
     }
 
     private fun durationFor(reps: String): Int {
-        val number = Regex("\\d+").find(reps)?.value?.toIntOrNull()
+        val number = repsNumberRegex.find(reps)?.value?.toIntOrNull()
         return when {
             reps.contains("min", ignoreCase = true) -> (number ?: 1) * 60
             reps.contains("seg", ignoreCase = true) -> number ?: 45

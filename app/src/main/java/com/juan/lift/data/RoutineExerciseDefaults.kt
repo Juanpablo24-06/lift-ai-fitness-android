@@ -1,5 +1,7 @@
 package com.juan.lift.data
 
+private val defaultRepsNumberRegex = Regex("\\d+")
+
 fun buildRoutineExercise(
     exercise: SavedExercise,
     section: RoutineExerciseSection,
@@ -32,7 +34,7 @@ fun defaultSetPlansFor(exercise: SavedExercise): List<RoutineSetPlan> {
 fun normalizedDefaultReps(exercise: SavedExercise): String {
     if (exercise.trackingMode == TrackingMode.TIME) return ""
     if (exercise.defaultReps.contains("rpe", ignoreCase = true)) return "12"
-    val numbers = Regex("\\d+").findAll(exercise.defaultReps).mapNotNull { it.value.toIntOrNull() }.toList()
+    val numbers = defaultRepsNumberRegex.findAll(exercise.defaultReps).mapNotNull { it.value.toIntOrNull() }.toList()
     return when {
         numbers.isEmpty() -> "12"
         exercise.defaultReps.contains('-') && numbers.size >= 2 -> numbers.last().toString()
@@ -46,7 +48,7 @@ fun normalizedDefaultDurationSeconds(exercise: SavedExercise): Int =
         ?: 45
 
 private fun String.durationSecondsFromText(): Int? {
-    val number = Regex("\\d+").find(this)?.value?.toIntOrNull() ?: return null
+    val number = defaultRepsNumberRegex.find(this)?.value?.toIntOrNull() ?: return null
     return when {
         contains("min", ignoreCase = true) -> number * 60
         contains("seg", ignoreCase = true) -> number

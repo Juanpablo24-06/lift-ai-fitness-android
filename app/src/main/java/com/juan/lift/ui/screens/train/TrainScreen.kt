@@ -56,6 +56,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateListOf
@@ -75,10 +76,10 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.juan.lift.R
-import com.juan.lift.data.BaseExercises
 import com.juan.lift.data.LiftAppState
 import com.juan.lift.data.LiftRepository
 import com.juan.lift.data.LiftStateCodec
+import com.juan.lift.data.ExerciseCatalogSnapshot
 import com.juan.lift.data.RoutineExercise
 import com.juan.lift.data.RoutineSetPlan
 import com.juan.lift.data.SavedExercise
@@ -89,11 +90,10 @@ import com.juan.lift.data.WorkoutSession
 import com.juan.lift.data.buildWorkoutSessionFromLogs
 import com.juan.lift.data.completedLoggedSetCount
 import com.juan.lift.data.effectiveSetPlans
-import com.juan.lift.data.sessionCompletionFraction
+import com.juan.lift.data.exerciseCatalogSnapshot
 import com.juan.lift.data.totalPlannedSetCount
 import com.juan.lift.training.TrainingSessionNotificationService
 import com.juan.lift.ui.components.LiftCard
-import com.juan.lift.ui.components.LiftExerciseRow
 import com.juan.lift.ui.components.LiftFilterChip
 import com.juan.lift.ui.components.LiftExerciseDetailScreen
 import com.juan.lift.ui.components.LiftIllustration
@@ -103,15 +103,19 @@ import com.juan.lift.ui.components.LiftSecondaryButton
 import com.juan.lift.ui.components.LiftSettingsRow
 import com.juan.lift.ui.components.SectionTitle
 import com.juan.lift.ui.components.liftIllustrationRes
+import com.juan.lift.ui.components.liftIllustrationThumbRes
 import com.juan.lift.ui.components.hasLiftIllustration
 import com.juan.lift.ui.components.noRippleClickable
 import com.juan.lift.ui.screens.routines.routinesSectionItems
+import com.juan.lift.ui.screens.routines.rememberRoutineSectionState
 import com.juan.lift.ui.theme.BottomNavClearance
 import com.juan.lift.ui.theme.LiftAccentOrange
 import com.juan.lift.ui.theme.LiftAccentViolet
 import com.juan.lift.ui.theme.liftBlueSurface
 import com.juan.lift.ui.theme.liftTintedSurface
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.withContext
 
 @Composable
 fun TrainScreen(
@@ -135,28 +139,10 @@ fun TrainScreen(
     val focusManager = LocalFocusManager.current
     val keyboardController = LocalSoftwareKeyboardController.current
     val filters = listOf("Todos", "Fuerza", "Movilidad", "Core", "Sin equipo")
-    val exerciseCatalog = remember(state.customExercises) {
-        (BaseExercises.all + state.customExercises).distinctBy { it.id }
-    }
-    val visibleExercises = remember(query, filter, state.customExercises) {
-        exerciseCatalog
-            .filter { exercise ->
-                val matchesQuery = query.isBlank() ||
-                    exercise.name.contains(query, ignoreCase = true) ||
-                    exercise.type.contains(query, ignoreCase = true) ||
-                    exercise.mainMuscle.contains(query, ignoreCase = true) ||
-                    exercise.secondaryMuscles.contains(query, ignoreCase = true) ||
-                    exercise.equipment.contains(query, ignoreCase = true) ||
-                    exercise.description.contains(query, ignoreCase = true)
-                val matchesFilter = when (filter) {
-                    "Todos" -> true
-                    "Sin equipo" -> exercise.equipment.equals("Sin equipo", ignoreCase = true)
-                    else -> exercise.type.equals(filter, ignoreCase = true) || exercise.mainMuscle.equals(filter, ignoreCase = true)
-                }
-                matchesQuery && matchesFilter
-            }
-            .take(12)
-    }
+    var exerciseCatalog by remember(state.customExercises) { mutableStateOf<ExerciseCatalogSnapshot?>(null) }
+    var visibleExercises by remember(state.customExercises) { mutableStateOf(emptyList<SavedExercise>()) }
+    var searchLoading by remember(state.customExercises) { mutableStateOf(false) }
+    val routineSectionState = rememberRoutineSectionState(state)
 
     val detailOpen = openedExercise != null
 
@@ -178,6 +164,38 @@ fun TrainScreen(
             delay(120)
             runCatching { searchFocusRequester.requestFocus() }
             keyboardController?.show()
+        }
+    }
+
+    LaunchedEffect(exerciseSearchOpen, state.customExercises) {
+        if (!exerciseSearchOpen) {
+            searchLoading = false
+            return@LaunchedEffect
+        }
+        if (exerciseCatalog != null) return@LaunchedEffect
+        searchLoading = true
+        exerciseCatalog = withContext(Dispatchers.Default) {
+            exerciseCatalogSnapshot(state.customExercises)
+        }
+    }
+
+    LaunchedEffect(exerciseSearchOpen, exerciseCatalog, query, filter) {
+        if (!exerciseSearchOpen) return@LaunchedEffect
+        val catalog = exerciseCatalog ?: return@LaunchedEffect
+        searchLoading = true
+        if (query.isNotBlank()) delay(90)
+        visibleExercises = withContext(Dispatchers.Default) {
+            catalog.filterExercises(query = query, filter = filter, limit = 12)
+        }
+        searchLoading = false
+    }
+
+    LaunchedEffect(exerciseSearchOpen, exerciseCatalog) {
+        if (!exerciseSearchOpen) return@LaunchedEffect
+        val catalog = exerciseCatalog ?: return@LaunchedEffect
+        delay(350)
+        withContext(Dispatchers.Default) {
+            catalog.prewarmSearchIndexes()
         }
     }
 
@@ -206,13 +224,15 @@ fun TrainScreen(
                     open = exerciseSearchOpen,
                     query = query,
                     onQueryChange = { query = it },
-                    totalCount = exerciseCatalog.size,
+                    totalCount = exerciseCatalog?.totalCount,
                     focusRequester = searchFocusRequester,
                     onOpen = { exerciseSearchOpen = true },
                     onClose = {
                         exerciseSearchOpen = false
                         query = ""
                         filter = "Todos"
+                        visibleExercises = emptyList()
+                        searchLoading = false
                         focusManager.clearFocus(force = true)
                         keyboardController?.hide()
                     },
@@ -226,13 +246,14 @@ fun TrainScreen(
                 ) {
                     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                         LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-                            items(filters) { option ->
+                            items(filters, key = { it }) { option ->
                                 LiftFilterChip(label = option, selected = filter == option, onClick = { filter = option })
                             }
                         }
                         ExerciseSearchResults(
                             exercises = visibleExercises,
-                            totalCount = exerciseCatalog.size,
+                            totalCount = exerciseCatalog?.totalCount,
+                            loading = searchLoading || exerciseCatalog == null,
                             onOpenExercise = {
                                 focusManager.clearFocus(force = true)
                                 keyboardController?.hide()
@@ -248,6 +269,7 @@ fun TrainScreen(
                 SectionTitle("Planes guardados")
             }
             routinesSectionItems(
+                sectionState = routineSectionState,
                 state = state,
                 onCreateRoutine = onCreateRoutine,
                 onOpenRoutine = onOpenRoutine,
@@ -311,7 +333,7 @@ private fun ExerciseSearchBox(
     open: Boolean,
     query: String,
     onQueryChange: (String) -> Unit,
-    totalCount: Int,
+    totalCount: Int?,
     focusRequester: FocusRequester,
     onOpen: () -> Unit,
     onClose: () -> Unit,
@@ -345,7 +367,11 @@ private fun ExerciseSearchBox(
                 }
                 Column(Modifier.weight(1f).padding(start = 12.dp)) {
                     Text("Buscar ejercicios", style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold)
-                    Text("$totalCount ejercicios disponibles", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(
+                        totalCount?.let { "$it ejercicios disponibles" } ?: "Busca sin cargar el catálogo al entrar",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
                 }
                 Text("Abrir", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
             }
@@ -356,7 +382,8 @@ private fun ExerciseSearchBox(
 @Composable
 private fun ExerciseSearchResults(
     exercises: List<SavedExercise>,
-    totalCount: Int,
+    totalCount: Int?,
+    loading: Boolean,
     onOpenExercise: (SavedExercise) -> Unit,
     onOpenLibrary: () -> Unit,
 ) {
@@ -364,12 +391,18 @@ private fun ExerciseSearchResults(
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 Text("Ejercicios", style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold)
-                Text("$totalCount movimientos disponibles", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(
+                    totalCount?.let { "$it movimientos disponibles" } ?: "Preparando catálogo",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
             }
             LiftSecondaryButton("Ver todo", onOpenLibrary)
         }
         Spacer(Modifier.height(10.dp))
-        if (exercises.isEmpty()) {
+        if (loading) {
+            Text("Preparando ejercicios...", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        } else if (exercises.isEmpty()) {
             Text("No encontramos ejercicios con esa búsqueda.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         } else {
             exercises.forEachIndexed { index, exercise ->
@@ -408,7 +441,7 @@ private fun ExerciseThumb(exercise: SavedExercise, size: Int) {
             shadowElevation = 0.dp,
         ) {
             Box(contentAlignment = Alignment.Center) {
-                LiftIllustration(liftIllustrationRes(exercise.illustration), size = (size - 4).dp)
+                LiftIllustration(liftIllustrationThumbRes(exercise.illustration), size = (size - 4).dp)
             }
         }
     } else {
@@ -433,10 +466,11 @@ private fun LastSessionsCard(state: LiftAppState) {
             }
         }
     } else {
+        val recentSessions = remember(state.sessions) { state.sessions.takeLast(3).reversed() }
         SectionTitle("Últimas sesiones")
         Spacer(Modifier.height(10.dp))
         LiftCard(color = MaterialTheme.colorScheme.surface) {
-            state.sessions.takeLast(3).reversed().forEach { session ->
+            recentSessions.forEach { session ->
                 LiftSettingsRow(
                     icon = Icons.Rounded.Timer,
                     title = session.date,
@@ -452,8 +486,8 @@ fun ActiveSessionScreen(state: LiftAppState, onBack: () -> Unit, onFinish: (Work
     KeepScreenOn()
     val context = LocalContext.current
     val routine = state.activeRoutine
-    val exercises = BaseExercises.all + state.customExercises
     val items = routine?.exercises.orEmpty()
+    var exerciseCatalog by remember(routine?.id, state.customExercises) { mutableStateOf<ExerciseCatalogSnapshot?>(null) }
     var exerciseIndex by remember { mutableIntStateOf(0) }
     var setIndex by remember { mutableIntStateOf(1) }
     var restRemaining by remember { mutableIntStateOf(0) }
@@ -472,9 +506,38 @@ fun ActiveSessionScreen(state: LiftAppState, onBack: () -> Unit, onFinish: (Work
     val startedAt = remember { System.currentTimeMillis() }
 
     val item = items.getOrNull(exerciseIndex)
-    val exercise = item?.let { configured -> exercises.firstOrNull { it.id == configured.exerciseId } }
-    val plans = item?.effectiveSetPlans().orEmpty()
+    val exercise = item?.let { configured -> exerciseCatalog?.find(configured.exerciseId) }
+    val plans = remember(item) { item?.effectiveSetPlans().orEmpty() }
     val plan = plans.getOrNull(setIndex - 1)
+    val totalSetCount = remember(items) { totalPlannedSetCount(items) }
+    val completedSetCount by remember {
+        derivedStateOf { completedLoggedSetCount(completedLogs) }
+    }
+    val completedExerciseCount by remember {
+        derivedStateOf { completedLogs.asSequence().map { it.exerciseId }.toSet().size }
+    }
+    val overviewRows = remember(items, exerciseCatalog) {
+        val catalog = exerciseCatalog
+        items.mapIndexed { index, routineExercise ->
+            val savedExercise = catalog?.find(routineExercise.exerciseId)
+            val setCount = routineExercise.effectiveSetPlans().size.coerceAtLeast(routineExercise.sets)
+            SessionExerciseOverviewRow(
+                index = index,
+                title = savedExercise?.name ?: "Ejercicio",
+                subtitle = buildString {
+                    append("$setCount series")
+                    append(" · descanso ${formatRest(routineExercise.restSeconds)}")
+                    savedExercise?.mainMuscle?.takeIf { it.isNotBlank() }?.let { append(" · $it") }
+                },
+                illustration = savedExercise?.illustration.orEmpty(),
+            )
+        }
+    }
+    val sessionProgress by remember(totalSetCount) {
+        derivedStateOf {
+            if (totalSetCount == 0) 0f else completedSetCount.toFloat().div(totalSetCount).coerceIn(0f, 1f)
+        }
+    }
 
     BackHandler(enabled = routine != null && !finished) { showCancelConfirm = true }
 
@@ -485,6 +548,13 @@ fun ActiveSessionScreen(state: LiftAppState, onBack: () -> Unit, onFinish: (Work
             (context as? Activity)?.let {
                 ActivityCompat.requestPermissions(it, arrayOf(Manifest.permission.POST_NOTIFICATIONS), 4101)
             }
+        }
+    }
+
+    LaunchedEffect(routine?.id, state.customExercises) {
+        if (routine == null || items.isEmpty()) return@LaunchedEffect
+        exerciseCatalog = withContext(Dispatchers.Default) {
+            exerciseCatalogSnapshot(state.customExercises)
         }
     }
 
@@ -597,13 +667,37 @@ fun ActiveSessionScreen(state: LiftAppState, onBack: () -> Unit, onFinish: (Work
                     routineName = routine.name,
                     exerciseIndex = exerciseIndex,
                     totalExercises = items.size,
-                    completedSets = completedLoggedSetCount(completedLogs),
-                    totalSets = totalPlannedSetCount(items),
-                    progress = sessionCompletionFraction(items, completedLogs),
+                    completedSets = completedSetCount,
+                    totalSets = totalSetCount,
+                    progress = sessionProgress,
                 )
             }
         }
-        if (routine == null || item == null || exercise == null) {
+        if (routine == null || item == null) {
+            item {
+                FreeSessionRecorder(
+                    onBack = onBack,
+                    onFinish = { minutes ->
+                        onFinish(
+                            WorkoutSession(
+                                id = LiftStateCodec.newId("session"),
+                                routineId = "free",
+                                date = LiftRepository.todayIso(),
+                                minutes = minutes,
+                                completedExercises = 0,
+                            ),
+                        )
+                    },
+                )
+            }
+        } else if (exerciseCatalog == null) {
+            item {
+                LiftCard(color = MaterialTheme.colorScheme.surfaceContainerLow) {
+                    Text("Preparando sesión", style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold)
+                    Text("Cargando ejercicios sin bloquear el entrenamiento.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
+        } else if (exercise == null) {
             item {
                 FreeSessionRecorder(
                     onBack = onBack,
@@ -625,7 +719,7 @@ fun ActiveSessionScreen(state: LiftAppState, onBack: () -> Unit, onFinish: (Work
                 LiftCard(color = MaterialTheme.colorScheme.surfaceContainerLow) {
                     LiftIllustration(R.drawable.lift_checklist, size = 112.dp)
                     Text("Entrenamiento completado", style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold)
-                    Text("${routine.name} · ${completedLogs.map { it.exerciseId }.toSet().size} ejercicios registrados", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text("${routine.name} · $completedExerciseCount ejercicios registrados", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     Spacer(Modifier.height(14.dp))
                     LiftPrimaryButton("Guardar sesión", onClick = {
                         TrainingSessionNotificationService.stop(context)
@@ -636,8 +730,7 @@ fun ActiveSessionScreen(state: LiftAppState, onBack: () -> Unit, onFinish: (Work
         } else {
             item {
                 RoutineExerciseOverview(
-                    items = items,
-                    exercises = exercises,
+                    rows = overviewRows,
                     currentIndex = exerciseIndex,
                     setIndex = setIndex,
                     totalSets = plans.size.coerceAtLeast(item.sets.coerceAtLeast(1)),
@@ -877,6 +970,13 @@ private fun FreeSessionRecorder(onBack: () -> Unit, onFinish: (Int) -> Unit) {
     }
 }
 
+private data class SessionExerciseOverviewRow(
+    val index: Int,
+    val title: String,
+    val subtitle: String,
+    val illustration: String,
+)
+
 @Composable
 private fun FreeSeriesPill(label: String, value: String, modifier: Modifier) {
     Surface(modifier = modifier.height(58.dp), shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surfaceContainerLow) {
@@ -889,12 +989,19 @@ private fun FreeSeriesPill(label: String, value: String, modifier: Modifier) {
 
 @Composable
 private fun RoutineExerciseOverview(
-    items: List<RoutineExercise>,
-    exercises: List<SavedExercise>,
+    rows: List<SessionExerciseOverviewRow>,
     currentIndex: Int,
     setIndex: Int,
     totalSets: Int,
 ) {
+    val visibleRows = remember(rows, currentIndex) {
+        val start = (currentIndex - 2).coerceAtLeast(0)
+        val endExclusive = (start + 7).coerceAtMost(rows.size)
+        rows.subList(start, endExclusive)
+    }
+    val hiddenBefore = visibleRows.firstOrNull()?.index ?: 0
+    val hiddenAfter = (rows.lastIndex - (visibleRows.lastOrNull()?.index ?: rows.lastIndex)).coerceAtLeast(0)
+
     LiftCard(color = MaterialTheme.colorScheme.surfaceContainerLow) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Text(
@@ -912,23 +1019,34 @@ private fun RoutineExerciseOverview(
             )
         }
         Spacer(Modifier.height(12.dp))
-        items.forEachIndexed { index, item ->
-            val exercise = exercises.firstOrNull { it.id == item.exerciseId }
+        if (hiddenBefore > 0) {
+            Text(
+                "$hiddenBefore anteriores",
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(bottom = 8.dp),
+            )
+        }
+        visibleRows.forEachIndexed { visibleIndex, row ->
             CompactSessionExerciseRow(
-                title = exercise?.name ?: "Ejercicio",
-                subtitle = buildString {
-                    append("${item.effectiveSetPlans().size.coerceAtLeast(item.sets)} series")
-                    append(" · descanso ${formatRest(item.restSeconds)}")
-                    exercise?.mainMuscle?.takeIf { it.isNotBlank() }?.let { append(" · $it") }
-                },
-                illustration = exercise?.illustration.orEmpty(),
+                title = row.title,
+                subtitle = row.subtitle,
+                illustration = row.illustration,
                 state = when {
-                    index < currentIndex -> SessionExerciseState.DONE
-                    index == currentIndex -> SessionExerciseState.CURRENT
+                    row.index < currentIndex -> SessionExerciseState.DONE
+                    row.index == currentIndex -> SessionExerciseState.CURRENT
                     else -> SessionExerciseState.PENDING
                 },
             )
-            if (index < items.lastIndex) Spacer(Modifier.height(8.dp))
+            if (visibleIndex < visibleRows.lastIndex) Spacer(Modifier.height(8.dp))
+        }
+        if (hiddenAfter > 0) {
+            Text(
+                "$hiddenAfter siguientes",
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(top = 8.dp),
+            )
         }
     }
 }
@@ -957,7 +1075,7 @@ private fun CompactSessionExerciseRow(title: String, subtitle: String, illustrat
                 contentAlignment = Alignment.Center,
             ) {
                 if (hasLiftIllustration(illustration)) {
-                    LiftIllustration(liftIllustrationRes(illustration), size = 38.dp)
+                    LiftIllustration(liftIllustrationThumbRes(illustration), size = 38.dp)
                 } else {
                     Icon(Icons.Rounded.FitnessCenter, contentDescription = null, tint = accent, modifier = Modifier.size(20.dp))
                 }

@@ -6,6 +6,7 @@ import java.util.UUID
 
 object LiftStateCodec {
     private const val VERSION = "lift_state_v1"
+    private val legacyRoutineExerciseIdsRegex = Regex("\\d+")
 
     fun encode(state: LiftAppState): String = buildString {
         append(VERSION).append('\n')
@@ -30,8 +31,8 @@ object LiftStateCodec {
 
     fun decode(raw: String?): LiftAppState {
         if (raw.isNullOrBlank()) return LiftAppState()
-        val lines = raw.lineSequence().filter { it.isNotBlank() }.toList()
-        if (lines.firstOrNull() != VERSION) return LiftAppState()
+        val lines = raw.lineSequence().filter { it.isNotBlank() }.iterator()
+        if (!lines.hasNext() || lines.next() != VERSION) return LiftAppState()
         var onboarding = false
         var active: String? = null
         var profile = LiftProfile()
@@ -40,8 +41,8 @@ object LiftStateCodec {
         val measures = mutableListOf<BodyMeasure>()
         val sessions = mutableListOf<WorkoutSession>()
 
-        lines.drop(1).forEach { line ->
-            val parts = line.split('|').map { safeUnpack(it).orEmpty() }
+        while (lines.hasNext()) {
+            val parts = lines.next().unpackLineParts()
             when (parts.firstOrNull()) {
                 "onboarding" -> onboarding = parts.getOrElse(1) { "false" }.toBoolean()
                 "active" -> active = parts.getOrNull(1)?.takeIf { it.isNotBlank() }
@@ -136,6 +137,19 @@ object LiftStateCodec {
     private fun pack(value: String): String = Base64.getUrlEncoder().withoutPadding().encodeToString(value.toByteArray(StandardCharsets.UTF_8))
     private fun unpack(value: String): String = String(Base64.getUrlDecoder().decode(value), StandardCharsets.UTF_8)
     private fun safeUnpack(value: String): String? = runCatching { unpack(value) }.getOrNull()
+    private fun String.unpackLineParts(): List<String> {
+        if (isBlank()) return emptyList()
+        val parts = ArrayList<String>(count { it == '|' } + 1)
+        var start = 0
+        for (index in indices) {
+            if (this[index] == '|') {
+                parts += safeUnpack(substring(start, index)).orEmpty()
+                start = index + 1
+            }
+        }
+        parts += safeUnpack(substring(start)).orEmpty()
+        return parts
+    }
     private fun List<String>.idOrNew(index: Int, prefix: String): String = getOrNull(index)?.takeIf { it.isNotBlank() } ?: newId(prefix)
 
     private fun List<SavedRoutine>.withUniqueRoutineIds(prefix: String): List<SavedRoutine> {
@@ -196,7 +210,7 @@ object LiftStateCodec {
 
     private fun decodeRoutineExercises(value: String, defaultRest: Int): List<RoutineExercise> {
         if (value.isBlank()) return emptyList()
-        if (!value.contains(';') && value.split(',').all { !it.trim().matches(Regex("\\d+")) }) {
+        if (!value.contains(';') && value.split(',').all { !it.trim().matches(legacyRoutineExerciseIdsRegex) }) {
             return value.splitCsvList().map {
                 val legacy = RoutineExercise(exerciseId = it, restSeconds = defaultRest)
                 legacy.copy(setPlans = legacy.effectiveSetPlans())
