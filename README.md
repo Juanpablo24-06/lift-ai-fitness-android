@@ -4,6 +4,12 @@ Lift es una app Android local-first para crear rutinas, organizar entrenamientos
 
 La experiencia buscada es calmada, clara y ligera: un companero personal de entrenamiento, no una app fitness agresiva ni una pantalla de metricas saturada.
 
+## Desarrollo Con IA
+
+Este proyecto fue ideado, diseñado, implementado, documentado y refinado de punta a punta con asistencia de IA en Codex, usando modelos de la familia GPT-5 y direccion humana del maintainer.
+
+El proceso completo esta explicado en [`AI_DEVELOPMENT.md`](AI_DEVELOPMENT.md): definicion de producto, direccion visual, implementacion nativa en Compose, checkpoints de Git, optimizacion y preparacion de esta copia publica.
+
 ## Estado Actual
 
 - En primera apertura muestra onboarding local para nombre, avatar, enfoque, equipo y unidades. Despues abre directo en `Inicio`.
@@ -22,7 +28,6 @@ La experiencia buscada es calmada, clara y ligera: un companero personal de entr
 - Las pantallas abiertas desde tarjetas o detalles internos entran como vistas internas suaves y, cuando no necesitan la barra inferior, la barra se oculta con animacion y vuelve al retroceder.
 - Persistencia actual: `SharedPreferences` mediante `LiftRepository`; no se preservan como requisito las rutinas de versiones anteriores si el nuevo modelo necesita limpiar datos locales.
 - Logo/splash propio con simbolo transparente de pulso, hoja y energia; el launcher usa la misma marca sobre fondo Lift oscuro.
-- Skill local visual instalada: `.agents/skills/imagegen-frontend-web`.
 
 ## Documentacion Del Proyecto
 
@@ -31,6 +36,7 @@ La experiencia buscada es calmada, clara y ligera: un companero personal de entr
 - `ARCHITECTURE.md`: estructura tecnica, capas, rutas y persistencia.
 - `DECISIONS.md`: decisiones duraderas y por que se tomaron.
 - `WORKLOG.md`: comandos, aprendizajes y errores que no conviene repetir.
+- `AI_DEVELOPMENT.md`: como se construyo el proyecto con asistencia de IA.
 
 ## Referencias Visuales
 
@@ -80,3 +86,7 @@ Para cambios visuales o de flujo, compilar no alcanza. Validar en telefono fisic
 ## Notas
 
 La carpeta `Diseño final/` contiene referencias visuales y assets fuente. El entorno Python local de esa carpeta (`Diseño final/venv/`) no se versiona.
+
+## Licencia
+
+MIT. Ver [`LICENSE`](LICENSE).

@@ -22,17 +22,7 @@ APK generado:
 app/build/outputs/apk/debug/app-debug.apk
 ```
 
-Explorar skills recomendadas sin instalar:
-
-```bash
-autoskills --dry-run
-```
-
-Crear o instalar skills locales:
-
-```text
-.agents/skills/<nombre-de-skill>/SKILL.md
-```
+Las skills locales privadas y el tooling interno de agentes no forman parte de esta copia publica. Para procesos repetibles, documentar primero el aprendizaje en `WORKLOG.md` o la decision en `DECISIONS.md`.
 
 ## Verificacion Visual
 

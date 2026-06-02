@@ -59,8 +59,8 @@ Lift es una app Android local-first para crear rutinas, organizar entrenamientos
 
 Actualiza docs solo cuando aparezca conocimiento reutilizable: decisiones, comandos reales, errores, limitaciones del entorno, rutas clave, reglas visuales o criterios de prueba. No conviertas los `.md` en diario de cada paso.
 
-## Skills Locales
+## Desarrollo Con IA
 
-Este proyecto puede usar `.agents/skills/imagegen-frontend-web` cuando haya trabajo visual fuerte o se necesiten referencias de imagen. Usala como apoyo de art direction, no como reemplazo de implementar UI nativa.
+Este repo publico no incluye skills locales privadas ni tooling interno de agentes. Si una tarea visual necesita referencias, usar `Diseño final/` y `stitch/` como fuentes primarias y documentar cualquier proceso reusable en `WORKLOG.md` o `DECISIONS.md`.
 
-Si aparece un proceso dificil que se va a repetir, primero evalua su dificultad. Si es conocimiento simple, documentalo en `WORKLOG.md`; si es una decision duradera, guardala en `DECISIONS.md`; si es un flujo repetible con pasos claros, propone crear una skill local en `.agents/skills/`; si ademas es fragil o propenso a errores, considera skill + script. Mantener las skills pequenas y orientadas a una tarea concreta.
+El proceso de desarrollo asistido por IA esta descrito en `AI_DEVELOPMENT.md`.
