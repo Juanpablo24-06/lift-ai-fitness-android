@@ -21,3 +21,18 @@ tmp/
 .externalNativeBuild
 .cxx
 local.properties
+
+# Configuración privada, firmas y herramientas de desarrollo locales.
+/app/google-services.json
+*.jks
+*.keystore
+*.pass
+.env
+.env.*
+/.agents/
+/.codex/
+/.codegraph/
+/qa_captures/
+/qa/
+/maestro/
+__pycache__/

@@ -32,7 +32,7 @@ fun defaultSetPlansFor(exercise: SavedExercise): List<RoutineSetPlan> {
 }
 
 fun normalizedDefaultReps(exercise: SavedExercise): String {
-    if (exercise.trackingMode == TrackingMode.TIME) return ""
+    if (!fieldsForTrackingMode(exercise.trackingMode).repetitions) return ""
     if (exercise.defaultReps.contains("rpe", ignoreCase = true)) return "12"
     val numbers = defaultRepsNumberRegex.findAll(exercise.defaultReps).mapNotNull { it.value.toIntOrNull() }.toList()
     return when {

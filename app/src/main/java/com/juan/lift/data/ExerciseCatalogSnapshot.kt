@@ -40,14 +40,20 @@ class ExerciseCatalogSnapshot(
     val baseCount: Int = baseExercises.size
     val totalCount: Int by lazy(LazyThreadSafetyMode.PUBLICATION) { baseCount + customOnlyExercises.size }
 
-    private val allIndex: List<IndexedSavedExercise> by lazy(LazyThreadSafetyMode.PUBLICATION) { all.toSearchIndex() }
-    private val baseIndex: List<IndexedSavedExercise> by lazy(LazyThreadSafetyMode.PUBLICATION) { baseExercises.toSearchIndex() }
-    private val customIndex: List<IndexedSavedExercise> by lazy(LazyThreadSafetyMode.PUBLICATION) { customExercises.toSearchIndex() }
-    private val allGroups: ExerciseFilterGroups by lazy(LazyThreadSafetyMode.PUBLICATION) { all.toFilterGroups() }
-    private val baseGroups: ExerciseFilterGroups by lazy(LazyThreadSafetyMode.PUBLICATION) { baseExercises.toFilterGroups() }
-    private val customGroups: ExerciseFilterGroups by lazy(LazyThreadSafetyMode.PUBLICATION) { customExercises.toFilterGroups() }
+    private val allIndex: List<IndexedSavedExercise> by lazy(LazyThreadSafetyMode.SYNCHRONIZED) { all.toSearchIndex() }
+    private val baseIndex: List<IndexedSavedExercise> by lazy(LazyThreadSafetyMode.SYNCHRONIZED) { baseExercises.toSearchIndex() }
+    private val customIndex: List<IndexedSavedExercise> by lazy(LazyThreadSafetyMode.SYNCHRONIZED) { customExercises.toSearchIndex() }
+    private val allGroups: ExerciseFilterGroups by lazy(LazyThreadSafetyMode.SYNCHRONIZED) { all.toFilterGroups() }
+    private val baseGroups: ExerciseFilterGroups by lazy(LazyThreadSafetyMode.SYNCHRONIZED) { baseExercises.toFilterGroups() }
+    private val customGroups: ExerciseFilterGroups by lazy(LazyThreadSafetyMode.SYNCHRONIZED) { customExercises.toFilterGroups() }
 
     fun find(id: String): SavedExercise? = baseById[id] ?: customById[id]
+
+    /** Prepare render-time lookups without building the optional search indexes. */
+    fun prewarmLookupData() {
+        all.size
+        byId.size
+    }
 
     fun prewarmSearchIndexes() {
         allIndex.size
@@ -56,6 +62,10 @@ class ExerciseCatalogSnapshot(
         allGroups.byFilter.size
         baseGroups.byFilter.size
         customGroups.byFilter.size
+    }
+
+    fun prewarmCombinedSearchIndex() {
+        allIndex.size
     }
 
     fun filterExercises(
@@ -127,6 +137,7 @@ private object ExerciseCatalogSnapshotCache {
 
 private data class IndexedSavedExercise(
     val exercise: SavedExercise,
+    val name: String,
     val searchableText: String,
     val type: String,
     val mainMuscle: String,
@@ -171,6 +182,7 @@ private fun List<SavedExercise>.toSearchIndex(): List<IndexedSavedExercise> =
     map { exercise ->
         IndexedSavedExercise(
             exercise = exercise,
+            name = exercise.name.normalizedSearchText(),
             searchableText = buildSearchableText(exercise),
             type = exercise.type.normalizedSearchText(),
             mainMuscle = exercise.mainMuscle.normalizedSearchText(),
@@ -187,17 +199,41 @@ private fun List<IndexedSavedExercise>.filtered(
     val queryTerms = query.normalizedSearchText()
         .split(' ')
         .filter { it.isNotBlank() }
+    val normalizedQuery = queryTerms.joinToString(" ")
     val normalizedFilter = filter.normalizedSearchText()
+    val termsWithExactWordMatches = queryTerms.filterTo(hashSetOf()) { term ->
+        any { indexed -> indexed.searchableText.containsSearchWord(term) }
+    }
     return asSequence()
         .filter { indexed ->
             indexed.matchesFilter(normalizedFilter) &&
-                queryTerms.all { term -> term in indexed.searchableText }
+                queryTerms.all { term ->
+                    if (term in termsWithExactWordMatches) {
+                        indexed.searchableText.containsSearchWord(term)
+                    } else {
+                        indexed.searchableText.containsSearchTerm(term)
+                    }
+                }
         }
+        .sortedWith(
+            compareBy<IndexedSavedExercise> { indexed ->
+                indexed.searchRank(normalizedQuery, queryTerms)
+            }.thenBy { indexed -> indexed.name.length },
+        )
         .map { it.exercise }
         .let { sequence ->
             if (limit == Int.MAX_VALUE) sequence else sequence.take(limit.coerceAtLeast(0))
         }
         .toList()
+}
+
+private fun IndexedSavedExercise.searchRank(query: String, terms: List<String>): Int = when {
+    query.isBlank() -> 0
+    name == query -> 0
+    name.startsWith(query) -> 1
+    terms.all { term -> name.containsSearchTerm(term) } -> 2
+    mainMuscle == query || type == query || equipment == query -> 3
+    else -> 4
 }
 
 private fun ExerciseFilterGroups.fastFiltered(
@@ -240,6 +276,8 @@ private fun IndexedSavedExercise.matchesFilter(filter: String): Boolean = when {
 private fun buildSearchableText(exercise: SavedExercise): String = buildString {
     append(exercise.name)
     append(' ')
+    append(exercise.searchAliases.joinToString(" "))
+    append(' ')
     append(exercise.type)
     append(' ')
     append(exercise.mainMuscle)
@@ -255,7 +293,35 @@ private fun buildSearchableText(exercise: SavedExercise): String = buildString {
     append(exercise.difficulty)
     append(' ')
     append(exercise.instructions.joinToString(" "))
+    exercise.searchAliases.forEach { alias ->
+        val words = alias.normalizedSearchText().split(' ').filter(String::isNotBlank)
+        words.windowed(size = 2).forEach { pair ->
+            append(' ')
+            append(pair.joinToString(separator = ""))
+        }
+    }
 }.normalizedSearchText()
+
+private fun String.containsSearchTerm(term: String): Boolean {
+    var matchIndex = indexOf(term)
+    while (matchIndex >= 0) {
+        if (matchIndex == 0 || this[matchIndex - 1] == ' ') return true
+        matchIndex = indexOf(term, startIndex = matchIndex + 1)
+    }
+    return false
+}
+
+private fun String.containsSearchWord(term: String): Boolean {
+    var matchIndex = indexOf(term)
+    while (matchIndex >= 0) {
+        val startsAtBoundary = matchIndex == 0 || this[matchIndex - 1] == ' '
+        val endIndex = matchIndex + term.length
+        val endsAtBoundary = endIndex == length || this[endIndex] == ' '
+        if (startsAtBoundary && endsAtBoundary) return true
+        matchIndex = indexOf(term, startIndex = matchIndex + 1)
+    }
+    return false
+}
 
 private val combiningMarksRegex = Regex("\\p{Mn}+")
 private val nonAlphanumericRegex = Regex("[^\\p{L}\\p{Nd}]+")

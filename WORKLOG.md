@@ -28,12 +28,20 @@ Las skills locales privadas y el tooling interno de agentes no forman parte de e
 
 Cuando la tarea sea visual o de UX, validar en telefono fisico si es posible. Este proyecto no debe darse por terminado solo porque compile o se vea aceptable en escritorio/emulador.
 
-No ejecutar emuladores ni levantar la app localmente en esta computadora salvo pedido explicito. Preferir:
+Elegir verificaciones proporcionales al cambio y conservar los datos de usuario. Combinar cuando corresponda:
 
 - inspeccion estatica
 - build debug
 - capturas existentes
 - instalacion/prueba en telefono fisico
+
+## Estado compartido y publicación
+
+- Los ViewModels envían acciones a repositorios compartidos. `ActiveSessionRepository` coordina pantalla, minirreproductor y notificaciones; los gestos y la geometría permanecen en Compose.
+- La copia pública conserva su historial, licencia MIT y atribución del desarrollo con IA. No importar el historial privado ni publicar credenciales, firmas, preferencias de usuario, configuraciones de máquina o herramientas internas.
+- Las capturas y el GIF usan datos ficticios en un paquete aislado; esos datos no se incorporan a la APK distribuida.
+- En Windows, `scripts/publish-github-debug.ps1 -Mode Prepare` incrementa la versión, ejecuta pruebas y lint, compila debug y verifica el certificado. Después de guardar y subir el código de esa versión, `-Mode Publish -NotesFile <archivo>` verifica de nuevo el APK y la versión pública antes de crear la release.
+- El contrato usa `v<VERSION_NAME>-debug-<VERSION_CODE>` y un único asset APK. La firma estable esperada es pública; su clave y contraseña permanecen fuera del repositorio. Si el certificado difiere del lanzamiento anterior, resolver la compatibilidad antes de publicar o autorizar expresamente la transición con `-AllowLegacySignatureChange` y un aviso visible para los usuarios.
 
 Capturas historicas de dispositivo viven en:
 

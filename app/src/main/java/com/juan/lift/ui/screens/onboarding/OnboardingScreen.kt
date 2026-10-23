@@ -1,6 +1,14 @@
 package com.juan.lift.ui.screens.onboarding
 
 import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
+import com.juan.lift.ui.components.ScreenMotionMillis
+import com.juan.lift.ui.components.ScreenMotionEasing
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
@@ -14,6 +22,8 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
@@ -49,6 +59,11 @@ import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import com.juan.lift.R
 import com.juan.lift.data.AvatarChoice
 import com.juan.lift.data.LiftProfile
@@ -62,22 +77,25 @@ import com.juan.lift.ui.theme.LiftAccentMint
 import com.juan.lift.ui.theme.LiftAccentOrange
 import com.juan.lift.ui.theme.LiftAccentViolet
 import com.juan.lift.ui.theme.liftTintedSurface
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
 
 @Composable
-fun OnboardingScreen(onFinish: (LiftProfile) -> Unit) {
-    var step by remember { mutableIntStateOf(0) }
-    var name by remember { mutableStateOf("") }
-    var avatar by remember { mutableStateOf(AvatarChoice.NEUTRAL) }
-    var focus by remember { mutableStateOf("Entrenar mejor") }
-    var equipment by remember { mutableStateOf(setOf("Sin equipo")) }
-    var units by remember { mutableStateOf(UnitPreference.KG) }
-    var error by remember { mutableStateOf("") }
-    val heroScale by animateFloatAsState(targetValue = if (step == 0) 1.04f else 0.96f, animationSpec = tween(520), label = "onboarding-hero-scale")
+fun OnboardingScreen(onFinish: (LiftProfile) -> Unit, model: OnboardingViewModel = viewModel()) {
+    val state by model.uiState.collectAsStateWithLifecycle()
+    val step = state.step
+    val name = state.name
+    val avatar = state.avatar
+    val focus = state.objective
+    val equipment = state.equipment
+    val units = state.units
+    val error = state.error
+    val heroScale by animateFloatAsState(targetValue = if (step == 0) 1.04f else 0.96f, animationSpec = tween(ScreenMotionMillis, easing = ScreenMotionEasing), label = "onboarding-hero-scale")
 
     Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
         OnboardingBackdrop(step = step)
         LazyColumn(
-            modifier = Modifier.fillMaxSize(),
+            modifier = Modifier.fillMaxSize().navigationBarsPadding().imePadding(),
             contentPadding = PaddingValues(start = 22.dp, top = 28.dp, end = 22.dp, bottom = 28.dp),
             verticalArrangement = Arrangement.spacedBy(18.dp),
         ) {
@@ -93,38 +111,58 @@ fun OnboardingScreen(onFinish: (LiftProfile) -> Unit) {
             }
             item {
                 Surface(
-                    modifier = Modifier.fillMaxWidth().animateContentSize(),
+                    modifier = Modifier.fillMaxWidth(),
                     shape = MaterialTheme.shapes.extraLarge,
                     color = MaterialTheme.colorScheme.surfaceContainerLow,
                     shadowElevation = 0.dp,
                 ) {
+                    AnimatedContent(
+                        targetState = step,
+                        transitionSpec = {
+                            val direction = if (targetState > initialState) 1 else -1
+                            (slideInHorizontally(tween(ScreenMotionMillis, easing = ScreenMotionEasing)) { direction * it / 5 } +
+                                fadeIn(tween(200, delayMillis = 35))) togetherWith
+                                (slideOutHorizontally(tween(ScreenMotionMillis, easing = ScreenMotionEasing)) { -direction * it / 7 } +
+                                    fadeOut(tween(160)))
+                        },
+                        label = "onboardingStepSurface",
+                    ) { visibleStep ->
                     Column(Modifier.padding(18.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(16.dp)) {
                         LiftIllustration(
-                            resId = when (step) {
+                            resId = when (visibleStep) {
                                 0 -> R.drawable.lift_session_character_mat_card
                                 1 -> R.drawable.lift_avatar_profile
                                 2 -> R.drawable.lift_home_equipment
                                 else -> R.drawable.lift_checklist_dumbbells
                             },
-                            size = if (step == 1) 150.dp else 210.dp,
+                            size = if (visibleStep == 1) 150.dp else 210.dp,
                             modifier = Modifier.scale(heroScale),
                         )
-                        when (step) {
+                        when (visibleStep) {
                             0 -> WelcomeStep()
-                            1 -> NameStep(name, { name = it.take(32); error = "" }, avatar, { avatar = it }, error)
-                            2 -> SetupStep(focus, { focus = it }, equipment, { item ->
-                                equipment = if (item in equipment && equipment.size > 1) equipment - item else equipment + item
-                            }, units, { units = it })
+                            1 -> NameStep(name, model::changeName, avatar, model::chooseAvatar, error)
+                            2 -> SetupStep(focus, model::chooseObjective, equipment, model::toggleEquipment, units, model::chooseUnits)
                             else -> ReadyStep(name = name.ifBlank { "tu" }, focus = focus, equipment = equipment)
                         }
                     }
+                    }
                 }
+            }
+            if (step != 1 && error.isNotBlank()) {
+                item { Text(error, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
             }
             item {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
                     if (step > 0) {
                         Surface(
-                            modifier = Modifier.weight(0.42f).height(56.dp).noRippleClickable { step -= 1 },
+                            modifier = Modifier
+                                .weight(0.42f)
+                                .height(56.dp)
+                                .noRippleClickable { model.back() }
+                                .semantics {
+                                    role = Role.Button
+                                    contentDescription = "Atrás"
+                                },
                             shape = CircleShape,
                             color = MaterialTheme.colorScheme.surfaceContainerLow,
                             shadowElevation = 0.dp,
@@ -136,26 +174,7 @@ fun OnboardingScreen(onFinish: (LiftProfile) -> Unit) {
                     }
                     LiftPrimaryButton(
                         text = if (step == 3) "Entrar a Lift" else if (step == 0) "Empezar" else "Continuar",
-                        onClick = {
-                            when {
-                                step == 1 && name.isBlank() -> error = "Escribe tu nombre para continuar."
-                                step < 3 -> {
-                                    error = ""
-                                    step += 1
-                                }
-                                else -> onFinish(
-                                    LiftProfile(
-                                        name = name.trim(),
-                                        avatar = avatar,
-                                        objective = focus,
-                                        equipment = equipment,
-                                        units = units,
-                                        theme = ThemePreference.DARK,
-                                        dynamicColorEnabled = false,
-                                    ),
-                                )
-                            }
-                        },
+                        onClick = { model.continueOrFinish(onFinish) },
                         modifier = Modifier.weight(1f),
                         icon = if (step == 3) Icons.Rounded.Check else Icons.AutoMirrored.Rounded.ArrowForward,
                     )
@@ -173,6 +192,13 @@ private fun WelcomeStep() {
             "Crea una rutina simple, registra lo que haces y vuelve mañana con una señal clara de progreso.",
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center,
+        )
+        Text(
+            "Sin cuenta ni conexión. Todo queda en este teléfono.",
+            style = MaterialTheme.typography.labelMedium,
+            color = MaterialTheme.colorScheme.primary,
+            fontWeight = FontWeight.SemiBold,
             textAlign = TextAlign.Center,
         )
     }
@@ -203,6 +229,7 @@ private fun NameStep(
                 unfocusedContainerColor = MaterialTheme.colorScheme.surface,
             ),
         )
+        SectionLabel("Avatar")
         ChoiceRow(
             options = AvatarChoice.entries.map { it.label() },
             selected = avatar.label(),
@@ -228,7 +255,7 @@ private fun SetupStep(
         ChoiceRow(listOf("Entrenar mejor", "Fuerza", "Movilidad", "Salud"), focus, onFocus)
         SectionLabel("Equipo")
         MultiChoiceWrap(listOf("Sin equipo", "Mancuernas", "Bandas", "Mat", "Banco"), equipment, onEquipment)
-        SectionLabel("Peso")
+        SectionLabel("Unidades de peso")
         ChoiceRow(listOf("kg", "lb"), if (units == UnitPreference.KG) "kg" else "lb") { onUnits(if (it == "kg") UnitPreference.KG else UnitPreference.LB) }
     }
 }
@@ -282,7 +309,14 @@ private fun MultiChoiceWrap(options: List<String>, selected: Set<String>, onTogg
 @Composable
 private fun OnboardingChip(label: String, selected: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit) {
     Surface(
-        modifier = modifier.height(44.dp).noRippleClickable(onClick = onClick),
+        modifier = modifier
+            .height(48.dp)
+            .noRippleClickable(onClick = onClick)
+            .semantics {
+                role = Role.Button
+                this.selected = selected
+                contentDescription = if (selected) "$label, seleccionado" else label
+            },
         shape = CircleShape,
         color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surface,
         shadowElevation = 0.dp,

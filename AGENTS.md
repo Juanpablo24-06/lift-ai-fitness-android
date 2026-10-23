@@ -6,7 +6,7 @@ Lift es una app Android local-first para crear rutinas, organizar entrenamientos
 
 ## Antes De Trabajar
 
-1. Lee `README.md`, `PRODUCT.md`, `ARCHITECTURE.md`, `DECISIONS.md` y `WORKLOG.md`.
+1. Lee `PROJECT_MAP.md` y las fuentes necesarias: `README.md`, `PRODUCT.md`, `ARCHITECTURE.md`, `DECISIONS.md` y `WORKLOG.md`.
 2. Revisa el estado real del codigo antes de asumir que la documentacion esta actualizada.
 3. Respeta cambios locales existentes. Si hay archivos modificados que no tocaste, trabaja alrededor de ellos.
 4. Si la tarea es visual, mira primero las referencias en `Diseño final/` y `stitch/`.
@@ -32,7 +32,7 @@ Lift es una app Android local-first para crear rutinas, organizar entrenamientos
 - La semana de rutina usa `Entreno` y `Recuperación`; no reintroducir `Libre`.
 - El texto visible de UI debe estar en espanol.
 - Priorizar experiencia real en telefono fisico y hardware modesto.
-- No ejecutar emuladores ni levantar la app localmente en esta computadora salvo pedido explicito; puede no aguantarlo. Preferir build, inspeccion estatica, capturas existentes y pruebas en telefono fisico.
+- Validar con pruebas automáticas y una revisión visual dirigida cuando el cambio lo requiera, conservando los datos del usuario.
 - Mantener la app local-first usando `SharedPreferences`/estado local hasta que se decida otra persistencia.
 
 ## Reglas Visuales
@@ -48,7 +48,7 @@ Lift es una app Android local-first para crear rutinas, organizar entrenamientos
 
 ## Arquitectura Y Codigo
 
-- Mantener dependencias simples y hacia adelante: `types`/`data`/`config` -> `ui/theme` -> `ui/components` -> `ui/navigation` -> `ui/screens`.
+- Mantener dependencias simples y hacia adelante: `types`/`config` -> `data`/`domain` -> ViewModels -> UI; `app/` compone las dependencias compartidas. La UI envía acciones y observa estado de solo lectura.
 - No definir modelos de dominio dentro de pantallas.
 - Extraer patrones repetidos a `ui/components`.
 - Usar Compose real, no screenshots como UI.

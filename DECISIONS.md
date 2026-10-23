@@ -114,13 +114,13 @@ Motivo: puede ayudar en art direction y referencias visuales, pero no debe ensuc
 
 Decision: las futuras skills locales deben nacer de procesos dificiles, repetidos o fragiles, no de cada aprendizaje suelto.
 
-Motivo: una skill agrega contexto y puede condicionar demasiado al agente. Para conocimiento simple alcanza `WORKLOG.md` o `DECISIONS.md`; para un flujo con pasos claros, validacion y uso frecuente, una skill local en `.agents/skills/` puede acelerar el trabajo.
+Motivo: una skill agrega contexto y puede condicionar demasiado al agente. Para conocimiento simple alcanza `WORKLOG.md` o `DECISIONS.md`; los procesos repetibles de esta copia pública se documentan sin incluir tooling privado.
 
-## No Ejecutar Apps Pesadas En Esta Computadora
+## Validacion Local Proporcional (actualiza la restriccion de hardware anterior)
 
-Decision: no levantar emuladores ni ejecutar la app localmente en esta computadora salvo pedido explicito.
+Decision: se permite ejecutar emuladores y la app localmente cuando aporten evidencia al trabajo autorizado. Preferir pruebas automaticas dirigidas y revision visual de estados relevantes, sin ciclos innecesarios de capturas o analisis por IA.
 
-Motivo: el hardware puede no aguantar bien flujos pesados. Para este proyecto conviene priorizar build, analisis estatico, capturas existentes y validacion en telefono fisico.
+Motivo: la computadora actual ya no requiere la antigua restriccion de potencia. La prioridad de eficiencia es el costo de uso de IA; no se reduce la validacion necesaria ni el requisito de rendimiento en telefonos modestos.
 
 ## 2026-05-11 - Progreso Solo Con Datos Reales
 
@@ -132,7 +132,7 @@ Motivo: el valor principal de esta etapa es que la app sea funcional y confiable
 
 Decision: usar la biblioteca offline grande del repo para alimentar el buscador de ejercicios y la creacion de rutinas, manteniendo los IDs antiguos de `BaseExercises` para no romper rutinas guardadas.
 
-Motivo: `Entrenar` necesita servir para buscar ejercicios sin crear rutina, y crear rutinas necesita una base amplia. El costo es que compilar Kotlin tarda mas al incluir el catalogo generado; se acepta mientras la app siga compilando en esta maquina sin emulador.
+Motivo: `Entrenar` necesita servir para buscar ejercicios sin crear rutina, y crear rutinas necesita una base amplia. El costo es que compilar Kotlin tarda mas al incluir el catalogo generado; se acepta manteniendo la compilacion y la experiencia de uso verificadas; no implica una prohibicion de emuladores.
 
 ## 2026-05-12 - Tabs Principales Sin Recargar NavHost
 
@@ -141,6 +141,12 @@ Decision: la bottom nav y el swipe mueven el `HorizontalPager` directamente; el 
 Motivo: navegar el `NavHost` entre tabs principales en cada tap producia recomposiciones pesadas en telefono y hacia que la barra pareciera trabarse, especialmente al volver a `Inicio`.
 
 Regla practica: durante swipe manual, la bottom nav debe inferir el destino desde `currentPage + currentPageOffsetFraction` con un umbral pequeno y usar `targetPage` solo como apoyo. Si solo espera `currentPage`/`settledPage`, se siente tarde; si el swipe cambia tambien el destino programatico, el pager puede pelear con el dedo.
+
+## 2026-09-01 - Bottom Nav Como Capsula Flotante
+
+Decision: la navegacion principal se presenta como una sola capsula flotante centrada, sin una superficie opaca de ancho completo detras. Dentro de ella, una capsula de seleccion se desplaza entre `Inicio`, `Entrenar` y `Perfil`.
+
+Motivo: mantiene visible el contenido hasta el borde y hace que la navegacion se sienta como un control tactil propio de Lift. Durante swipe manual, la posicion y el enfasis visual deben interpolar con la posicion fraccionaria del pager; al tocar un destino, la misma capsula acompana la animacion o el salto ya definido por `MainTabsPager`.
 
 ## 2026-05-12 - Ejercicios Con Detalle E Imagen Opcional
 
@@ -166,6 +172,12 @@ Decision: dentro de `Entrenar`, crear rutina usa un boton flotante `+` abajo a l
 
 Motivo: `Inicio` ya responde que toca hoy. `Entrenar` debe ser gestor y buscador, no repetir una tarjeta de sesion activa. El FAB deja la accion de crear siempre disponible sin agregar otra tarjeta antigua dentro del scroll.
 
+## 2026-07-13 - Entrenar Usa Creacion Rapida Y Busqueda Elevada
+
+Decision: el FAB de `Entrenar` conserva su posicion, pero el `+` gira a `X` y despliega `Nueva rutina` y `Nuevo ejercicio` como acciones ligeras. El buscador ya no inserta resultados dentro del scroll principal: abre una vista interna opaca que sube suavemente, ocupa la cabecera y mantiene `Entrenar` montado debajo.
+
+Motivo: rutina y ejercicio son creaciones hermanas, mientras que cargar busqueda, filtros, resultados y rutinas en una sola composicion hacia que la pantalla se sintiera acumulada. La capa interna da continuidad sin un cambio brusco ni perder el estado anterior.
+
 ## 2026-05-12 - Pantallas Internas Animadas Y Bottom Nav Temporal
 
 Decision: las rutas internas usan transiciones suaves de fade/slide y la bottom nav se oculta con `AnimatedVisibility` cuando la pantalla abierta no la necesita. Vistas internas dentro de una tab, como detalle de ejercicio en `Entrenar` o secciones de `Perfil`, avisan a la shell para esconder la barra y la devuelven al cerrar.
@@ -177,6 +189,8 @@ Motivo: cortar la barra de golpe al abrir Semana, Progreso, detalles o Perfil se
 Decision: crear rutina queda reducido a `Semana` y `Ejercicios`. No se pide objetivo, nivel ni minutos manuales. La duracion se estima desde ejercicios, series, tiempos y descansos.
 
 Motivo: el usuario quiere que la rutina se configure desde lo que realmente se va a entrenar. Los minutos escritos a mano y los objetivos genericos alargaban el flujo sin aportar registro real.
+
+Actualizacion: desde 2026-07-04, `Semana` y `Ejercicios` ya no son pasos visuales separados; la decision vigente esta en `Crear Rutina Unificado Sin Programacion Por Fecha`.
 
 ## 2026-05-17 - Plantilla Por Serie Y Registro Del Dia
 
@@ -221,3 +235,111 @@ Decision: Lift mantiene el mismo diseno visible, pero el catalogo de ejercicios 
 Motivo: el usuario quiere seguir agregando funciones sin que `Entrenar`, biblioteca o sesion activa se traben en telefono modesto. El catalogo puede crecer mucho, por lo que la app no debe reconstruir listas/mapas completos ni decodificar imagenes grandes para miniaturas.
 
 Regla practica: usar `exerciseCatalogSnapshot(customExercises)` como unica entrada para base + personalizados. Usar `find(id)` para lookups puntuales, `byId` solo cuando de verdad se necesita el mapa completo, `filterExercises`/`filterBaseExercises`/`filterCustomExercises` para busqueda, y paginar resultados con `LazyColumn` keyed. Las filas usan `thumb_*`; las imagenes de mayor resolucion quedan para detalles o ilustraciones grandes.
+
+## 2026-07-04 - Project Map Como Router De Trabajo
+
+Decision: `AGENTS.md` deja de exigir leer todos los `.md` principales para cualquier tarea y pasa a exigir primero `PROJECT_MAP.md`. El mapa define scopes, archivos principales, cruces normales y limites de cada area. `README.md`, `PRODUCT.md`, `ARCHITECTURE.md`, `DECISIONS.md` y `WORKLOG.md` siguen siendo fuentes de verdad, pero se leen completas solo cuando el scope o el riesgo lo justifica.
+
+Motivo: el proyecto ya tiene suficiente documentacion para orientar bien a agentes y personas, pero leerla completa por defecto encarece tareas pequeñas y puede mezclar contexto innecesario. Un router corto mantiene foco sin perder seguridad.
+
+Regla practica: actualizar `PROJECT_MAP.md` cuando cambien responsabilidades entre bloques, aparezcan archivos clave o un scope empiece a requerir/evitar otro archivo. No usarlo como diario ni reemplazar `WORKLOG.md`.
+
+## 2026-07-04 - Crear Rutina Unificado Sin Programacion Por Fecha
+
+Decision: el creador de rutinas pasa a una sola pantalla con nombre, dias, secciones de ejercicios y recordatorio opcional. Se elimina la programacion por fecha del flujo de creacion.
+
+Motivo: el usuario quiere un flujo mas directo donde semana y ejercicios conviven en la misma superficie, con acciones inferiores adaptativas y menos decision administrativa antes de armar el entrenamiento.
+
+Regla practica: no reintroducir pasos separados `Semana`/`Ejercicios` como experiencia obligatoria ni calendario de inicio/fin dentro del creador. Los ejercicios agregados se muestran como tarjetas compactas expandibles; tocar la tarjeta abre la configuracion de series, reps, tiempo, peso/resistencia y descanso. El recordatorio inicia apagado, muestra solo icono y, al activarse, guarda/muestra la hora elegida sin fila de dias.
+
+## 2026-07-10 - Rutinas Sin Dias Y Editor Compartido
+
+Decision: una rutina puede guardarse sin dias, pero queda pausada. Activarla o empezarla requiere elegir al menos un dia; si la edicion se abrio por ese motivo, guardar los dias activa la rutina. La unica validacion estructural de ejercicios es que exista al menos uno en cualquier seccion.
+
+Motivo: los dias y la distribucion entre `Calentamiento` y `Principal` no deben bloquear un borrador valido ni imponer una organizacion artificial. A la vez, una rutina sin programacion no debe alimentar `Inicio`, `Entrenar` ni una sesion activa.
+
+Regla practica: creacion y detalle reutilizan `RoutineExerciseEditor`, `RoutineEditorState` y `VerticalWheelPicker`. El estado visual estable de cada tarjeta usa identificadores temporales de UI y no cambia IDs ni el codec persistido. El descanso sigue siendo un unico valor total en segundos, limitado a `5..300` en pasos de `5`.
+
+## 2026-07-10 - Patrones De Lectura Y Edicion Integrados
+
+Decision: las pantallas de detalle que alternan lectura y edicion usan un encabezado fijo con degradado hacia el fondo, acciones inferiores flotantes sin panel solido y controles de dominio ocultos en lectura. La expansion permanece disponible; intentar modificar un valor bloqueado anima brevemente el lapiz, sin mensajes.
+
+Motivo: lectura y edicion deben sentirse como estados de una misma pantalla, no como dos disenos distintos ni como formularios permanentemente activos.
+
+Regla practica: reutilizar variantes `editable` de los componentes existentes. Hora y minutos pueden usar rueda; opciones binarias como AM/PM deben ser directas. El valor de una rueda que se confirma debe leerse desde el elemento visualmente centrado, incluso antes de que termine la inercia.
+
+## 2026-07-10 - Estructura Compartida De Rutinas
+
+Decision: creacion, detalle y edicion comparten `RoutineHeaderRow`, `RoutineDaysSelector`, `RoutineExerciseSwipeContainer` y `RoutineExerciseSelectionBar`. El detalle puede mantener su header fijo con degradado, pero la fila base, medidas y tipografia nacen del mismo componente que creacion.
+
+Motivo: las tres superficies representan el mismo dominio y no deben evolucionar como disenos paralelos. El modo solo activa u oculta capacidades; no cambia el lenguaje visual.
+
+Regla practica: no agregar bordes de acento alrededor de la tarjeta completa. El resumen informativo no lleva contenedor exterior ni interaccion y se oculta con `shrinkVertically + fadeOut` al editar. El swipe horizontal mantiene `96 dp` de umbral y `132 dp` de recorrido maximo; no crear una segunda fisica para detalle.
+
+## 2026-07-19 - Ejercicios Personalizados Con Seguimiento Cerrado
+
+Decision: `SavedExercise.trackingMode` es la unica fuente de verdad del metodo de registro y contiene ocho variantes cerradas. El creador conserva un state holder compartido entre rutas internas, copia fotos al almacenamiento privado y resuelve el visual en orden imagen, icono y predeterminado.
+
+Motivo: una etiqueta libre no alcanza para decidir campos de rutina, sesion e historial. El borrador tampoco puede viajar serializado por argumentos sin volver fragil la navegacion.
+
+Regla practica: el codec sigue en formato v1 y agrega columnas opcionales al final. Los nombres antiguos `REPS`, `TIME` y `RESISTANCE` se migran respectivamente a peso corporal/reps, duracion y asistencia. `RoutineSetPlan` y `WorkoutSetLog` conservan distancia en un campo propio; no reutilizar peso o duracion para representarla.
+
+## 2026-07-19 - Sesion Activa Como Rutina Ejecutable
+
+Decision: al comenzar una rutina se conserva visible su estructura completa. El ejercicio actual integra el registro y cada serie tiene un check tactil; completar una serie inicia automaticamente el descanso configurado y el panel permite sumar tiempo, pausar, reanudar o saltar.
+
+Motivo: separar el entrenamiento en una tarjeta aislada por paso ocultaba el contexto y hacía difícil anticipar lo siguiente. La rutina ejecutable mantiene claridad sin crear un segundo modelo de configuración.
+
+Regla practica: el historial pertenece al ejercicio y deriva de `WorkoutSession.exerciseLogs`. Si la rutina asociada todavía existe se puede abrir; si fue eliminada se conserva el registro con estado inaccesible.
+
+Actualizacion: la sesion manual no tiene un ejercicio obligatorio ni un cursor que bloquee el orden. Cada serie mantiene su propio borrador y puede completarse o corregirse de forma independiente. El modo automatico es una vista de concentracion opcional que recorre la primera serie pendiente sin crear un segundo registro; entrar o salir conserva exactamente el mismo estado.
+
+Las notas se guardan en `WorkoutExerciseLog.note` y son compatibles con sesiones antiguas porque el codec añade el campo al final del registro interno. Los sonidos de sesión usan WAV de Mixkit cargados con `SoundPool`; origen y licencia quedan documentados en `docs/MIXKIT_SOUNDS.md`.
+
+## 2026-07-19 - Retorno Sin Reentrada Visual
+
+Decision: al hacer `popBackStack`, la pantalla destino no ejecuta una transición de entrada. Solo la pantalla superior sale y deja visible la anterior.
+
+Regla practica: los catálogos de ejercicios se inicializan desde `ExerciseCatalogSnapshot` cacheado. No mostrar `Preparando ejercicios` al volver si el mismo catálogo ya existía antes de abrir la pantalla hija.
+
+## 2026-07-20 - Semana Navegable Y Sesion En Dos Modos
+
+Decision: `Tu semana` conserva una sola gráfica contextual, pero permite navegar por semanas. Las barras de cada día se reutilizan por posición y animan altura, ancho, color y escala; una semana futura muestra el plan derivado de las rutinas vigentes.
+
+Decision: la sesión manual conserva la estructura completa de la rutina y el lenguaje visual anterior de Lift. El modo automático es una superficie de concentración distinta, fija y sin scroll: muestra una sola serie o el descanso activo y comparte los mismos borradores con el modo manual.
+
+Regla practica: no convertir el modo automático en una variante de la lista desplazable. El botón Atrás dentro de ese modo vuelve a la sesión manual sin descartar series, campos ni notas.
+
+## 2026-09-16 - Medidas Estables Del Dock De Sesion
+
+Decision: la fila compacta de la sesion minimizada mide `70 dp` y la fila de navegacion principal conserva `68 dp`. Cuando ambas estan visibles, la superficie de la capsula mide `138 dp`, sin contar el inset de navegacion de Android ni el desplazamiento visual sobre ese inset.
+
+Motivo: los controles contextuales de tiempo, descanso y avance deben adaptarse dentro del panel; agregar acciones no puede hacer crecer progresivamente la capsula ni volverla dominante sobre el contenido.
+
+Regla practica: las medidas viven en `BottomDockDimensions`. Si falta espacio, reducir suavemente iconos, separaciones o contenido contextual; no aumentar la altura fija sin una nueva decision explicita de producto.
+
+## 2026-09-30 - Rutina compacta y expandida
+
+La referencia final conserva fecha y switch agrupados, nombre, ejercicios antes de minutos, semana con barras pequeñas y acción lateral integrada. Se elimina la perforación, los recortes y el corte del ticket; el + sigue siendo independiente. `RoutinePlanHero` es la cabecera real de ambos estados: pliega fecha/acción y transforma las barras en días expandidos sin reemplazar el título.
+
+La transición de 340 ms interpola los límites reales de la tarjeta hacia el viewport. El origen se congela al tocar y descuenta el inset superior; solo se oculta la tarjeta elegida. El detalle real se redistribuye dentro de esa superficie, sin snapshots, overlays compartidos anidados ni duplicación del estado de edición. Navigation Compose conserva back e interrupción; la geometría transitoria se limpia al terminar el regreso.
+
+El dock mantiene ancho adaptativo e insets; el cuello se afina antes de abrir un espacio real entre comenzar y editar. Reutiliza `NavItem` durante el cambio de contenido y conserva cancelar/guardar en edición. Un scrim inferior suave permite distinguir ambos volúmenes de las tarjetas que pasan detrás.
+
+Refinamiento: el título reserva dos líneas con ellipsis y el estado tiene un slot fijo, por lo que el nombre no modifica la altura compacta. Cada barra de día crece hacia su círculo usando un único dibujo y una etiqueta persistente. El dock se dibuja una sola vez fuera de `NavHost`; `MainTabsPager` publica su presentación y el detalle publica callbacks hacia su editor real. Ambos usan el mismo reloj del detalle. La tarjeta original se oculta solo cuando la superficie real ya está colocada; no hay relevo entre destinos de navegación al abrir o cerrar. El origen se conserva hasta retirar el detalle. El dock tiene una capa superior explícita durante toda la expansión. Los taps adicionales no reemplazan el origen durante una transformación.
+
+Si el detalle está desplazado, el cierre primero recupera su cabecera y luego contrae la superficie con el mismo reloj. Iniciar una sesión conserva el detalle montado detrás de la sesión para volver a él; finalizar el entrenamiento cierra esa escena y sigue el flujo normal hacia Inicio.
+
+Pulido: una curva sin rebote distribuye mejor la velocidad de expansión; superficie y contenido usan fases suaves. El cuello del dock termina antes de abrir un espacio de 18 dp, compartido por el dibujo y los controles reales.
+
+
+El contenido de la lista sale gradualmente con el reloj de la expansion; la superficie y los controles permanecen en capas superiores. El + de Entrenar y Editar comparten un unico control en QuickCreateControlHost. Sus limites se miden en el layout real; el origen se congela al abrir y el dock reserva el destino sin dibujar otro boton. La animacion espera al destino y conserva la misma geometria al cerrar. El menu y el editor mantienen su estado en sus pantallas; el host reutiliza sus callbacks. Las entradas sin origen visible conservan el control habitual del dock.
+
+
+## Capas, MVVM y flujo unidireccional
+
+Lift usa capas y ViewModels por funcionalidad, con estado de solo lectura y acciones explicitas. No se introduce una arquitectura hexagonal completa ni un caso de uso por setter CRUD. Las reglas compartidas y la finalizacion durable de sesiones viven fuera de Compose.
+
+LiftApplication/LiftContainer conservan las dependencias compartidas por Activity y servicio. Los borradores pertenecen al ViewModel de su flujo y usan SavedStateHandle. Geometria, foco, scroll, permisos y animacion permanecen en UI; las escenas retenidas conservan contenido hasta concluir el cierre.
+
+Se preservan SharedPreferences, codecs y datos. No se anticipa Room, backend o sync. ARCHITECTURE.md describe los limites y docs/MVVM_MIGRATION.md registra la validacion.

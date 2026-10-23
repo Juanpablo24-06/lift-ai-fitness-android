@@ -1,7 +1,9 @@
 package com.juan.lift.data
 
 fun totalPlannedSetCount(items: List<RoutineExercise>): Int =
-    items.sumOf { item -> item.effectiveSetPlans().size.coerceAtLeast(1) }
+    items.sumOf { item ->
+        if (item.setPlans.isEmpty() && item.sets <= 0) 0 else item.effectiveSetPlans().size
+    }
 
 fun completedLoggedSetCount(logs: List<WorkoutExerciseLog>): Int =
     logs.sumOf { it.completedSetCount() }

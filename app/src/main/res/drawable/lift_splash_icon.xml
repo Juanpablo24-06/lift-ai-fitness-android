@@ -7,7 +7,9 @@
     <group
         android:name="mark"
         android:pivotX="54"
-        android:pivotY="54">
+        android:pivotY="54"
+        android:translateX="-3.5"
+        android:translateY="-4.5">
         <path
             android:fillAlpha="0.18"
             android:fillColor="#FF000000"

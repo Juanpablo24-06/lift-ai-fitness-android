@@ -1,6 +1,7 @@
 package com.juan.lift.data
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -68,6 +69,7 @@ class ExerciseCatalogSnapshotTest {
             restSeconds = 30,
         )
         val catalog = exerciseCatalogSnapshot(listOf(base.copy(name = "No debe reemplazar"), custom))
+        catalog.prewarmLookupData()
 
         assertEquals(base.name, catalog.find(base.id)?.name)
         assertEquals(custom.name, catalog.find(custom.id)?.name)
@@ -167,5 +169,75 @@ class ExerciseCatalogSnapshotTest {
 
         assertEquals(before, after)
         assertTrue(after.any { it.id == custom.id })
+    }
+
+    @Test
+    fun directSearchRanksExactExerciseNameBeforeDescriptionMatches() {
+        val exact = SavedExercise(
+            id = "exact_row",
+            name = "Remo controlado",
+            type = "Fuerza",
+            mainMuscle = "Espalda",
+            equipment = "Mancuernas",
+            registerMethod = "Peso + repeticiones",
+            restSeconds = 60,
+        )
+        val descriptionOnly = exact.copy(
+            id = "description_row",
+            name = "Tirón sentado",
+            description = "Variante de remo controlado para espalda.",
+        )
+        val catalog = ExerciseCatalogSnapshot(
+            baseExercises = listOf(descriptionOnly, exact),
+            customExercises = emptyList(),
+        )
+
+        val results = catalog.filterExercises(query = "remo controlado")
+
+        assertEquals(exact.id, results.first().id)
+    }
+
+    @Test
+    fun searchMatchesWordPrefixesButNotTextInsideAnotherWord() {
+        val butterfly = SavedExercise(
+            id = "butterfly",
+            name = "Apertura en máquina",
+            type = "Fuerza",
+            mainMuscle = "Pecho",
+            equipment = "Máquina",
+            registerMethod = "Peso + repeticiones",
+            restSeconds = 60,
+            searchAliases = listOf("Butterfly"),
+        )
+        val buttKick = butterfly.copy(
+            id = "butt_kick",
+            name = "Talón al glúteo a una pierna",
+            searchAliases = listOf("Single Leg Butt Kick"),
+        )
+        val catalog = ExerciseCatalogSnapshot(
+            baseExercises = listOf(butterfly, buttKick),
+            customExercises = emptyList(),
+        )
+
+        val results = catalog.filterExercises(query = "butt")
+
+        assertTrue(results.any { it.id == buttKick.id })
+        assertFalse(results.any { it.id == butterfly.id })
+    }
+
+    @Test
+    fun catalogTrackingModesAreNotCollapsedToDuration() {
+        val catalog = exerciseCatalogSnapshot(emptyList())
+        val sitUp = catalog.baseExercises.first { it.id == "catalog_3_4_sit_up" }
+        val machineCrunch = catalog.baseExercises.first { it.id == "catalog_ab_crunch_machine" }
+        val timedStretch = catalog.baseExercises.first { it.id == "catalog_90_90_hamstring" }
+        val verticalSwing = catalog.baseExercises.first { it.id == "catalog_vertical_swing" }
+        val stationaryBike = catalog.baseExercises.first { it.id == "catalog_bicycling_stationary" }
+
+        assertEquals(TrackingMode.BODYWEIGHT_REPS, sitUp.trackingMode)
+        assertEquals(TrackingMode.WEIGHT_REPS, machineCrunch.trackingMode)
+        assertEquals(TrackingMode.DURATION, timedStretch.trackingMode)
+        assertEquals(TrackingMode.WEIGHT_REPS, verticalSwing.trackingMode)
+        assertEquals(TrackingMode.DURATION_WEIGHT, stationaryBike.trackingMode)
     }
 }

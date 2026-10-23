@@ -8,6 +8,54 @@ import org.junit.Test
 
 class LiftMetricsTest {
     @Test
+    fun weeklyStreakIsNotTruncatedAfterSixteenWeeks() {
+        val today = LocalDate.of(2026, 10, 2)
+        val monday = today.minusDays((today.dayOfWeek.value - 1).toLong())
+        val sessions = (0 until 24).map { week ->
+            WorkoutSession("week-$week", "r1", monday.minusWeeks(week.toLong()).toString(), 20, 1)
+        }
+        val state = LiftAppState(sessions = sessions + sessions.first().copy(id = "same-week"))
+
+        assertEquals(24, weeklyTrainingStreak(state, today))
+        assertEquals(24, progressSummary(state, today).currentStreak)
+        assertEquals(24, weeklyStreakRows(state, today, weeks = 28).takeWhile { it.completed }.size)
+    }
+
+    @Test
+    fun futureOrInvalidDatesCannotExtendTheCurrentWeeklyStreak() {
+        val today = LocalDate.of(2026, 10, 2)
+        val sessions = listOf(
+            WorkoutSession("future", "r1", today.plusDays(1).toString(), 20, 1),
+            WorkoutSession("invalid", "r1", "not-a-date", 20, 1),
+            WorkoutSession("previous", "r1", today.minusWeeks(1).toString(), 20, 1),
+            WorkoutSession("older", "r1", today.minusWeeks(2).toString(), 20, 1),
+        )
+        val state = LiftAppState(sessions = sessions)
+        assertEquals(0, weeklyTrainingStreak(state, today))
+        assertEquals(0, progressSummary(state, today).currentStreak)
+
+        val withToday = state.copy(sessions = sessions + WorkoutSession("today", "r1", today.toString(), 20, 1))
+        assertEquals(3, weeklyTrainingStreak(withToday, today))
+        assertEquals(3, progressSummary(withToday, today).currentStreak)
+    }
+
+    @Test
+    fun explicitIncompleteLogsDoNotFallBackToLegacyTotals() {
+        val log = WorkoutExerciseLog(
+            exerciseId = "push", repsCompleted = 99, durationSeconds = 300,
+            setLogs = listOf(
+                WorkoutSetLog(1, repsCompleted = 12, durationSeconds = 45, completed = false),
+                WorkoutSetLog(2, repsCompleted = -10, durationSeconds = -30, completed = true),
+            ),
+        )
+        assertEquals(0, log.actualCompletedRepCount())
+        assertEquals(0, log.actualCompletedDurationSeconds())
+        val legacy = log.copy(setLogs = emptyList())
+        assertEquals(99, legacy.actualCompletedRepCount())
+        assertEquals(300, legacy.actualCompletedDurationSeconds())
+    }
+
+    @Test
     fun weeklyStatusAlignsMondayToSundayWithActualDates() {
         val monday = LocalDate.of(2026, 5, 11)
         val routine = routine(trainingDays = setOf(1, 3))
@@ -83,6 +131,79 @@ class LiftMetricsTest {
     }
 
     @Test
+    fun progressSummaryPrefersRealLogsWhenSessionAggregatesAreMissing() {
+        val date = LocalDate.of(2026, 5, 11)
+        val session = WorkoutSession(
+            id = "logged",
+            routineId = "r1",
+            date = date.toString(),
+            minutes = 30,
+            completedExercises = 0,
+            completedSets = 0,
+            completedReps = 0,
+            exerciseLogs = listOf(
+                WorkoutExerciseLog(
+                    exerciseId = "push",
+                    setLogs = listOf(
+                        WorkoutSetLog(setNumber = 1, repsCompleted = 10),
+                        WorkoutSetLog(setNumber = 2, repsCompleted = 8),
+                    ),
+                ),
+            ),
+        )
+
+        val summary = progressSummary(LiftAppState(sessions = listOf(session)), referenceDate = date)
+
+        assertEquals(1, summary.completedExercises)
+        assertEquals(2, summary.completedSets)
+        assertEquals(18, summary.completedReps)
+    }
+
+    @Test
+    fun progressSummaryDoesNotExposeNegativeStoredMinutes() {
+        val date = LocalDate.of(2026, 5, 11)
+        val summary = progressSummary(
+            LiftAppState(
+                sessions = listOf(
+                    WorkoutSession("negative", "r1", date.toString(), -20, 0),
+                    WorkoutSession("positive", "r1", date.toString(), 35, 0),
+                ),
+            ),
+            referenceDate = date,
+        )
+
+        assertEquals(35, summary.totalMinutes)
+        assertEquals(35, summary.minutesThisWeek)
+    }
+
+    @Test
+    fun progressSummaryIgnoresIncompleteSetDetails() {
+        val date = LocalDate.of(2026, 5, 11)
+        val session = WorkoutSession(
+            id = "partial",
+            routineId = "r1",
+            date = date.toString(),
+            minutes = 20,
+            completedExercises = 0,
+            exerciseLogs = listOf(
+                WorkoutExerciseLog(
+                    exerciseId = "push",
+                    setLogs = listOf(
+                        WorkoutSetLog(setNumber = 1, repsCompleted = 10, durationSeconds = 30, completed = true),
+                        WorkoutSetLog(setNumber = 2, repsCompleted = 12, durationSeconds = 40, completed = false),
+                    ),
+                ),
+            ),
+        )
+
+        val summary = progressSummary(LiftAppState(sessions = listOf(session)), referenceDate = date)
+
+        assertEquals(1, summary.completedExercises)
+        assertEquals(1, summary.completedSets)
+        assertEquals(10, summary.completedReps)
+    }
+
+    @Test
     fun sessionBuilderAggregatesSetLogsWithoutChangingRoutineTemplate() {
         val session = buildWorkoutSessionFromLogs(
             routineId = "r1",
@@ -123,7 +244,7 @@ class LiftMetricsTest {
             registerMethod = "Repeticiones",
             restSeconds = 90,
             defaultReps = "6-8",
-            trackingMode = TrackingMode.REPS,
+            trackingMode = TrackingMode.BODYWEIGHT_REPS,
         )
 
         val routineExercise = buildRoutineExercise(exercise, RoutineExerciseSection.MAIN)
@@ -143,7 +264,7 @@ class LiftMetricsTest {
             registerMethod = "Repeticiones",
             restSeconds = 60,
             defaultReps = "RPE 8",
-            trackingMode = TrackingMode.REPS,
+            trackingMode = TrackingMode.BODYWEIGHT_REPS,
         )
 
         val routineExercise = buildRoutineExercise(exercise, RoutineExerciseSection.MAIN)

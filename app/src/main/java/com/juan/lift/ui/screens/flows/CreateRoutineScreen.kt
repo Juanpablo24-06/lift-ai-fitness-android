@@ -1,9 +1,24 @@
 package com.juan.lift.ui.screens.flows
 
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.compose.runtime.rememberUpdatedState
+import com.juan.lift.ui.navigation.registerContextDock
+import com.juan.lift.ui.navigation.DockAction
+import com.juan.lift.ui.navigation.AppRoute
+import com.juan.lift.ui.components.LiftScreenOverlay
+
+import androidx.activity.compose.BackHandler
+import androidx.activity.compose.LocalActivity
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.awaitLongPressOrCancellation
+import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -14,26 +29,28 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.ui.input.nestedscroll.NestedScrollSource
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
-import androidx.compose.material.icons.automirrored.rounded.ArrowForward
-import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowLeft
-import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.rounded.Add
-import androidx.compose.material.icons.rounded.CalendarMonth
 import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.FitnessCenter
-import androidx.compose.material.icons.rounded.KeyboardArrowDown
-import androidx.compose.material.icons.rounded.KeyboardArrowUp
-import androidx.compose.material.icons.rounded.Remove
-import androidx.compose.material.icons.rounded.Schedule
+import androidx.compose.material.icons.rounded.Edit
+import androidx.compose.material.icons.rounded.Notifications
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -45,108 +62,130 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.key
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInRoot
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.input.pointer.positionChange
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.zIndex
 import com.juan.lift.data.ExerciseCatalogSnapshot
 import com.juan.lift.data.LiftStateCodec
 import com.juan.lift.data.LiftValidators
 import com.juan.lift.data.RoutineExercise
 import com.juan.lift.data.RoutineExerciseSection
-import com.juan.lift.data.RoutineSetPlan
 import com.juan.lift.data.SavedExercise
 import com.juan.lift.data.SavedRoutine
-import com.juan.lift.data.TrackingMode
 import com.juan.lift.data.buildRoutineExercise
-import com.juan.lift.data.effectiveSetPlans
-import com.juan.lift.data.estimateRoutineDurationMinutes
-import com.juan.lift.data.exerciseCatalogSnapshot
+import com.juan.lift.reminders.requestNotificationPermissionIfNeeded
 import com.juan.lift.ui.components.LiftIllustration
-import com.juan.lift.ui.components.LiftPrimaryButton
+import com.juan.lift.ui.components.ExerciseVisual
+import com.juan.lift.ui.components.LiftExerciseDetailScreen
 import com.juan.lift.ui.components.LiftSearchBar
 import com.juan.lift.ui.components.LiftSecondaryButton
-import com.juan.lift.ui.components.liftIllustrationRes
+import com.juan.lift.data.RoutineEditorEntry
+import com.juan.lift.ui.components.RoutineDragAnchor
+import com.juan.lift.ui.components.RoutineDaysSelector
+import com.juan.lift.ui.components.RoutineExerciseEditorCard
+import com.juan.lift.ui.components.RoutineExerciseSelectionBar
+import com.juan.lift.ui.components.RoutineExerciseSwipeContainer
+import com.juan.lift.ui.components.RoutineHeaderContentTop
+import com.juan.lift.ui.components.RoutineScreenHeader
+import com.juan.lift.ui.components.RoutineReminderBottomSheet
 import com.juan.lift.ui.components.liftIllustrationThumbRes
 import com.juan.lift.ui.components.hasLiftIllustration
 import com.juan.lift.ui.components.noRippleClickable
+import com.juan.lift.data.toRoutineEditorEntry
 import com.juan.lift.ui.theme.LiftAccentGreen
 import com.juan.lift.ui.theme.LiftAccentOrange
 import com.juan.lift.ui.theme.LiftAccentViolet
-import com.juan.lift.ui.theme.liftBlueSurface
 import com.juan.lift.ui.theme.liftTintedSurface
-import java.time.LocalDate
-import java.time.LocalTime
-import java.time.YearMonth
-import java.time.format.TextStyle
+import kotlin.math.roundToInt
 import java.util.Locale
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.launch
+import androidx.compose.ui.platform.LocalFocusManager
 
 private const val ExercisePickerPageSize = 40
 
-private object RoutineDraft {
-    var name = ""
-    var dayStates = defaultDayStates()
-    var trainingDays = setOf(1, 3, 5)
-    var suggestedTime = "07:30"
-    var startDate = ""
-    var endDate = ""
-    var warmupExercises: List<RoutineExercise> = emptyList()
-    var mainExercises: List<RoutineExercise> = emptyList()
+private data class RoutineEditorBounds(
+    val uiId: String = "",
+    val left: Float,
+    val top: Float,
+    val right: Float,
+    val bottom: Float,
+) {
+    val height: Float get() = bottom - top
+    val centerY: Float get() = (top + bottom) / 2f
+    fun contains(position: Offset): Boolean = position.x in left..right && position.y in top..bottom
+}
 
-    fun addExercise(exercise: SavedExercise, section: RoutineExerciseSection) {
-        val item = buildRoutineExercise(exercise, section)
-        if (section == RoutineExerciseSection.WARMUP) {
-            if (warmupExercises.none { it.exerciseId == item.exerciseId }) warmupExercises = warmupExercises + item
-        } else {
-            if (mainExercises.none { it.exerciseId == item.exerciseId }) mainExercises = mainExercises + item
-        }
-    }
+private data class RoutineDropTarget(
+    val section: RoutineExerciseSection,
+    val index: Int,
+)
 
-    fun toggleExercise(exercise: SavedExercise, section: RoutineExerciseSection): Boolean {
-        val current = if (section == RoutineExerciseSection.WARMUP) warmupExercises else mainExercises
-        val exists = current.any { it.exerciseId == exercise.id }
-        val next = if (exists) current.filterNot { it.exerciseId == exercise.id } else current + buildRoutineExercise(exercise, section)
-        if (section == RoutineExerciseSection.WARMUP) {
-            warmupExercises = next
-        } else {
-            mainExercises = next
-        }
-        return !exists
-    }
+private data class RoutineSelectionUi(
+    val active: Boolean = false,
+    val count: Int = 0,
+)
 
-    fun reset() {
-        name = ""
-        dayStates = defaultDayStates()
-        trainingDays = setOf(1, 3, 5)
-        suggestedTime = "07:30"
-        startDate = ""
-        endDate = ""
-        warmupExercises = emptyList()
-        mainExercises = emptyList()
-    }
+private data class PendingExerciseDelete(
+    val ids: List<String>,
+)
+
+private data class RoutineDragState(
+    val uiId: String,
+    val sourceSection: RoutineExerciseSection,
+    val anchor: RoutineDragAnchor,
+    val itemHeight: Float,
+    val pointerRootY: Float,
+)
+
+private sealed interface RoutineDisplaySlot {
+    data class Exercise(val entry: RoutineEditorEntry) : RoutineDisplaySlot
+    data object Placeholder : RoutineDisplaySlot
 }
 
 @Composable
 private fun FlowScaffold(
     title: String,
     subtitle: String,
-    section: CreateRoutineSection,
     onBack: () -> Unit,
     floatingContent: (@Composable () -> Unit)? = null,
     content: androidx.compose.foundation.lazy.LazyListScope.() -> Unit,
 ) {
+
     Box(modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
         LazyColumn(
             modifier = Modifier.fillMaxSize().navigationBarsPadding(),
@@ -177,7 +216,6 @@ private fun FlowScaffold(
                     }
                 }
             }
-            item { SectionTrail(current = section) }
             content()
         }
         if (floatingContent != null) {
@@ -194,237 +232,887 @@ private fun FlowScaffold(
 }
 
 @Composable
-fun CreateRoutineStep1Screen(onBack: () -> Unit, onNext: () -> Unit) {
-    var name by remember { mutableStateOf(RoutineDraft.name) }
-    val states = remember { mutableStateListOf<DayColumnState>().apply { addAll(RoutineDraft.dayStates) } }
-    var time by remember { mutableStateOf(RoutineDraft.suggestedTime) }
-    var startDate by remember { mutableStateOf(RoutineDraft.startDate) }
-    var endDate by remember { mutableStateOf(RoutineDraft.endDate) }
-    var pickerTarget by remember { mutableStateOf<DateTarget?>(null) }
-    var month by remember { mutableStateOf(YearMonth.now()) }
-    var error by remember { mutableStateOf("") }
-
-    fun saveDraft() {
-        val trainingDays = states.mapIndexedNotNull { index, state ->
-            if (state == DayColumnState.TRAIN) index + 1 else null
-        }.toSet()
-        RoutineDraft.name = name.trim()
-        RoutineDraft.dayStates = states.toList()
-        RoutineDraft.trainingDays = trainingDays
-        RoutineDraft.suggestedTime = time
-        RoutineDraft.startDate = startDate
-        RoutineDraft.endDate = endDate
-    }
-
-    FlowScaffold("Semana", "Nombre, dias, fechas y hora preferida.", CreateRoutineSection.WEEK, {
-        saveDraft()
-        onBack()
-    }) {
-        item {
-            Surface(modifier = Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.extraLarge, color = MaterialTheme.colorScheme.surfaceContainerLow, shadowElevation = 0.dp) {
-                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Text("Rutina", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold)
-                    SmallTextField("Nombre", name, Modifier.fillMaxWidth()) {
-                        name = it.take(34)
-                        error = ""
-                    }
-                }
+fun CreateRoutineStep1Screen(
+    model: CreateRoutineViewModel,
+    notificationsEnabled: Boolean,
+    onBack: () -> Unit,
+    onAddExercise: (RoutineExerciseSection) -> Unit,
+    onSave: (SavedRoutine) -> Unit,
+) {
+    val activity = LocalActivity.current
+    val focusManager = LocalFocusManager.current
+    val listState = rememberLazyListState()
+    val draft by model.uiState.collectAsStateWithLifecycle()
+    val name = draft.name
+    val states = (1..7).map { if (it in draft.trainingDays) DayColumnState.TRAIN else DayColumnState.REST }
+    val time = draft.suggestedTime
+    val reminderEnabled = draft.reminderEnabled
+    val warmupAdded = draft.entries(RoutineExerciseSection.WARMUP)
+    val mainAdded = draft.entries(RoutineExerciseSection.MAIN)
+    val expandedUiIds = draft.expandedIds
+    var reminderSheetOpen by remember { mutableStateOf(false) }
+    val isSubmitting = draft.submitting
+    val error = draft.error
+    val exerciseCatalog by model.exerciseCatalog.collectAsStateWithLifecycle()
+    var selectionUi by remember { mutableStateOf(RoutineSelectionUi()) }
+    var bulkDeleteSignal by remember { mutableStateOf(0) }
+    var clearSelectionSignal by remember { mutableStateOf(0) }
+    val clearFocusOnScroll = remember {
+        object : NestedScrollConnection {
+            override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
+                if (available != Offset.Zero) focusManager.clearFocus()
+                return Offset.Zero
             }
         }
-        item {
-            WeekSelector(states = states, onChange = { index ->
-                states[index] = states[index].next()
-                error = ""
-            })
-        }
-        item {
-            ScheduleRangeCard(
-                startDate = startDate,
-                endDate = endDate,
-                activeTarget = pickerTarget,
-                onPickStart = { pickerTarget = DateTarget.START },
-                onPickEnd = { pickerTarget = DateTarget.END },
-            )
-        }
-        item {
-            AnimatedVisibility(visible = pickerTarget != null) {
-                CalendarRangePicker(
-                    month = month,
-                    startDate = startDate.toIsoDateOrNull(),
-                    endDate = endDate.toIsoDateOrNull(),
-                    target = pickerTarget ?: DateTarget.START,
-                    onMonthChange = { month = it },
-                    onClearEnd = {
-                        endDate = ""
-                        pickerTarget = null
+    }
+
+    fun saveRoutine() = model.submit(exerciseCatalog, onSave)
+
+    BackHandler(enabled = !reminderSheetOpen && selectionUi.active) {
+        clearSelectionSignal += 1
+    }
+    BackHandler(enabled = !reminderSheetOpen && !selectionUi.active) {
+        onBack()
+    }
+
+    val usesContextDock = registerContextDock(
+        AppRoute.CREAR_RUTINA_1,
+        primary = if (selectionUi.active) DockAction(
+            "Eliminar (${selectionUi.count})", MaterialTheme.colorScheme.error, MaterialTheme.colorScheme.onError,
+            enabled = selectionUi.count > 0, onClick = { bulkDeleteSignal += 1 },
+        ) else DockAction(
+            if (isSubmitting) "Guardando…" else "Crear rutina",
+            if (warmupAdded.isNotEmpty() || mainAdded.isNotEmpty()) LiftAccentGreen else liftTintedSurface(LiftAccentGreen, darkAlpha = .08f),
+            if (warmupAdded.isNotEmpty() || mainAdded.isNotEmpty()) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
+            icon = if (isSubmitting) Icons.Rounded.Check else Icons.Rounded.Add,
+            enabled = (warmupAdded.isNotEmpty() || mainAdded.isNotEmpty()) && !isSubmitting,
+            onClick = { focusManager.clearFocus(); saveRoutine() },
+        ),
+        secondary = if (selectionUi.active) DockAction(
+            "Cancelar", MaterialTheme.colorScheme.surface, MaterialTheme.colorScheme.onSurface,
+            onClick = { clearSelectionSignal += 1 },
+        ) else DockAction(
+            if (reminderEnabled) time else "", liftTintedSurface(LiftAccentViolet, darkAlpha = if (reminderEnabled) .78f else .22f),
+            if (reminderEnabled) Color.White else LiftAccentViolet,
+            icon = Icons.Rounded.Notifications, description = "Recordatorio",
+            onClick = { focusManager.clearFocus(); reminderSheetOpen = true },
+        ),
+        rowHeight = 64f, secondaryWidth = if (selectionUi.active) 112f else if (reminderEnabled) 148f else 68f,
+    )
+
+    Box(modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
+        LazyColumn(
+            state = listState,
+            modifier = Modifier.fillMaxSize().navigationBarsPadding().nestedScroll(clearFocusOnScroll),
+            contentPadding = PaddingValues(start = 20.dp, top = RoutineHeaderContentTop, end = 20.dp, bottom = 136.dp),
+            verticalArrangement = Arrangement.spacedBy(20.dp),
+        ) {
+            item {
+                RoutineNameEditor(
+                    name = name,
+                    onNameChange = model::changeName,
+                )
+            }
+            item {
+                CompactWeekSelector(states = states, onChange = { index ->
+                    focusManager.clearFocus()
+                    model.toggleDay(index)
+                })
+            }
+            item {
+                RoutineExerciseSectionsEditor(
+                    warmupEntries = warmupAdded,
+                    mainEntries = mainAdded,
+                    exerciseById = exerciseCatalog?.byId.orEmpty(),
+                    hostListState = listState,
+                    initialExpandedIds = expandedUiIds,
+                    onExpandedIdsChanged = model::setExpandedIds,
+                    onAddWarmup = {
+                        focusManager.clearFocus()
+                        onAddExercise(RoutineExerciseSection.WARMUP)
                     },
-                    onDateSelected = { date ->
-                        when (pickerTarget) {
-                            DateTarget.START -> {
-                                if (startDate.toIsoDateOrNull() == date) {
-                                    startDate = ""
-                                    endDate = ""
-                                    pickerTarget = null
-                                } else {
-                                    startDate = date.toString()
-                                    if (endDate.toIsoDateOrNull()?.isBefore(date) == true) endDate = ""
-                                    pickerTarget = DateTarget.END
-                                    month = YearMonth.from(date)
-                                }
-                            }
-                            DateTarget.END -> {
-                                val start = startDate.toIsoDateOrNull()
-                                if (endDate.toIsoDateOrNull() == date) {
-                                    endDate = ""
-                                    pickerTarget = null
-                                } else if (start != null && date.isBefore(start)) {
-                                    startDate = date.toString()
-                                    endDate = ""
-                                    pickerTarget = DateTarget.END
-                                } else {
-                                    endDate = date.toString()
-                                    pickerTarget = null
-                                }
-                            }
-                            null -> Unit
-                        }
+                    onAddMain = {
+                        focusManager.clearFocus()
+                        onAddExercise(RoutineExerciseSection.MAIN)
+                    },
+                    onMoveEntry = model::moveEntry,
+                    onDeleteEntries = model::deleteEntries,
+                    onEditEntry = model::editEntry,
+                    onClearFocus = { focusManager.clearFocus() },
+                    bulkDeleteSignal = bulkDeleteSignal,
+                    clearSelectionSignal = clearSelectionSignal,
+                    onSelectionChanged = { active, count ->
+                        selectionUi = RoutineSelectionUi(active = active, count = count)
                     },
                 )
             }
+            if (error.isNotBlank()) {
+                item { Text(error, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
+            }
         }
-        item {
-            TimeWheelCard(value = time, onChange = { time = it })
+
+        if (!usesContextDock && selectionUi.active) {
+            RoutineExerciseSelectionBar(
+                count = selectionUi.count,
+                onDeleteClick = { bulkDeleteSignal += 1 },
+                onCancel = { clearSelectionSignal += 1 },
+                modifier = Modifier.align(Alignment.BottomCenter),
+            )
+        } else if (!usesContextDock) {
+            CreateRoutineBottomBar(
+                reminderEnabled = reminderEnabled,
+                time = time,
+                canSave = warmupAdded.isNotEmpty() || mainAdded.isNotEmpty(),
+                isSubmitting = isSubmitting,
+                onReminderClick = {
+                    focusManager.clearFocus()
+                    reminderSheetOpen = true
+                },
+                onSave = {
+                    focusManager.clearFocus()
+                    saveRoutine()
+                },
+                modifier = Modifier.align(Alignment.BottomCenter),
+            )
         }
-        if (error.isNotBlank()) {
-            item { Text(error, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
-        }
-        item {
-            LiftPrimaryButton("Continuar", {
-                val trainingDays = states.mapIndexedNotNull { index, state ->
-                    if (state == DayColumnState.TRAIN) index + 1 else null
-                }.toSet()
-                when {
-                    name.isBlank() -> error = "Escribe un nombre para la rutina."
-                    trainingDays.isEmpty() -> error = "Elige al menos un dia de entrenamiento."
-                    else -> {
-                        saveDraft()
-                        onNext()
-                    }
-                }
-            }, icon = Icons.AutoMirrored.Rounded.ArrowForward)
+
+        RoutineScreenHeader(
+            title = "Nueva rutina",
+            onBack = {
+                        onBack()
+            },
+            modifier = Modifier.align(Alignment.TopCenter),
+        )
+
+        if (reminderSheetOpen) {
+            RoutineReminderBottomSheet(
+                time = time,
+                onConfirm = { confirmedTime ->
+                    model.setReminder(confirmedTime)
+                    reminderSheetOpen = false
+                    requestNotificationPermissionIfNeeded(activity, notificationsEnabled, 4102)
+                },
+                onRemove = {
+                    model.removeReminder()
+                    reminderSheetOpen = false
+                },
+                onDismiss = {
+                    reminderSheetOpen = false
+                },
+            )
         }
     }
 }
 
 @Composable
-fun CreateRoutineStep2Screen(
-    exercises: List<SavedExercise>,
-    onBack: () -> Unit,
-    onAddExercise: (RoutineExerciseSection) -> Unit,
-    onSave: (SavedRoutine) -> Unit,
+private fun RoutineNameEditor(
+    name: String,
+    onNameChange: (String) -> Unit,
 ) {
-    val warmupAdded = remember { mutableStateListOf<RoutineExercise>().apply { addAll(RoutineDraft.warmupExercises) } }
-    val mainAdded = remember { mutableStateListOf<RoutineExercise>().apply { addAll(RoutineDraft.mainExercises) } }
-    var error by remember { mutableStateOf("") }
-    var exerciseCatalog by remember(exercises) { mutableStateOf<ExerciseCatalogSnapshot?>(null) }
+    val focusManager = LocalFocusManager.current
+    val keyboardController = LocalSoftwareKeyboardController.current
+    val nameFocusRequester = remember { FocusRequester() }
+    var nameFocused by remember { mutableStateOf(false) }
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                OutlinedTextField(
+                    value = name,
+                    onValueChange = onNameChange,
+                    modifier = Modifier
+                        .weight(1f)
+                        .focusRequester(nameFocusRequester)
+                        .onFocusChanged { nameFocused = it.isFocused },
+                    placeholder = {
+                        if (name.isBlank() && !nameFocused) {
+                            Text(
+                                "Nombre",
+                                style = MaterialTheme.typography.displaySmall.copy(
+                                    fontSize = 46.sp,
+                                    fontWeight = FontWeight.Black,
+                                    letterSpacing = 0.sp,
+                                ),
+                                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.78f),
+                            )
+                        }
+                    },
+                    singleLine = true,
+                    textStyle = MaterialTheme.typography.displaySmall.copy(
+                        color = MaterialTheme.colorScheme.onSurface,
+                        fontWeight = FontWeight.Black,
+                        fontSize = 46.sp,
+                        letterSpacing = 0.sp,
+                    ),
+                    shape = MaterialTheme.shapes.extraLarge,
+                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                    keyboardActions = KeyboardActions(onDone = { focusManager.clearFocus() }),
+                    colors = OutlinedTextFieldDefaults.colors(
+                        focusedBorderColor = Color.Transparent,
+                        unfocusedBorderColor = Color.Transparent,
+                        focusedContainerColor = Color.Transparent,
+                        unfocusedContainerColor = Color.Transparent,
+                        cursorColor = LiftAccentGreen,
+                    ),
+                )
+                Surface(
+                    modifier = Modifier
+                        .size(56.dp)
+                        .noRippleClickable {
+                            nameFocusRequester.requestFocus()
+                            keyboardController?.show()
+                        },
+                    shape = CircleShape,
+                    color = MaterialTheme.colorScheme.surface,
+                    border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f)),
+                    shadowElevation = 0.dp,
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Icon(Icons.Rounded.Edit, contentDescription = "Editar nombre", tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(25.dp))
+                    }
+                }
+            }
+    }
+}
 
-    LaunchedEffect(exercises) {
-        exerciseCatalog = withContext(Dispatchers.Default) {
-            exerciseCatalogSnapshot(exercises)
+@Composable
+private fun CompactWeekSelector(states: List<DayColumnState>, onChange: (Int) -> Unit) {
+    val trainingDays = states.mapIndexedNotNull { index, state ->
+        (index + 1).takeIf { state == DayColumnState.TRAIN }
+    }.toSet()
+    RoutineDaysSelector(
+        trainingDays = trainingDays,
+        editable = true,
+        onChange = { nextDays ->
+            states.indices.forEach { index ->
+                val nextState = if (index + 1 in nextDays) DayColumnState.TRAIN else DayColumnState.REST
+                if (states[index] != nextState) onChange(index)
+            }
+        },
+    )
+}
+
+@Composable
+private fun RoutineExerciseSectionsEditor(
+    warmupEntries: List<RoutineEditorEntry>,
+    mainEntries: List<RoutineEditorEntry>,
+    exerciseById: Map<String, SavedExercise>,
+    hostListState: LazyListState,
+    initialExpandedIds: Set<String>,
+    onExpandedIdsChanged: (Set<String>) -> Unit,
+    onAddWarmup: () -> Unit,
+    onAddMain: () -> Unit,
+    onMoveEntry: (String, RoutineExerciseSection, Int) -> Unit,
+    onDeleteEntries: (Set<String>) -> Unit,
+    onEditEntry: (String, RoutineExercise) -> Unit,
+    onClearFocus: () -> Unit,
+    bulkDeleteSignal: Int,
+    clearSelectionSignal: Int,
+    onSelectionChanged: (Boolean, Int) -> Unit,
+) {
+    val warmupExercises by rememberUpdatedState(warmupEntries)
+    val mainExercises by rememberUpdatedState(mainEntries)
+    val moveEntry by rememberUpdatedState(onMoveEntry)
+    val deleteEntriesAction by rememberUpdatedState(onDeleteEntries)
+    val editEntry by rememberUpdatedState(onEditEntry)
+    val density = LocalDensity.current
+    val haptics = LocalHapticFeedback.current
+    val view = LocalView.current
+    val coroutineScope = rememberCoroutineScope()
+    val expandedIds = remember { mutableStateListOf<String>().apply { addAll(initialExpandedIds) } }
+    val cardBounds = remember { mutableStateMapOf<String, RoutineEditorBounds>() }
+    val sectionBounds = remember { mutableStateMapOf<RoutineExerciseSection, RoutineEditorBounds>() }
+    val selectedIds = remember { mutableStateListOf<String>() }
+    var editorOrigin by remember { mutableStateOf(Offset.Zero) }
+    var editorHeight by remember { mutableStateOf(0f) }
+    var dragState by remember { mutableStateOf<RoutineDragState?>(null) }
+    var dragTarget by remember { mutableStateOf<RoutineDropTarget?>(null) }
+    var expandedBeforeDrag by remember { mutableStateOf<Set<String>?>(null) }
+    var multiSelectMode by remember { mutableStateOf(false) }
+    var pendingDelete by remember { mutableStateOf<PendingExerciseDelete?>(null) }
+    val collapsedCardHeightPx = with(density) { 112.dp.toPx() }
+    val autoScrollEdgePx = with(density) { 112.dp.toPx() }
+    val autoScrollStepPx = with(density) { 24.dp.toPx() }
+
+    LaunchedEffect(initialExpandedIds) {
+        if (dragState == null && expandedIds.toSet() != initialExpandedIds) {
+            expandedIds.clear()
+            expandedIds.addAll(initialExpandedIds)
+        }
+    }
+    LaunchedEffect(expandedIds.toList()) {
+        onExpandedIdsChanged(expandedIds.toSet())
+    }
+
+    LaunchedEffect(multiSelectMode, selectedIds.size) {
+        onSelectionChanged(multiSelectMode, selectedIds.size)
+    }
+
+    LaunchedEffect(clearSelectionSignal) {
+        if (clearSelectionSignal > 0) {
+            selectedIds.clear()
+            multiSelectMode = false
         }
     }
 
-    fun saveDraft() {
-        RoutineDraft.warmupExercises = warmupAdded.toList()
-        RoutineDraft.mainExercises = mainAdded.toList()
+    LaunchedEffect(bulkDeleteSignal) {
+        if (bulkDeleteSignal > 0 && selectedIds.isNotEmpty()) {
+            pendingDelete = PendingExerciseDelete(selectedIds.distinct())
+        }
     }
 
-    fun saveRoutine() {
-        val catalog = exerciseCatalog
-        if (catalog == null) {
-            error = "Preparando ejercicios. Intenta de nuevo en un momento."
-            return
-        }
-        saveDraft()
-        val draftRoutine = SavedRoutine(
-            id = LiftStateCodec.newId("routine"),
-            name = RoutineDraft.name.ifBlank { "Mi rutina" },
-            objective = "",
-            level = "",
-            daysPerWeek = RoutineDraft.trainingDays.size,
-            durationMinutes = 0,
-            trainingDays = RoutineDraft.trainingDays,
-            suggestedTime = RoutineDraft.suggestedTime,
-            exercises = warmupAdded.toList() + mainAdded.toList(),
-            restSeconds = mainAdded.firstOrNull()?.restSeconds ?: warmupAdded.firstOrNull()?.restSeconds ?: 60,
-            startDate = RoutineDraft.startDate,
-            endDate = RoutineDraft.endDate,
+    fun orderedItems(): List<RoutineEditorEntry> = warmupExercises + mainExercises
+
+    fun sectionEntries(section: RoutineExerciseSection): List<RoutineEditorEntry> =
+        if (section == RoutineExerciseSection.WARMUP) warmupExercises else mainExercises
+
+    fun boundsFromRoot(uiId: String = "", bounds: androidx.compose.ui.geometry.Rect): RoutineEditorBounds =
+        RoutineEditorBounds(
+            uiId = uiId,
+            left = bounds.left - editorOrigin.x,
+            top = bounds.top - editorOrigin.y,
+            right = bounds.right - editorOrigin.x,
+            bottom = bounds.bottom - editorOrigin.y,
         )
-        val routine = draftRoutine.copy(durationMinutes = estimateRoutineDurationMinutes(draftRoutine, catalog.all))
-        val validation = LiftValidators.validateRoutine(routine)
-        if (validation == null) {
-            onSave(routine)
-            RoutineDraft.reset()
+
+    fun resolveDropTarget(state: RoutineDragState): RoutineDropTarget {
+        val draggedCenter = state.anchor.overlayTop(state.pointerRootY, editorOrigin.y) + state.itemHeight / 2f
+        val targetSection = if (sectionBounds[RoutineExerciseSection.MAIN]?.let { draggedCenter >= it.top } == true) {
+            RoutineExerciseSection.MAIN
         } else {
-            error = validation
+            RoutineExerciseSection.WARMUP
+        }
+        val visibleEntries = sectionEntries(targetSection).filterNot { it.uiId == state.uiId }
+        val insertionIndex = visibleEntries.count { entry ->
+            cardBounds[entry.uiId]?.centerY?.let { draggedCenter > it } == true
+        }
+        return RoutineDropTarget(targetSection, insertionIndex.coerceIn(0, visibleEntries.size))
+    }
+
+    fun requestHostAutoScroll(pointerInRoot: Float) {
+        val scrollDelta = when {
+            pointerInRoot < autoScrollEdgePx -> -autoScrollStepPx
+            pointerInRoot > view.height - autoScrollEdgePx -> autoScrollStepPx
+            else -> 0f
+        }
+        if (scrollDelta != 0f) coroutineScope.launch { hostListState.scrollBy(scrollDelta) }
+    }
+
+    fun startDrag(uiId: String, pointerPosition: Offset) {
+        val entry = orderedItems().firstOrNull { it.uiId == uiId } ?: return
+        val bounds = cardBounds[uiId] ?: return
+        val sourceSection = if (warmupExercises.any { it.uiId == uiId }) RoutineExerciseSection.WARMUP else RoutineExerciseSection.MAIN
+        val pointerRootY = editorOrigin.y + pointerPosition.y
+        val nextState = RoutineDragState(
+            uiId = uiId,
+            sourceSection = sourceSection,
+            anchor = RoutineDragAnchor.capture(
+                pointerRootY = pointerRootY,
+                itemTopRootY = editorOrigin.y + bounds.top,
+            ),
+            itemHeight = bounds.height.coerceAtMost(collapsedCardHeightPx).coerceAtLeast(collapsedCardHeightPx * 0.82f),
+            pointerRootY = pointerRootY,
+        )
+        onClearFocus()
+        expandedBeforeDrag = expandedIds.toSet()
+        expandedIds.clear()
+        haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+        dragState = nextState
+        dragTarget = resolveDropTarget(nextState)
+        requestHostAutoScroll(nextState.pointerRootY)
+    }
+
+    fun updateDrag(pointerLocalY: Float) {
+        val current = dragState ?: return
+        val nextState = current.copy(
+            pointerRootY = (editorOrigin.y + pointerLocalY)
+                .coerceIn(editorOrigin.y, editorOrigin.y + editorHeight),
+        )
+        dragState = nextState
+        dragTarget = resolveDropTarget(nextState)
+        requestHostAutoScroll(nextState.pointerRootY)
+    }
+
+    fun finishDrag() {
+        val current = dragState ?: return
+        val target = dragTarget ?: resolveDropTarget(current)
+        moveEntry(current.uiId, target.section, target.index)
+        dragState = null
+        dragTarget = null
+        expandedIds.clear()
+        expandedIds.addAll(expandedBeforeDrag.orEmpty())
+        expandedBeforeDrag = null
+    }
+
+    fun toggleSelection(uiId: String) {
+        if (uiId in selectedIds) {
+            selectedIds.remove(uiId)
+        } else {
+            selectedIds.add(uiId)
+        }
+        if (selectedIds.isEmpty()) multiSelectMode = false
+    }
+
+    fun enterMultiSelect(uiId: String) {
+        dragState = null
+        dragTarget = null
+        expandedIds.clear()
+        multiSelectMode = true
+        if (uiId !in selectedIds) selectedIds.add(uiId)
+        haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+    }
+
+    fun requestDelete(ids: List<String>) {
+        val existingIds = orderedItems().map { it.uiId }.toSet()
+        val validIds = ids.distinct().filter { it in existingIds }
+        if (validIds.isNotEmpty()) pendingDelete = PendingExerciseDelete(validIds)
+    }
+
+    fun deleteExercises(ids: List<String>) {
+        val deleteSet = ids.toSet()
+        if (deleteSet.isEmpty()) return
+        deleteEntriesAction(deleteSet)
+        deleteSet.forEach { selectedIds.remove(it) }
+        if (selectedIds.isEmpty()) multiSelectMode = false
+        dragState = null
+        dragTarget = null
+    }
+
+    fun visualCount(section: RoutineExerciseSection): Int {
+        val base = sectionEntries(section).size
+        val currentDrag = dragState ?: return base
+        val target = dragTarget ?: return base
+        return (base -
+            if (currentDrag.sourceSection == section) 1 else 0) +
+            if (target.section == section) 1 else 0
+    }
+
+    fun displaySlots(section: RoutineExerciseSection): List<RoutineDisplaySlot> {
+        val draggedId = dragState?.uiId
+        val slots = mutableListOf<RoutineDisplaySlot>()
+        sectionEntries(section)
+            .filterNot { it.uiId == draggedId }
+            .forEach { entry -> slots.add(RoutineDisplaySlot.Exercise(entry)) }
+        val target = dragTarget
+        if (draggedId != null && target?.section == section) {
+            slots.add(target.index.coerceIn(0, slots.size), RoutineDisplaySlot.Placeholder)
+        }
+        return slots
+    }
+
+    fun card(
+        entry: RoutineEditorEntry,
+        section: RoutineExerciseSection,
+    ): @Composable () -> Unit = {
+        val item = entry.item
+        val isExpanded = entry.uiId in expandedIds
+        val selected = entry.uiId in selectedIds
+        val accent = if (section == RoutineExerciseSection.WARMUP) LiftAccentViolet else LiftAccentOrange
+        key(entry.uiId) {
+            RoutineExerciseSwipeContainer(
+                modifier = Modifier.onGloballyPositioned { coordinates ->
+                    cardBounds[entry.uiId] = boundsFromRoot(entry.uiId, coordinates.boundsInRoot())
+                },
+                enabled = !multiSelectMode && dragState == null,
+                accent = accent,
+                onDeleteSwipe = { requestDelete(listOf(entry.uiId)) },
+                onSelectSwipe = { enterMultiSelect(entry.uiId) },
+            ) { cardModifier ->
+                RoutineExerciseTimelineCard(
+                    modifier = cardModifier,
+                    exercise = exerciseById[item.exerciseId],
+                    item = item,
+                    accent = accent,
+                    expanded = isExpanded && !multiSelectMode,
+                    selected = selected,
+                    isDragging = false,
+                    onToggle = {
+                        onClearFocus()
+                        if (multiSelectMode) {
+                            toggleSelection(entry.uiId)
+                        } else {
+                            if (isExpanded) expandedIds.remove(entry.uiId) else expandedIds.add(entry.uiId)
+                        }
+                    },
+                    onChange = { changed ->
+                        editEntry(entry.uiId, changed)
+                    },
+                    onRemove = { requestDelete(listOf(entry.uiId)) },
+                    onSeriesDragAutoScroll = { delta ->
+                        coroutineScope.launch { hostListState.scrollBy(delta) }
+                    },
+                )
+            }
         }
     }
 
-    FlowScaffold("Ejercicios", "Arma la plantilla que vas a entrenar.", CreateRoutineSection.EXERCISES, {
-        saveDraft()
-        onBack()
-    }) {
-        item {
-            RoutineExerciseSectionCard(
+    LaunchedEffect(warmupExercises.size, mainExercises.size) {
+        val existingIds = orderedItems().map { it.uiId }.toSet()
+        val stale = selectedIds.filterNot { it in existingIds }
+        stale.forEach { selectedIds.remove(it) }
+        if (selectedIds.isEmpty()) multiSelectMode = false
+    }
+
+    fun confirmDeleteLabel(count: Int): String =
+        if (count == 1) "¿Quieres eliminar este ejercicio?" else "¿Quieres eliminar estos ejercicios?"
+
+    fun confirmDeleteActionLabel(count: Int): String =
+        if (count == 1) "Eliminar" else "Eliminar ${count}"
+
+    fun confirmDelete() {
+        val ids = pendingDelete?.ids.orEmpty()
+        deleteExercises(ids)
+        pendingDelete = null
+    }
+
+    fun cancelDelete() {
+        pendingDelete = null
+    }
+
+    @Composable
+    fun SectionBlock(
+        section: RoutineExerciseSection,
+        title: String,
+        accent: Color,
+        onAdd: () -> Unit,
+        emptyText: String,
+    ) {
+        Column(
+            modifier = Modifier.onGloballyPositioned { coordinates ->
+                sectionBounds[section] = boundsFromRoot(bounds = coordinates.boundsInRoot())
+            },
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            RoutineSectionHeader(title = title, count = visualCount(section), accent = accent, onAdd = onAdd)
+            val slots = displaySlots(section)
+            if (slots.isEmpty()) {
+                RoutineSectionEmpty(emptyText)
+            } else {
+                slots.forEach { slot ->
+                    when (slot) {
+                        is RoutineDisplaySlot.Exercise -> card(slot.entry, section).invoke()
+                        RoutineDisplaySlot.Placeholder -> RoutineExerciseDragPlaceholder(
+                            height = with(density) { (dragState?.itemHeight ?: collapsedCardHeightPx).toDp() },
+                            accent = accent,
+                        )
+                    }
+                }
+            }
+        }
+    }
+
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .onGloballyPositioned { coordinates ->
+                editorOrigin = coordinates.positionInRoot()
+                editorHeight = coordinates.size.height.toFloat()
+            }
+            .pointerInput(multiSelectMode) {
+                if (multiSelectMode) return@pointerInput
+                awaitEachGesture {
+                    val down = awaitFirstDown(requireUnconsumed = false)
+                    val cardHit = cardBounds.values.firstOrNull { bounds ->
+                        bounds.contains(down.position) && down.position.y <= bounds.top + collapsedCardHeightPx
+                    }
+                    if (cardHit == null) return@awaitEachGesture
+
+                    val startChange = awaitLongPressOrCancellation(down.id) ?: return@awaitEachGesture
+                    startDrag(cardHit.uiId, down.position)
+
+                    while (true) {
+                        val event = awaitPointerEvent()
+                        val change = event.changes.firstOrNull { it.id == startChange.id } ?: event.changes.firstOrNull()
+                        if (change == null || !change.pressed) break
+                        val delta = change.positionChange()
+                        if (delta != Offset.Zero) {
+                            change.consume()
+                            updateDrag(change.position.y)
+                        }
+                    }
+                    finishDrag()
+                }
+            },
+    ) {
+        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            SectionBlock(
+                section = RoutineExerciseSection.WARMUP,
                 title = "Calentamiento",
-                emptyText = "Sin calentamiento. Puedes dejarlo asi.",
-                accent = LiftAccentOrange,
-                exercises = warmupAdded,
-                exerciseById = exerciseCatalog?.byId.orEmpty(),
-                onAdd = {
-                    saveDraft()
-                    onAddExercise(RoutineExerciseSection.WARMUP)
-                },
-                onUpdate = { index, item -> warmupAdded[index] = item.copy(section = RoutineExerciseSection.WARMUP) },
-                onRemove = { index -> warmupAdded.removeAt(index) },
-                onMoveUp = { index -> warmupAdded.moveItem(index, index - 1) },
-                onMoveDown = { index -> warmupAdded.moveItem(index, index + 1) },
+                accent = LiftAccentViolet,
+                onAdd = onAddWarmup,
+                emptyText = "Puedes dejarlo vacio o agregar movilidad.",
             )
-        }
-        item {
-            RoutineExerciseSectionCard(
+            Spacer(Modifier.height(10.dp))
+            SectionBlock(
+                section = RoutineExerciseSection.MAIN,
                 title = "Principal",
-                emptyText = "Aun no hay ejercicios principales.",
-                accent = MaterialTheme.colorScheme.primary,
-                exercises = mainAdded,
-                exerciseById = exerciseCatalog?.byId.orEmpty(),
-                onAdd = {
-                    saveDraft()
-                    onAddExercise(RoutineExerciseSection.MAIN)
-                },
-                onUpdate = { index, item ->
-                    mainAdded[index] = item.copy(section = RoutineExerciseSection.MAIN)
-                    error = ""
-                },
-                onRemove = { index -> mainAdded.removeAt(index) },
-                onMoveUp = { index -> mainAdded.moveItem(index, index - 1) },
-                onMoveDown = { index -> mainAdded.moveItem(index, index + 1) },
+                accent = LiftAccentOrange,
+                onAdd = onAddMain,
+                emptyText = "Añade aquí el trabajo central de la rutina.",
             )
         }
-        if (error.isNotBlank()) {
-            item { Text(error, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
+
+        val currentDrag = dragState
+        val draggedEntry = currentDrag?.let { state -> orderedItems().firstOrNull { it.uiId == state.uiId } }
+        if (currentDrag != null && draggedEntry != null) {
+            val dragTop = currentDrag.anchor.overlayTop(currentDrag.pointerRootY, editorOrigin.y)
+            RoutineExerciseTimelineCard(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .offset { IntOffset(0, dragTop.roundToInt()) }
+                    .zIndex(4f),
+                exercise = exerciseById[draggedEntry.item.exerciseId],
+                item = draggedEntry.item,
+                accent = if (dragTarget?.section == RoutineExerciseSection.WARMUP) LiftAccentViolet else LiftAccentOrange,
+                expanded = false,
+                selected = false,
+                isDragging = true,
+                onToggle = {},
+                onChange = {},
+                onRemove = {},
+            )
         }
-        item {
-            FlowButtons(
-                backText = "Atras",
-                onBack = {
-                    saveDraft()
-                    onBack()
-                },
-                nextText = "Guardar rutina",
-                nextVisible = mainAdded.isNotEmpty(),
+    }
+
+    pendingDelete?.let { delete ->
+        RoutineDeleteConfirmDialog(
+            title = confirmDeleteLabel(delete.ids.size),
+            actionLabel = confirmDeleteActionLabel(delete.ids.size),
+            onCancel = ::cancelDelete,
+            onConfirm = ::confirmDelete,
+        )
+    }
+}
+
+@Composable
+private fun RoutineExerciseDragPlaceholder(height: androidx.compose.ui.unit.Dp, accent: Color) {
+    Surface(
+        modifier = Modifier.fillMaxWidth().height(height),
+        shape = MaterialTheme.shapes.extraLarge,
+        color = accent.copy(alpha = 0.10f),
+        border = androidx.compose.foundation.BorderStroke(1.dp, accent.copy(alpha = 0.22f)),
+    ) {
+        Box(Modifier.fillMaxSize().padding(14.dp), contentAlignment = Alignment.Center) {
+            Box(
+                Modifier
+                    .fillMaxWidth(0.35f)
+                    .height(4.dp)
+                    .clip(CircleShape)
+                    .background(accent.copy(alpha = 0.55f)),
+            )
+        }
+    }
+}
+
+@Composable
+private fun RoutineSectionHeader(title: String, count: Int, accent: Color, onAdd: () -> Unit) {
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Icon(Icons.Rounded.FitnessCenter, contentDescription = null, tint = accent, modifier = Modifier.size(24.dp))
+        Text(
+            title,
+            modifier = Modifier.padding(start = 14.dp),
+            style = MaterialTheme.typography.titleLarge,
+            color = MaterialTheme.colorScheme.onSurface,
+            fontWeight = FontWeight.Bold,
+        )
+        Text(
+            count.toString(),
+            modifier = Modifier.padding(start = 12.dp).weight(1f),
+            style = MaterialTheme.typography.titleMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            fontWeight = FontWeight.Bold,
+        )
+        Surface(modifier = Modifier.size(52.dp).noRippleClickable(onClick = onAdd), shape = CircleShape, color = MaterialTheme.colorScheme.surface) {
+            Box(contentAlignment = Alignment.Center) {
+                Icon(Icons.Rounded.Add, contentDescription = "Anadir", tint = MaterialTheme.colorScheme.onSurface, modifier = Modifier.size(28.dp))
+            }
+        }
+    }
+}
+
+@Composable
+private fun RoutineSectionEmpty(text: String) {
+    Surface(modifier = Modifier.fillMaxWidth().height(96.dp), shape = MaterialTheme.shapes.extraLarge, color = MaterialTheme.colorScheme.surfaceContainerLow) {
+        Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(18.dp)) {
+            Text(
+                text,
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center,
+            )
+        }
+    }
+}
+
+@Composable
+private fun RoutineDeleteConfirmDialog(
+    title: String,
+    actionLabel: String,
+    onCancel: () -> Unit,
+    onConfirm: () -> Unit,
+) {
+    val danger = MaterialTheme.colorScheme.error
+    Dialog(onDismissRequest = onCancel) {
+        Surface(
+            modifier = Modifier.fillMaxWidth(),
+            shape = MaterialTheme.shapes.extraLarge,
+            color = MaterialTheme.colorScheme.surfaceContainerLow,
+            border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.42f)),
+        ) {
+            Column(
+                modifier = Modifier.padding(24.dp),
+                verticalArrangement = Arrangement.spacedBy(20.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                saveRoutine()
+                Box(
+                    modifier = Modifier.size(58.dp).clip(CircleShape).background(danger.copy(alpha = 0.16f)),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(Icons.Rounded.Delete, contentDescription = null, tint = danger, modifier = Modifier.size(30.dp))
+                }
+                Text(
+                    title,
+                    style = MaterialTheme.typography.titleLarge,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    fontWeight = FontWeight.Bold,
+                    textAlign = TextAlign.Center,
+                )
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Surface(
+                        modifier = Modifier.weight(1f).height(52.dp).noRippleClickable(onClick = onCancel),
+                        shape = CircleShape,
+                        color = MaterialTheme.colorScheme.surface,
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Text("Cancelar", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, fontWeight = FontWeight.Bold)
+                        }
+                    }
+                    Surface(
+                        modifier = Modifier.weight(1f).height(52.dp).noRippleClickable(onClick = onConfirm),
+                        shape = CircleShape,
+                        color = danger,
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Text(actionLabel, style = MaterialTheme.typography.titleMedium, color = Color.White, fontWeight = FontWeight.Bold)
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun RoutineExerciseTimelineCard(
+    modifier: Modifier = Modifier,
+    exercise: SavedExercise?,
+    item: RoutineExercise,
+    accent: Color,
+    expanded: Boolean,
+    selected: Boolean,
+    isDragging: Boolean,
+    onToggle: () -> Unit,
+    onChange: (RoutineExercise) -> Unit,
+    onRemove: () -> Unit,
+    onSeriesDragAutoScroll: (Float) -> Unit = {},
+) {
+    RoutineExerciseEditorCard(
+        modifier = modifier.zIndex(if (isDragging) 1f else 0f),
+        exercise = exercise,
+        item = item,
+        accent = accent,
+        expanded = expanded,
+        selected = selected,
+        isDragging = isDragging,
+        onToggle = onToggle,
+        onChange = onChange,
+        onRemove = onRemove,
+        onSeriesDragAutoScroll = onSeriesDragAutoScroll,
+    )
+}
+
+@Composable
+private fun CreateRoutineBottomBar(
+    reminderEnabled: Boolean,
+    time: String,
+    canSave: Boolean,
+    isSubmitting: Boolean,
+    onReminderClick: () -> Unit,
+    onSave: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .navigationBarsPadding()
+            .padding(horizontal = 20.dp, vertical = 18.dp),
+        horizontalArrangement = Arrangement.spacedBy(14.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Surface(
+            modifier = Modifier.weight(if (reminderEnabled) 1.55f else 1f).height(64.dp).noRippleClickable(enabled = canSave && !isSubmitting, onClick = onSave),
+            shape = CircleShape,
+            color = if (canSave) LiftAccentGreen else liftTintedSurface(LiftAccentGreen, darkAlpha = 0.08f),
+            border = if (canSave) null else androidx.compose.foundation.BorderStroke(1.dp, LiftAccentGreen.copy(alpha = 0.24f)),
+            shadowElevation = 0.dp,
+        ) {
+            Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                Row(horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
+                    Icon(if (isSubmitting) Icons.Rounded.Check else Icons.Rounded.Add, contentDescription = null, tint = if (canSave) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(26.dp))
+                    Text(
+                        if (isSubmitting) "Guardando…" else "Crear rutina",
+                        modifier = Modifier.padding(start = 9.dp),
+                        style = MaterialTheme.typography.titleMedium,
+                        color = if (canSave) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
+                        fontWeight = FontWeight.Bold,
+                        maxLines = 1,
+                    )
+                }
+            }
+        }
+        Surface(
+            modifier = Modifier
+                .width(if (reminderEnabled) 148.dp else 68.dp)
+                .height(64.dp)
+                .noRippleClickable(onClick = onReminderClick),
+            shape = CircleShape,
+            color = if (reminderEnabled) {
+                liftTintedSurface(LiftAccentViolet, darkAlpha = 0.78f)
+            } else {
+                liftTintedSurface(LiftAccentViolet, darkAlpha = 0.22f)
+            },
+            border = androidx.compose.foundation.BorderStroke(
+                width = if (reminderEnabled) 2.dp else 1.dp,
+                color = if (reminderEnabled) LiftAccentViolet.copy(alpha = 0.92f) else LiftAccentViolet.copy(alpha = 0.38f),
+            ),
+            shadowElevation = if (reminderEnabled) 8.dp else 0.dp,
+        ) {
+            Row(horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
+                Box {
+                    Icon(
+                        Icons.Rounded.Notifications,
+                        contentDescription = "Recordatorio",
+                        tint = if (reminderEnabled) Color.White else LiftAccentViolet.copy(alpha = 0.92f),
+                        modifier = Modifier.size(26.dp),
+                    )
+                    if (reminderEnabled) {
+                        Box(
+                            Modifier
+                                .align(Alignment.TopEnd)
+                                .offset(x = 4.dp, y = (-2).dp)
+                                .size(8.dp)
+                                .clip(CircleShape)
+                                .background(LiftAccentGreen),
+                        )
+                    }
+                }
+                if (reminderEnabled) {
+                    Text(
+                        time,
+                        modifier = Modifier.padding(start = 12.dp),
+                        style = MaterialTheme.typography.titleMedium,
+                        color = Color.White,
+                        fontWeight = FontWeight.Bold,
+                    )
+                }
             }
         }
     }
@@ -432,65 +1120,39 @@ fun CreateRoutineStep2Screen(
 
 @Composable
 fun CreateRoutineAddExerciseScreen(
-    exercises: List<SavedExercise>,
+    model: CreateRoutineViewModel,
     sectionArg: String?,
     onBack: () -> Unit,
     onAdded: () -> Unit,
 ) {
     val targetSection = sectionArg.toRoutineSectionOrMain()
-    var query by remember { mutableStateOf("") }
-    var filter by remember { mutableStateOf("Todos") }
-    var exerciseCatalog by remember(exercises) { mutableStateOf<ExerciseCatalogSnapshot?>(null) }
-    var loadingCatalog by remember(exercises) { mutableStateOf(true) }
-    var available by remember(exercises) { mutableStateOf(emptyList<SavedExercise>()) }
-    var availableLimit by remember(exercises) { mutableStateOf(ExercisePickerPageSize) }
-    var hasMoreAvailable by remember(exercises) { mutableStateOf(false) }
+    val search by model.picker.uiState.collectAsStateWithLifecycle()
+    val query = search.query
+    val filter = search.filter
+    val loadingCatalog = search.loading
+    val available = search.exercises
+    val hasMoreAvailable = search.hasMore
+    var openedExercise by remember { mutableStateOf<SavedExercise?>(null) }
     val filters = listOf("Todos", "Piernas", "Pecho", "Espalda", "Core", "Movilidad", "Sin equipo")
-    val selectedIds = remember(targetSection) {
-        mutableStateListOf<String>().apply {
-            addAll((if (targetSection == RoutineExerciseSection.WARMUP) RoutineDraft.warmupExercises else RoutineDraft.mainExercises)
-            .map { it.exerciseId }
-            .distinct())
-        }
-    }
-    LaunchedEffect(query, filter, targetSection) {
-        availableLimit = ExercisePickerPageSize
-    }
+    val draft by model.uiState.collectAsStateWithLifecycle()
+    val selectedIds = draft.entries(targetSection).map { it.item.exerciseId }.toSet()
 
-    LaunchedEffect(exercises) {
-        loadingCatalog = true
-        exerciseCatalog = withContext(Dispatchers.Default) {
-            exerciseCatalogSnapshot(exercises)
-        }
-    }
+    var renderedExercise by remember { mutableStateOf<SavedExercise?>(null) }
+    if (openedExercise != null) BackHandler { openedExercise = null }
+    val usesContextDock = registerContextDock(
+        AppRoute.CREAR_RUTINA_ADD_EXERCISE,
+        DockAction(if (selectedIds.isEmpty()) "Listo" else "Listo · ${selectedIds.size}", LiftAccentGreen,
+            MaterialTheme.colorScheme.onPrimary, icon = Icons.Rounded.Check, onClick = onAdded),
+        hidden = openedExercise != null,
+    )
 
-    LaunchedEffect(exerciseCatalog, query, filter, availableLimit) {
-        val catalog = exerciseCatalog ?: return@LaunchedEffect
-        loadingCatalog = true
-        if (query.isNotBlank()) delay(90)
-        val results = withContext(Dispatchers.Default) {
-            catalog.filterExercises(query = query, filter = filter, limit = availableLimit + 1)
-        }
-        hasMoreAvailable = results.size > availableLimit
-        available = results.take(availableLimit)
-        loadingCatalog = false
-    }
-
-    LaunchedEffect(exerciseCatalog) {
-        val catalog = exerciseCatalog ?: return@LaunchedEffect
-        delay(350)
-        withContext(Dispatchers.Default) {
-            catalog.prewarmSearchIndexes()
-        }
-    }
-
+    Box(Modifier.fillMaxSize()) {
     FlowScaffold(
         title = "Añadir ejercicio",
         subtitle = "Elige uno o varios para ${sectionLabel(targetSection).lowercase(Locale.ROOT)}.",
-        section = CreateRoutineSection.EXERCISES,
         onBack = onBack,
         floatingContent = {
-            Row(verticalAlignment = Alignment.CenterVertically) {
+            if (!usesContextDock) Row(verticalAlignment = Alignment.CenterVertically) {
                 if (selectedIds.isNotEmpty()) {
                     Surface(
                         shape = CircleShape,
@@ -523,10 +1185,10 @@ fun CreateRoutineAddExerciseScreen(
         item {
             Surface(modifier = Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.extraLarge, color = MaterialTheme.colorScheme.surfaceContainerLow, shadowElevation = 0.dp) {
                 Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    LiftSearchBar(query, { query = it }, "Buscar ejercicio o musculo")
+                    LiftSearchBar(query, model.picker::changeQuery, "Buscar ejercicio o musculo")
                     LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
                         items(filters, key = { it }) { option ->
-                            DecisionChip(option, filter == option) { filter = option }
+                            DecisionChip(option, filter == option) { model.picker.chooseFilter(option) }
                         }
                     }
                 }
@@ -562,10 +1224,9 @@ fun CreateRoutineAddExerciseScreen(
                     exercise = exercise,
                     selected = exercise.id in selectedIds,
                     targetSection = targetSection,
+                    onOpen = { renderedExercise = exercise; openedExercise = exercise },
                     onClick = {
-                        val added = RoutineDraft.toggleExercise(exercise, targetSection)
-                        if (added && exercise.id !in selectedIds) selectedIds.add(exercise.id)
-                        if (!added) selectedIds.remove(exercise.id)
+                        model.toggleExercise(exercise, targetSection)
                     },
                 )
             }
@@ -573,347 +1234,34 @@ fun CreateRoutineAddExerciseScreen(
                 item {
                     LiftSecondaryButton(
                         text = "Mostrar más",
-                        onClick = { availableLimit += ExercisePickerPageSize },
+                        onClick = { model.picker.showMore() },
                     )
                 }
+            }
+        }
+    }
+        LiftScreenOverlay(visible = openedExercise != null, modifier = Modifier.fillMaxSize()) {
+            renderedExercise?.let { exercise ->
+                LiftExerciseDetailScreen(exercise = exercise, onBack = { openedExercise = null })
             }
         }
     }
 }
 
 @Composable
-private fun SectionTrail(current: CreateRoutineSection) {
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        CreateRoutineSection.entries.forEach { section ->
-            val selected = current == section
-            Surface(
-                modifier = Modifier.weight(1f).height(44.dp),
-                shape = CircleShape,
-                color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surface,
-            ) {
-                Box(contentAlignment = Alignment.Center) {
-                    Text(
-                        section.label,
-                        style = MaterialTheme.typography.labelMedium,
-                        color = if (selected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
-                        fontWeight = FontWeight.Bold,
-                    )
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun WeekSelector(states: MutableList<DayColumnState>, onChange: (Int) -> Unit) {
-    Surface(modifier = Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.extraLarge, color = MaterialTheme.colorScheme.surfaceContainerLow, shadowElevation = 0.dp) {
-        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.weight(1f)) {
-                    Text("Dias de la semana", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold)
-                    Text("Toca para alternar entreno y recuperacion.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
-                LegendPill("Entreno", MaterialTheme.colorScheme.primary)
-                Spacer(Modifier.width(8.dp))
-                LegendPill("Recuperación", LiftAccentViolet)
-            }
-            Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth()) {
-                weekDays.forEachIndexed { index, day ->
-                    DayToggle(
-                        label = day.first,
-                        subtitle = day.second,
-                        state = states[index],
-                        modifier = Modifier.weight(1f),
-                        onClick = { onChange(index) },
-                    )
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun DayToggle(label: String, subtitle: String, state: DayColumnState, modifier: Modifier, onClick: () -> Unit) {
-    val targetColor = when (state) {
-        DayColumnState.TRAIN -> MaterialTheme.colorScheme.primary
-        DayColumnState.REST -> liftTintedSurface(LiftAccentViolet, darkAlpha = 0.16f)
-    }
-    val color by animateColorAsState(targetValue = targetColor, label = "day-toggle-color")
+private fun ExerciseAddRow(
+    exercise: SavedExercise,
+    selected: Boolean,
+    targetSection: RoutineExerciseSection,
+    onOpen: () -> Unit,
+    onClick: () -> Unit,
+) {
     Surface(
-        modifier = modifier.height(76.dp).noRippleClickable(onClick = onClick).animateContentSize(),
+        modifier = Modifier.fillMaxWidth().noRippleClickable(onClick = onOpen),
         shape = MaterialTheme.shapes.large,
-        color = color,
+        color = MaterialTheme.colorScheme.surfaceContainerLow,
         shadowElevation = 0.dp,
     ) {
-        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center, modifier = Modifier.padding(horizontal = 2.dp)) {
-            Text(label, style = MaterialTheme.typography.titleSmall, color = if (state == DayColumnState.TRAIN) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold)
-            Text(subtitle, style = MaterialTheme.typography.labelSmall, color = if (state == DayColumnState.TRAIN) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
-            Text(if (state == DayColumnState.TRAIN) "Entr." else "Recup.", style = MaterialTheme.typography.labelSmall, color = if (state == DayColumnState.TRAIN) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.primary, maxLines = 1)
-        }
-    }
-}
-
-@Composable
-private fun LegendPill(label: String, color: Color) {
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        Box(Modifier.size(10.dp).clip(CircleShape).background(color))
-        Text(label, modifier = Modifier.padding(start = 5.dp), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-    }
-}
-
-@Composable
-private fun ScheduleRangeCard(
-    startDate: String,
-    endDate: String,
-    activeTarget: DateTarget?,
-    onPickStart: () -> Unit,
-    onPickEnd: () -> Unit,
-) {
-    Surface(modifier = Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.extraLarge, color = MaterialTheme.colorScheme.surface, shadowElevation = 0.dp) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Text("Programacion", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold)
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                DateBox("Inicio", startDate.ifBlank { "Sin fecha" }, activeTarget == DateTarget.START, Modifier.weight(1f), onPickStart)
-                DateBox("Fin", endDate.ifBlank { "Opcional" }, activeTarget == DateTarget.END, Modifier.weight(1f), onPickEnd)
-            }
-        }
-    }
-}
-
-@Composable
-private fun DateBox(label: String, value: String, selected: Boolean, modifier: Modifier, onClick: () -> Unit) {
-    Surface(
-        modifier = modifier.height(72.dp).noRippleClickable(onClick = onClick),
-        shape = MaterialTheme.shapes.large,
-        color = if (selected) liftTintedSurface(MaterialTheme.colorScheme.primary, darkAlpha = 0.16f) else MaterialTheme.colorScheme.surfaceContainerLow,
-    ) {
-        Row(Modifier.padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-            Icon(Icons.Rounded.CalendarMonth, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp))
-            Column(Modifier.padding(start = 8.dp)) {
-                Text(label, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                Text(value, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            }
-        }
-    }
-}
-
-@Composable
-private fun CalendarRangePicker(
-    month: YearMonth,
-    startDate: LocalDate?,
-    endDate: LocalDate?,
-    target: DateTarget,
-    onMonthChange: (YearMonth) -> Unit,
-    onClearEnd: () -> Unit,
-    onDateSelected: (LocalDate) -> Unit,
-) {
-    Surface(modifier = Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.extraLarge, color = MaterialTheme.colorScheme.surfaceContainerLow, shadowElevation = 0.dp) {
-        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                IconButton(onClick = { onMonthChange(month.minusMonths(1)) }) {
-                    Icon(Icons.AutoMirrored.Rounded.KeyboardArrowLeft, contentDescription = "Mes anterior")
-                }
-                Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text(
-                        month.month.getDisplayName(TextStyle.FULL, Locale.forLanguageTag("es")).replaceFirstChar { it.uppercase() },
-                        style = MaterialTheme.typography.titleMedium,
-                        color = MaterialTheme.colorScheme.onSurface,
-                        fontWeight = FontWeight.Bold,
-                    )
-                    Text(month.year.toString(), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
-                IconButton(onClick = { onMonthChange(month.plusMonths(1)) }) {
-                    Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, contentDescription = "Mes siguiente")
-                }
-            }
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-                weekDays.forEach { day ->
-                    Text(day.first, modifier = Modifier.weight(1f), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
-                }
-            }
-            val firstGridDate = month.atDay(1).minusDays((month.atDay(1).dayOfWeek.value - 1).toLong())
-            repeat(6) { week ->
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-                    repeat(7) { dayIndex ->
-                        val date = firstGridDate.plusDays((week * 7 + dayIndex).toLong())
-                        CalendarDay(
-                            date = date,
-                            inCurrentMonth = date.month == month.month,
-                            selected = date == startDate || date == endDate,
-                            inRange = startDate != null && endDate != null && !date.isBefore(startDate) && !date.isAfter(endDate),
-                            onClick = { onDateSelected(date) },
-                            modifier = Modifier.weight(1f),
-                        )
-                    }
-                }
-            }
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    if (target == DateTarget.START) "Elige el inicio. Despues pasas al fin." else "El fin es opcional.",
-                    modifier = Modifier.weight(1f),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                if (target == DateTarget.END) LiftSecondaryButton("Sin fin", onClearEnd)
-            }
-        }
-    }
-}
-
-@Composable
-private fun CalendarDay(date: LocalDate, inCurrentMonth: Boolean, selected: Boolean, inRange: Boolean, onClick: () -> Unit, modifier: Modifier) {
-    val color = when {
-        selected -> MaterialTheme.colorScheme.primary
-        inRange -> liftTintedSurface(LiftAccentGreen, darkAlpha = 0.18f)
-        else -> MaterialTheme.colorScheme.surface
-    }
-    Surface(modifier = modifier.height(40.dp).noRippleClickable(onClick = onClick), shape = CircleShape, color = color, shadowElevation = 0.dp) {
-        Box(contentAlignment = Alignment.Center) {
-            Text(
-                date.dayOfMonth.toString(),
-                style = MaterialTheme.typography.labelMedium,
-                color = when {
-                    selected -> MaterialTheme.colorScheme.onPrimary
-                    inCurrentMonth -> MaterialTheme.colorScheme.onSurface
-                    else -> MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.45f)
-                },
-                fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
-            )
-        }
-    }
-}
-
-@Composable
-private fun TimeWheelCard(value: String, onChange: (String) -> Unit) {
-    val time = value.toLocalTimeOrDefault()
-    val hour12 = time.hour.to12Hour()
-    val minute = time.minute
-    val isPm = time.hour >= 12
-
-    fun commit(nextHour12: Int = hour12, nextMinute: Int = minute, nextIsPm: Boolean = isPm) {
-        val normalizedHour = when {
-            nextIsPm && nextHour12 < 12 -> nextHour12 + 12
-            !nextIsPm && nextHour12 == 12 -> 0
-            else -> nextHour12
-        }
-        onChange("%02d:%02d".format(normalizedHour, nextMinute))
-    }
-
-    Surface(modifier = Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.extraLarge, color = MaterialTheme.colorScheme.surface, shadowElevation = 0.dp) {
-        Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
-            Icon(Icons.Rounded.Schedule, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(24.dp))
-            Column(Modifier.weight(1f).padding(start = 12.dp)) {
-                Text("Hora preferida", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold)
-                Text("Solo orienta el recordatorio; no cambia los dias.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
-            TimeWheelColumn("%02d".format(hour12), { commit(nextHour12 = if (hour12 == 12) 1 else hour12 + 1) }, { commit(nextHour12 = if (hour12 == 1) 12 else hour12 - 1) })
-            Text(":", modifier = Modifier.padding(horizontal = 4.dp), style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold)
-            TimeWheelColumn("%02d".format(minute), { commit(nextMinute = (minute + 5) % 60) }, { commit(nextMinute = (minute + 55) % 60) })
-            Surface(
-                modifier = Modifier.padding(start = 8.dp).height(76.dp).width(52.dp).noRippleClickable { commit(nextIsPm = !isPm) },
-                shape = MaterialTheme.shapes.large,
-                color = liftTintedSurface(LiftAccentViolet, darkAlpha = 0.14f),
-            ) {
-                Box(contentAlignment = Alignment.Center) {
-                    Text(if (isPm) "PM" else "AM", style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold)
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun TimeWheelColumn(value: String, onUp: () -> Unit, onDown: () -> Unit) {
-    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-        IconButton(onClick = onUp, modifier = Modifier.size(28.dp)) {
-            Icon(Icons.Rounded.KeyboardArrowUp, contentDescription = "Subir", tint = MaterialTheme.colorScheme.primary)
-        }
-        Text(value, style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold)
-        IconButton(onClick = onDown, modifier = Modifier.size(28.dp)) {
-            Icon(Icons.Rounded.KeyboardArrowDown, contentDescription = "Bajar", tint = MaterialTheme.colorScheme.primary)
-        }
-    }
-}
-
-@Composable
-private fun RoutineExerciseSectionCard(
-    title: String,
-    emptyText: String,
-    accent: Color,
-    exercises: List<RoutineExercise>,
-    exerciseById: Map<String, SavedExercise>,
-    onAdd: () -> Unit,
-    onUpdate: (Int, RoutineExercise) -> Unit,
-    onRemove: (Int) -> Unit,
-    onMoveUp: (Int) -> Unit,
-    onMoveDown: (Int) -> Unit,
-) {
-    var expanded by remember(title) { mutableStateOf(true) }
-    Surface(modifier = Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.extraLarge, color = MaterialTheme.colorScheme.surfaceContainerLow, shadowElevation = 0.dp) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Row(Modifier.fillMaxWidth().noRippleClickable { if (exercises.isNotEmpty()) expanded = !expanded }, verticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.weight(1f)) {
-                    Text(title, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold)
-                    Text(
-                        if (exercises.isEmpty()) "Vacio" else "${exercises.size} ejercicios · ${if (expanded) "toca para compactar" else "toca para editar"}",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-                if (exercises.isNotEmpty()) {
-                    IconButton(onClick = { expanded = !expanded }, modifier = Modifier.size(38.dp)) {
-                        Icon(
-                            if (expanded) Icons.Rounded.KeyboardArrowUp else Icons.Rounded.KeyboardArrowDown,
-                            contentDescription = if (expanded) "Compactar" else "Expandir",
-                            tint = MaterialTheme.colorScheme.primary,
-                        )
-                    }
-                }
-                Surface(modifier = Modifier.height(38.dp).noRippleClickable(onClick = onAdd), shape = CircleShape, color = accent) {
-                    Row(Modifier.padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Icon(Icons.Rounded.Add, contentDescription = null, tint = MaterialTheme.colorScheme.onPrimary, modifier = Modifier.size(18.dp))
-                        Text("Anadir", modifier = Modifier.padding(start = 6.dp), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onPrimary, fontWeight = FontWeight.Bold)
-                    }
-                }
-            }
-            if (exercises.isEmpty()) {
-                Surface(modifier = Modifier.fillMaxWidth().height(112.dp), shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surface) {
-                    Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(18.dp)) {
-                        Text(emptyText, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
-                    }
-                }
-            } else if (!expanded) {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    exercises.forEachIndexed { index, item ->
-                        CompactRoutineExerciseRow(
-                            index = index,
-                            exercise = exerciseById[item.exerciseId],
-                            canMoveUp = index > 0,
-                            canMoveDown = index < exercises.lastIndex,
-                            onMoveUp = { onMoveUp(index) },
-                            onMoveDown = { onMoveDown(index) },
-                        )
-                    }
-                }
-            } else {
-                exercises.forEachIndexed { index, item ->
-                    RoutineExerciseEditor(
-                        exercise = exerciseById[item.exerciseId],
-                        item = item,
-                        onChange = { onUpdate(index, it) },
-                        onRemove = { onRemove(index) },
-                        onMoveUp = if (index > 0) ({ onMoveUp(index) }) else null,
-                        onMoveDown = if (index < exercises.lastIndex) ({ onMoveDown(index) }) else null,
-                    )
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun ExerciseAddRow(exercise: SavedExercise, selected: Boolean, targetSection: RoutineExerciseSection, onClick: () -> Unit) {
-    Surface(modifier = Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surfaceContainerLow, shadowElevation = 0.dp) {
         Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
             ExerciseThumb(exercise)
             Column(Modifier.weight(1f).padding(start = 12.dp)) {
@@ -931,193 +1279,8 @@ private fun ExerciseAddRow(exercise: SavedExercise, selected: Boolean, targetSec
 }
 
 @Composable
-private fun CompactRoutineExerciseRow(
-    index: Int,
-    exercise: SavedExercise?,
-    canMoveUp: Boolean,
-    canMoveDown: Boolean,
-    onMoveUp: () -> Unit,
-    onMoveDown: () -> Unit,
-) {
-    Surface(modifier = Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surface, shadowElevation = 0.dp) {
-        Row(Modifier.padding(horizontal = 12.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text("${index + 1}", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
-            Text(
-                exercise?.name ?: "Ejercicio",
-                modifier = Modifier.weight(1f).padding(start = 10.dp),
-                style = MaterialTheme.typography.titleSmall,
-                color = MaterialTheme.colorScheme.onSurface,
-                fontWeight = FontWeight.Bold,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-            IconButton(onClick = onMoveUp, enabled = canMoveUp, modifier = Modifier.size(34.dp)) {
-                Icon(Icons.Rounded.KeyboardArrowUp, contentDescription = "Subir", tint = if (canMoveUp) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.35f))
-            }
-            IconButton(onClick = onMoveDown, enabled = canMoveDown, modifier = Modifier.size(34.dp)) {
-                Icon(Icons.Rounded.KeyboardArrowDown, contentDescription = "Bajar", tint = if (canMoveDown) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.35f))
-            }
-        }
-    }
-}
-
-@Composable
-private fun RoutineExerciseEditor(
-    exercise: SavedExercise?,
-    item: RoutineExercise,
-    onChange: (RoutineExercise) -> Unit,
-    onRemove: () -> Unit,
-    onMoveUp: (() -> Unit)?,
-    onMoveDown: (() -> Unit)?,
-) {
-    var restPickerOpen by remember(item.exerciseId) { mutableStateOf(false) }
-    Surface(modifier = Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surface, shadowElevation = 0.dp) {
-        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                ExerciseThumb(exercise ?: fallbackExercise(item))
-                Column(Modifier.weight(1f).padding(start = 12.dp)) {
-                    Text(exercise?.name ?: "Ejercicio", style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    Text("${sectionLabel(item.section)} · ${exercise?.registerMethod ?: "Registro"}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
-                }
-                IconButton(onClick = { onMoveUp?.invoke() }, enabled = onMoveUp != null, modifier = Modifier.size(34.dp)) {
-                    Icon(Icons.Rounded.KeyboardArrowUp, contentDescription = "Subir", tint = if (onMoveUp != null) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.35f))
-                }
-                IconButton(onClick = { onMoveDown?.invoke() }, enabled = onMoveDown != null, modifier = Modifier.size(34.dp)) {
-                    Icon(Icons.Rounded.KeyboardArrowDown, contentDescription = "Bajar", tint = if (onMoveDown != null) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.35f))
-                }
-                Text("Quitar", modifier = Modifier.padding(start = 4.dp).noRippleClickable(onClick = onRemove), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
-            }
-            ExerciseRestControl(
-                restSeconds = item.restSeconds,
-                expanded = restPickerOpen,
-                onToggle = { restPickerOpen = !restPickerOpen },
-                onChange = { onChange(item.withRestSeconds(it)) },
-            )
-            item.effectiveSetPlans().forEachIndexed { index, plan ->
-                SetPlanEditor(
-                    exercise = exercise,
-                    plan = plan,
-                    onChange = { changed -> onChange(item.withUpdatedPlan(index, changed)) },
-                    onRemove = {
-                        val next = item.effectiveSetPlans().toMutableList().also { if (it.size > 1) it.removeAt(index) }
-                        onChange(item.withPlans(next))
-                    },
-                )
-            }
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                SessionMiniButton("Agregar serie", Icons.Rounded.Add, Modifier.weight(1f)) {
-                    val plans = item.effectiveSetPlans()
-                    val last = plans.lastOrNull() ?: RoutineSetPlan(restSeconds = item.restSeconds)
-                    onChange(item.withPlans(plans + last.copy(setNumber = plans.size + 1)))
-                }
-                SessionMiniButton("Quitar ultima", Icons.Rounded.Remove, Modifier.weight(1f)) {
-                    val plans = item.effectiveSetPlans()
-                    if (plans.size > 1) onChange(item.withPlans(plans.dropLast(1)))
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun ExerciseRestControl(restSeconds: Int, expanded: Boolean, onToggle: () -> Unit, onChange: (Int) -> Unit) {
-    Surface(
-        modifier = Modifier.fillMaxWidth().noRippleClickable(onClick = onToggle),
-        shape = MaterialTheme.shapes.large,
-        color = MaterialTheme.colorScheme.surfaceContainerLow,
-        shadowElevation = 0.dp,
-    ) {
-        Column(Modifier.padding(horizontal = 12.dp, vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.weight(1f)) {
-                    Text("Descanso", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold)
-                    Text("Aplica a todas las series del ejercicio.", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
-                Text(formatRest(restSeconds), style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
-            }
-            AnimatedVisibility(visible = expanded) {
-                RestWheel(
-                    value = restSeconds,
-                    onChange = onChange,
-                )
-            }
-        }
-    }
-}
-
-@Composable
-private fun RestWheel(value: Int, onChange: (Int) -> Unit) {
-    val steps = remember { (0..600 step 5).toList() }
-    val currentIndex = steps.indexOf(value).takeIf { it >= 0 } ?: steps.indexOf(steps.minBy { kotlin.math.abs(it - value) })
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
-        IconButton(onClick = { onChange(steps[(currentIndex - 1).coerceAtLeast(0)]) }) {
-            Icon(Icons.Rounded.KeyboardArrowDown, contentDescription = "Bajar descanso", tint = MaterialTheme.colorScheme.primary)
-        }
-        Surface(shape = CircleShape, color = liftTintedSurface(MaterialTheme.colorScheme.primary, darkAlpha = 0.14f), shadowElevation = 0.dp) {
-            Text(
-                formatRest(value),
-                modifier = Modifier.padding(horizontal = 18.dp, vertical = 10.dp),
-                style = MaterialTheme.typography.titleSmall,
-                color = MaterialTheme.colorScheme.onSurface,
-                fontWeight = FontWeight.Bold,
-            )
-        }
-        IconButton(onClick = { onChange(steps[(currentIndex + 1).coerceAtMost(steps.lastIndex)]) }) {
-            Icon(Icons.Rounded.KeyboardArrowUp, contentDescription = "Subir descanso", tint = MaterialTheme.colorScheme.primary)
-        }
-    }
-}
-
-@Composable
-private fun SetPlanEditor(exercise: SavedExercise?, plan: RoutineSetPlan, onChange: (RoutineSetPlan) -> Unit, onRemove: () -> Unit) {
-    val mode = exercise?.trackingMode ?: TrackingMode.REPS
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Text("Serie ${plan.setNumber}", modifier = Modifier.weight(1f), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold)
-            Text("Quitar", modifier = Modifier.noRippleClickable(onClick = onRemove), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        }
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            if (mode == TrackingMode.TIME) {
-                SmallNumberField("Tiempo", plan.durationSeconds.toString(), Modifier.weight(1f)) {
-                    onChange(plan.copy(durationSeconds = it.toIntOrNull()?.coerceAtLeast(5) ?: plan.durationSeconds))
-                }
-            } else {
-                SmallNumberField("Reps", plan.reps, Modifier.weight(1f)) { onChange(plan.copy(reps = it)) }
-            }
-            if (mode == TrackingMode.RESISTANCE) {
-                SmallTextField("Resistencia", plan.weightText, Modifier.weight(1f)) {
-                    onChange(plan.copy(weightText = it.take(12)))
-                }
-            } else {
-                SmallDecimalField("Peso (kg)", plan.weightText, Modifier.weight(1f)) {
-                    onChange(plan.copy(weightText = it))
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun SessionMiniButton(text: String, icon: androidx.compose.ui.graphics.vector.ImageVector, modifier: Modifier, onClick: () -> Unit) {
-    Surface(modifier = modifier.height(42.dp).noRippleClickable(onClick = onClick), shape = CircleShape, color = MaterialTheme.colorScheme.surfaceContainerHigh, shadowElevation = 0.dp) {
-        Row(horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
-            Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(16.dp))
-            Text(text, modifier = Modifier.padding(start = 6.dp), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold, maxLines = 1)
-        }
-    }
-}
-
-@Composable
-private fun ExerciseThumb(exercise: SavedExercise) {
-    Surface(modifier = Modifier.size(58.dp), shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surface, shadowElevation = 0.dp) {
-        Box(contentAlignment = Alignment.Center) {
-            if (hasLiftIllustration(exercise.illustration)) {
-                LiftIllustration(liftIllustrationThumbRes(exercise.illustration), size = 54.dp)
-            } else {
-                Icon(Icons.Rounded.FitnessCenter, contentDescription = null, tint = LiftAccentViolet, modifier = Modifier.size(26.dp))
-            }
-        }
-    }
+private fun ExerciseThumb(exercise: SavedExercise, accent: Color = LiftAccentViolet) {
+    ExerciseVisual(exercise = exercise, size = 58.dp)
 }
 
 @Composable
@@ -1129,118 +1292,13 @@ private fun DecisionChip(label: String, selected: Boolean, onClick: () -> Unit) 
     }
 }
 
-@Composable
-private fun SmallNumberField(label: String, value: String, modifier: Modifier, onValueChange: (String) -> Unit) {
-    SmallTextField(
-        label = label,
-        value = value.filter(Char::isDigit).take(4),
-        modifier = modifier,
-        keyboardType = KeyboardType.Number,
-    ) { onValueChange(it.filter(Char::isDigit).take(4)) }
-}
-
-@Composable
-private fun SmallDecimalField(label: String, value: String, modifier: Modifier, onValueChange: (String) -> Unit) {
-    SmallTextField(
-        label = label,
-        value = value.filterDecimal().take(6),
-        modifier = modifier,
-        keyboardType = KeyboardType.Decimal,
-    ) { onValueChange(it.filterDecimal().take(6)) }
-}
-
-@Composable
-private fun SmallTextField(
-    label: String,
-    value: String,
-    modifier: Modifier,
-    keyboardType: KeyboardType = KeyboardType.Text,
-    onValueChange: (String) -> Unit,
-) {
-    OutlinedTextField(
-        value = value,
-        onValueChange = onValueChange,
-        modifier = modifier,
-        label = { Text(label) },
-        singleLine = true,
-        shape = MaterialTheme.shapes.large,
-        keyboardOptions = KeyboardOptions(keyboardType = keyboardType),
-        colors = OutlinedTextFieldDefaults.colors(
-            focusedBorderColor = MaterialTheme.colorScheme.outlineVariant,
-            unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant,
-            focusedContainerColor = MaterialTheme.colorScheme.surface,
-            unfocusedContainerColor = MaterialTheme.colorScheme.surface,
-        ),
-    )
-}
-
-@Composable
-private fun FlowButtons(backText: String, onBack: () -> Unit, nextText: String, nextVisible: Boolean = true, onNext: () -> Unit) {
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        LiftSecondaryButton(backText, onBack, Modifier.weight(0.45f))
-        if (nextVisible) {
-            LiftPrimaryButton(nextText, onNext, Modifier.weight(1f), icon = Icons.AutoMirrored.Rounded.ArrowForward)
-        } else {
-            Surface(modifier = Modifier.weight(1f).height(52.dp), shape = CircleShape, color = liftBlueSurface(), shadowElevation = 0.dp) {
-                Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(horizontal = 12.dp)) {
-                    Text("Elige un ejercicio principal para guardar", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
-                }
-            }
-        }
-    }
-}
-
 private val weekDays = listOf("L" to "Lun", "M" to "Mar", "X" to "Mie", "J" to "Jue", "V" to "Vie", "S" to "Sab", "D" to "Dom")
 private enum class DayColumnState { TRAIN, REST }
-private enum class DateTarget { START, END }
-private enum class CreateRoutineSection(val label: String) { WEEK("Semana"), EXERCISES("Ejercicios") }
-
-private fun defaultDayStates(): List<DayColumnState> = listOf(
-    DayColumnState.TRAIN,
-    DayColumnState.REST,
-    DayColumnState.TRAIN,
-    DayColumnState.REST,
-    DayColumnState.TRAIN,
-    DayColumnState.REST,
-    DayColumnState.REST,
-)
+private fun defaultDayStates(): List<DayColumnState> = List(7) { DayColumnState.REST }
 
 private fun DayColumnState.next(): DayColumnState = when (this) {
     DayColumnState.TRAIN -> DayColumnState.REST
     DayColumnState.REST -> DayColumnState.TRAIN
-}
-
-private fun RoutineExercise.withUpdatedPlan(index: Int, plan: RoutineSetPlan): RoutineExercise {
-    val plans = effectiveSetPlans().toMutableList().also { it[index] = plan.copy(setNumber = index + 1) }
-    return withPlans(plans)
-}
-
-private fun RoutineExercise.withRestSeconds(seconds: Int): RoutineExercise {
-    val normalizedRest = seconds.coerceIn(0, 600)
-    return copy(
-        restSeconds = normalizedRest,
-        setPlans = effectiveSetPlans().map { it.copy(restSeconds = normalizedRest) },
-    )
-}
-
-private fun RoutineExercise.withPlans(plans: List<RoutineSetPlan>): RoutineExercise {
-    val normalized = plans.mapIndexed { index, plan -> plan.copy(setNumber = index + 1, restSeconds = restSeconds) }
-    return copy(
-        sets = normalized.size,
-        reps = normalized.firstOrNull()?.reps.orEmpty(),
-        durationSeconds = normalized.firstOrNull()?.durationSeconds ?: durationSeconds,
-        restSeconds = restSeconds,
-        setPlans = normalized,
-    )
-}
-
-private fun formatRest(seconds: Int): String {
-    val safe = seconds.coerceAtLeast(0)
-    return when {
-        safe < 60 -> "${safe}s"
-        safe % 60 == 0 -> "${safe / 60} min"
-        else -> "${safe / 60}m ${safe % 60}s"
-    }
 }
 
 private fun sectionLabel(section: RoutineExerciseSection): String = when (section) {
@@ -1248,53 +1306,5 @@ private fun sectionLabel(section: RoutineExerciseSection): String = when (sectio
     RoutineExerciseSection.MAIN -> "Principal"
 }
 
-private fun fallbackExercise(item: RoutineExercise): SavedExercise =
-    SavedExercise(
-        id = item.exerciseId,
-        name = "Ejercicio",
-        type = "Fuerza",
-        mainMuscle = "General",
-        equipment = "Sin equipo",
-        registerMethod = "Registro",
-        restSeconds = item.restSeconds,
-    )
-
-private fun <T> MutableList<T>.moveItem(from: Int, to: Int) {
-    if (from !in indices || to !in indices || from == to) return
-    val item = removeAt(from)
-    add(to, item)
-}
-
 private fun String?.toRoutineSectionOrMain(): RoutineExerciseSection =
     runCatching { RoutineExerciseSection.valueOf(orEmpty()) }.getOrDefault(RoutineExerciseSection.MAIN)
-
-private fun String.toIsoDateOrNull(): LocalDate? = runCatching {
-    if (isBlank()) null else LocalDate.parse(this)
-}.getOrNull()
-
-private fun String.toLocalTimeOrDefault(): LocalTime =
-    runCatching { LocalTime.parse(this) }.getOrDefault(LocalTime.of(7, 30))
-
-private fun String.filterDecimal(): String {
-    var dotSeen = false
-    return buildString {
-        this@filterDecimal.forEach { char ->
-            when {
-                char.isDigit() -> append(char)
-                char == '.' && !dotSeen -> {
-                    append(char)
-                    dotSeen = true
-                }
-                char == ',' && !dotSeen -> {
-                    append('.')
-                    dotSeen = true
-                }
-            }
-        }
-    }
-}
-
-private fun Int.to12Hour(): Int {
-    val value = this % 12
-    return if (value == 0) 12 else value
-}

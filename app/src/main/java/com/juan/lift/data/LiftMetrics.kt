@@ -61,10 +61,16 @@ fun weeklyTrainingStatus(
 ): List<WeekDayStatus> {
     val monday = referenceDate.minusDays((referenceDate.dayOfWeek.value - 1).toLong())
     val labels = listOf("L", "M", "X", "J", "V", "S", "D")
-    val sessionsByDate = mutableMapOf<LocalDate, MutableList<WorkoutSession>>()
+    val completedRoutineIds = List(7) { mutableSetOf<String>() }
+    val actualMinutes = IntArray(7)
     state.sessions.forEach { session ->
         val date = session.date.toIsoDateOrNull() ?: return@forEach
-        sessionsByDate.getOrPut(date) { mutableListOf() } += session
+        val offset = date.toEpochDay() - monday.toEpochDay()
+        if (offset in 0L..6L) {
+            val index = offset.toInt()
+            completedRoutineIds[index] += session.routineId
+            actualMinutes[index] += session.actualMinutes()
+        }
     }
 
     return labels.mapIndexed { index, label ->
@@ -77,14 +83,13 @@ fun weeklyTrainingStatus(
                 plannedMinutes += routine.durationMinutes.coerceAtLeast(0)
             }
         }
-        val sessions = sessionsByDate[date].orEmpty()
         WeekDayStatus(
             label = label,
             date = date,
             plannedRoutineIds = plannedRoutineIds,
-            completedRoutineIds = sessions.map { it.routineId }.toSet(),
+            completedRoutineIds = completedRoutineIds[index],
             plannedMinutes = plannedMinutes,
-            actualMinutes = sessions.sumOf { it.minutes.coerceAtLeast(0) },
+            actualMinutes = actualMinutes[index],
         )
     }
 }
@@ -103,18 +108,20 @@ fun progressSummary(
     var completedReps = 0
     var lastSession: WorkoutSession? = null
     var lastSessionDate: LocalDate? = null
+    val completedWeeks = mutableSetOf<Long>()
 
     state.sessions.forEach { session ->
-        totalMinutes += session.minutes
-        completedExercises += session.completedExercises
-        completedSets += session.completedSets.takeIf { it > 0 } ?: session.exerciseLogs.sumOf { it.completedSetCount() }
-        completedReps += session.completedReps.takeIf { it > 0 } ?: session.exerciseLogs.sumOf { it.completedRepCount() }
+        totalMinutes += session.actualMinutes()
+        completedExercises += session.actualCompletedExerciseCount()
+        completedSets += session.actualCompletedSetCount()
+        completedReps += session.actualCompletedRepCount()
 
         val date = session.date.toIsoDateOrNull()
         if (date != null) {
+            if (!date.isAfter(referenceDate)) completedWeeks += date.weekOffsetFrom(monday)
             if (!date.isBefore(monday) && !date.isAfter(sunday)) {
                 sessionsThisWeek += 1
-                minutesThisWeek += session.minutes
+                minutesThisWeek += session.actualMinutes()
             }
             if (lastSessionDate == null || date.isAfter(lastSessionDate)) {
                 lastSessionDate = date
@@ -128,7 +135,7 @@ fun progressSummary(
         totalMinutes = totalMinutes,
         sessionsThisWeek = sessionsThisWeek,
         minutesThisWeek = minutesThisWeek,
-        currentStreak = weeklyTrainingStreak(state, referenceDate),
+        currentStreak = consecutiveWeekCount(completedWeeks),
         completedExercises = completedExercises,
         completedSets = completedSets,
         completedReps = completedReps,
@@ -152,10 +159,10 @@ fun weeklyStreakRows(
     state.sessions.forEach { session ->
         val date = session.date.toIsoDateOrNull() ?: return@forEach
         if (date.isBefore(oldest) || date.isAfter(referenceDate)) return@forEach
-        val offset = ((currentMonday.toEpochDay() - date.minusDays((date.dayOfWeek.value - 1).toLong()).toEpochDay()) / 7).toInt()
+        val offset = date.weekOffsetFrom(currentMonday).toInt()
         val row = rows.getOrNull(offset) ?: return@forEach
         row.sessionCount += 1
-        row.minutes += session.minutes
+        row.minutes += session.actualMinutes()
     }
 
     return rows.map { row ->
@@ -171,9 +178,24 @@ fun weeklyStreakRows(
 fun weeklyTrainingStreak(
     state: LiftAppState,
     referenceDate: LocalDate = LocalDate.now(),
-): Int = weeklyStreakRows(state, referenceDate, weeks = 16)
-    .takeWhile { it.completed }
-    .count()
+): Int {
+    val monday = referenceDate.minusDays((referenceDate.dayOfWeek.value - 1).toLong())
+    val completedWeeks = mutableSetOf<Long>()
+    state.sessions.forEach { session ->
+        val date = session.date.toIsoDateOrNull() ?: return@forEach
+        if (!date.isAfter(referenceDate)) completedWeeks += date.weekOffsetFrom(monday)
+    }
+    return consecutiveWeekCount(completedWeeks)
+}
+
+private fun LocalDate.weekOffsetFrom(monday: LocalDate): Long =
+    (monday.toEpochDay() - toEpochDay() + dayOfWeek.value - 1L) / 7L
+
+private fun consecutiveWeekCount(completedWeeks: Set<Long>): Int {
+    var count = 0
+    while (count.toLong() in completedWeeks) count++
+    return count
+}
 
 private data class MutableWeeklyStreakRow(
     val start: LocalDate,
@@ -181,3 +203,39 @@ private data class MutableWeeklyStreakRow(
     var sessionCount: Int = 0,
     var minutes: Int = 0,
 )
+
+/**
+ * Session aggregates are persisted for compatibility, but logs are the source of truth
+ * whenever they exist. This keeps progress details correct for sessions saved by newer
+ * flows even if an older aggregate is missing or stale.
+ */
+fun WorkoutSession.actualMinutes(): Int = minutes.coerceAtLeast(0)
+
+fun WorkoutSession.actualCompletedExerciseCount(): Int =
+    if (exerciseLogs.isNotEmpty()) {
+        exerciseLogs.count { it.completedSetCount() > 0 }
+    } else {
+        completedExercises.coerceAtLeast(0)
+    }
+
+fun WorkoutSession.actualCompletedSetCount(): Int =
+    if (exerciseLogs.isNotEmpty()) {
+        exerciseLogs.sumOf { it.completedSetCount() }
+    } else {
+        completedSets.coerceAtLeast(0)
+    }
+
+fun WorkoutSession.actualCompletedRepCount(): Int =
+    if (exerciseLogs.isNotEmpty()) {
+        exerciseLogs.sumOf { it.actualCompletedRepCount() }
+    } else {
+        completedReps.coerceAtLeast(0)
+    }
+
+fun WorkoutExerciseLog.actualCompletedRepCount(): Int =
+    if (setLogs.isEmpty()) repsCompleted.coerceAtLeast(0)
+    else setLogs.sumOf { if (it.completed) it.repsCompleted.coerceAtLeast(0) else 0 }
+
+fun WorkoutExerciseLog.actualCompletedDurationSeconds(): Int =
+    if (setLogs.isEmpty()) durationSeconds.coerceAtLeast(0)
+    else setLogs.sumOf { if (it.completed) it.durationSeconds.coerceAtLeast(0) else 0 }

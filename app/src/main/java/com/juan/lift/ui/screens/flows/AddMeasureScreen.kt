@@ -2,10 +2,13 @@ package com.juan.lift.ui.screens.flows
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
@@ -20,9 +23,9 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
+
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -30,25 +33,33 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.juan.lift.data.BodyMeasure
-import com.juan.lift.data.LiftRepository
-import com.juan.lift.data.LiftStateCodec
+
+
+import com.juan.lift.data.UnitPreference
 import com.juan.lift.ui.components.LiftCard
 import com.juan.lift.ui.components.LiftPrimaryButton
+import com.juan.lift.ui.theme.liftSoftSurface
+
 
 @Composable
-fun AddMeasureScreen(onBack: () -> Unit, onSave: (BodyMeasure) -> Unit) {
-    var weight by remember { mutableStateOf("") }
-    var waist by remember { mutableStateOf("") }
-    var chest by remember { mutableStateOf("") }
-    var arm by remember { mutableStateOf("") }
-    var leg by remember { mutableStateOf("") }
-    var hip by remember { mutableStateOf("") }
-    var note by remember { mutableStateOf("") }
-    var date by remember { mutableStateOf(LiftRepository.todayIso()) }
-    var error by remember { mutableStateOf("") }
+fun AddMeasureScreen(weightUnit: UnitPreference, onBack: () -> Unit, onSave: (BodyMeasure) -> Unit) {
+    val model: AddMeasureViewModel = viewModel()
+    val state by model.uiState.collectAsStateWithLifecycle()
+    val weight = state[MeasureInputField.WEIGHT]
+    val waist = state[MeasureInputField.WAIST]
+    val chest = state[MeasureInputField.CHEST]
+    val arm = state[MeasureInputField.ARM]
+    val leg = state[MeasureInputField.LEG]
+    val hip = state[MeasureInputField.HIP]
+    val note = state[MeasureInputField.NOTE]
+    val date = state[MeasureInputField.DATE]
+    val error = state.error
+
+    val weightUnitLabel = if (weightUnit == UnitPreference.LB) "lb" else "kg"
+    val lengthUnitLabel = if (weightUnit == UnitPreference.LB) "in" else "cm"
 
     LazyColumn(
-        modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background),
+        modifier = Modifier.fillMaxSize().imePadding().background(MaterialTheme.colorScheme.background),
         contentPadding = PaddingValues(20.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
@@ -61,24 +72,56 @@ fun AddMeasureScreen(onBack: () -> Unit, onSave: (BodyMeasure) -> Unit) {
             }
         }
         item {
-            LiftCard {
-                MeasureField("Fecha", date) { date = it }
-                MeasureField("Peso corporal (kg)", weight, numeric = true) { weight = it }
-                MeasureField("Cintura", waist, numeric = true) { waist = it }
-                MeasureField("Pecho", chest, numeric = true) { chest = it }
-                MeasureField("Brazo", arm, numeric = true) { arm = it }
-                MeasureField("Pierna", leg, numeric = true) { leg = it }
-                MeasureField("Cadera", hip, numeric = true) { hip = it }
-                MeasureField("Nota opcional", note) { note = it }
-                if (error.isNotBlank()) Text(error, color = MaterialTheme.colorScheme.error)
+            Text(
+                "Registra solo lo que quieras seguir. Todo queda guardado en este dispositivo.",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        item {
+            MeasureSection(title = "Registro") {
+                MeasureField("Fecha (AAAA-MM-DD)", date) { model.change(MeasureInputField.DATE, it) }
+                MeasureField("Peso corporal ($weightUnitLabel)", weight, numeric = true) { model.change(MeasureInputField.WEIGHT, it) }
             }
         }
         item {
-            LiftPrimaryButton("Guardar medida", onClick = {
-                val hasAnyValue = listOf(weight, waist, chest, arm, leg, hip, note).any { it.isNotBlank() }
-                if (!hasAnyValue) error = "Agrega al menos un dato o una nota." else onSave(BodyMeasure(LiftStateCodec.newId("measure"), date, weight, waist, chest, arm, leg, hip, note))
-            })
+            MeasureSection(title = "Contornos · $lengthUnitLabel") {
+                MeasureField("Cintura ($lengthUnitLabel)", waist, numeric = true) { model.change(MeasureInputField.WAIST, it) }
+                MeasureField("Pecho ($lengthUnitLabel)", chest, numeric = true) { model.change(MeasureInputField.CHEST, it) }
+                MeasureField("Brazo ($lengthUnitLabel)", arm, numeric = true) { model.change(MeasureInputField.ARM, it) }
+                MeasureField("Pierna ($lengthUnitLabel)", leg, numeric = true) { model.change(MeasureInputField.LEG, it) }
+                MeasureField("Cadera ($lengthUnitLabel)", hip, numeric = true) { model.change(MeasureInputField.HIP, it) }
+            }
         }
+        item {
+            MeasureSection(title = "Nota") {
+                MeasureField("Nota opcional", note) { model.change(MeasureInputField.NOTE, it) }
+            }
+        }
+        item {
+            if (error.isNotBlank()) {
+                Text(
+                    error,
+                    modifier = Modifier.padding(bottom = 10.dp),
+                    color = MaterialTheme.colorScheme.error,
+                    style = MaterialTheme.typography.bodySmall,
+                )
+            }
+            LiftPrimaryButton("Guardar medida", onClick = { model.submit(weightUnit, onSave) })
+        }
+    }
+}
+
+@Composable
+private fun MeasureSection(title: String, content: @Composable ColumnScope.() -> Unit) {
+    LiftCard(color = liftSoftSurface()) {
+        Text(
+            title,
+            style = MaterialTheme.typography.titleMedium,
+            color = MaterialTheme.colorScheme.onSurface,
+            fontWeight = FontWeight.Bold,
+        )
+        Column(content = content)
     }
 }
 

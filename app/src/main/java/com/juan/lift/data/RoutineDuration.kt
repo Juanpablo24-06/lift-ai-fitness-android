@@ -43,7 +43,7 @@ private fun estimateSetWorkSeconds(
     item: RoutineExercise,
     exercise: SavedExercise?,
 ): Int {
-    return if (exercise?.trackingMode == TrackingMode.TIME) {
+    return if (exercise?.trackingMode?.let(::fieldsForTrackingMode)?.duration == true) {
         plan.durationSeconds.takeIf { it > 0 } ?: item.durationSeconds.takeIf { it > 0 } ?: DEFAULT_SET_SECONDS
     } else {
         val reps = plan.reps.firstNumberOrNull() ?: item.reps.firstNumberOrNull()

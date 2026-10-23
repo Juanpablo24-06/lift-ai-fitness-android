@@ -1,40 +1,51 @@
 package com.juan.lift.ui.screens.profile
 
+import android.Manifest
 import android.os.Build
 import androidx.activity.compose.BackHandler
-import androidx.compose.animation.AnimatedVisibility
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.AnimatedContent
+import com.juan.lift.ui.components.LiftScreenOverlay
+import com.juan.lift.ui.components.SharedMotionSource
+import com.juan.lift.ui.components.sharedLiftElement
+import com.juan.lift.ui.components.sharedLiftText
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.ArrowForward
 import androidx.compose.material.icons.rounded.CalendarMonth
 import androidx.compose.material.icons.rounded.DarkMode
+import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material.icons.rounded.FitnessCenter
-import androidx.compose.material.icons.rounded.KeyboardArrowDown
-import androidx.compose.material.icons.rounded.KeyboardArrowUp
 import androidx.compose.material.icons.rounded.Notifications
 import androidx.compose.material.icons.rounded.Palette
+import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material.icons.rounded.Scale
-import androidx.compose.material.icons.rounded.Schedule
 import androidx.compose.material.icons.rounded.TrackChanges
 import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material3.Icon
@@ -50,22 +61,32 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.core.content.ContextCompat
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.juan.lift.data.AvatarChoice
 import com.juan.lift.data.BodyMeasure
 import com.juan.lift.data.ColorThemePreference
-import com.juan.lift.data.LiftAppState
 import com.juan.lift.data.LiftProfile
+import com.juan.lift.data.SavedRoutine
 import com.juan.lift.data.ThemePreference
 import com.juan.lift.data.UnitPreference
+import com.juan.lift.data.countLabel
 import com.juan.lift.ui.components.LiftCard
 import com.juan.lift.ui.components.LiftFilterChip
 import com.juan.lift.ui.components.LiftIllustration
@@ -74,13 +95,15 @@ import com.juan.lift.ui.components.LiftSecondaryButton
 import com.juan.lift.ui.components.avatarRes
 import com.juan.lift.ui.components.noRippleClickable
 import com.juan.lift.ui.theme.BottomNavClearance
-import com.juan.lift.ui.theme.LiftAccentGreen
 import com.juan.lift.ui.theme.LiftAccentMint
 import com.juan.lift.ui.theme.LiftAccentOrange
 import com.juan.lift.ui.theme.LiftAccentViolet
 import com.juan.lift.ui.theme.liftSoftSurface
 import com.juan.lift.ui.theme.liftTintedSurface
+import com.juan.lift.update.AppUpdateActions
+import com.juan.lift.update.AppUpdateUiState
 import java.time.LocalTime
+import kotlinx.coroutines.launch
 
 private enum class ProfileSection {
     IDENTITY,
@@ -103,27 +126,24 @@ private val objectiveOptions = listOf(
 
 private val colorThemeLabels = listOf("Verde", "Morado + naranja", "Rojo + azul")
 
+private const val ProfileUpdatesItemIndex = 5
+
 @Composable
 fun ProfileScreen(
-    state: LiftAppState,
-    onSaveProfile: (LiftProfile) -> Unit,
+    model: ProfileViewModel,
     onAddMeasure: () -> Unit,
-    onDeleteMeasure: (String) -> Unit,
+    appUpdateState: AppUpdateUiState,
+    appUpdateActions: AppUpdateActions,
     onSectionOpenChange: (Boolean) -> Unit = {},
+    contentBottomPadding: androidx.compose.ui.unit.Dp = BottomNavClearance,
 ) {
-    var profile by remember(state.profile) { mutableStateOf(state.profile) }
-    var section by remember { mutableStateOf<ProfileSection?>(null) }
-    var renderedSection by remember { mutableStateOf<ProfileSection?>(null) }
+    val state by model.uiState.collectAsStateWithLifecycle()
+    val profile = state.profile
+    var section by rememberSaveable { mutableStateOf<ProfileSection?>(null) }
+    var renderedSection by rememberSaveable { mutableStateOf<ProfileSection?>(null) }
+    val listState = rememberLazyListState()
+    val coroutineScope = rememberCoroutineScope()
     val sectionOpen = section != null
-
-    fun persist(next: LiftProfile) {
-        profile = next
-        onSaveProfile(next)
-    }
-
-    LaunchedEffect(section) {
-        section?.let { renderedSection = it }
-    }
 
     LaunchedEffect(sectionOpen) {
         onSectionOpenChange(sectionOpen)
@@ -137,92 +157,155 @@ fun ProfileScreen(
         BackHandler { section = null }
     }
 
-    Box(modifier = Modifier.fillMaxSize()) {
-        LazyColumn(
-            modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(start = 20.dp, top = 18.dp, end = 20.dp, bottom = BottomNavClearance),
-            verticalArrangement = Arrangement.spacedBy(18.dp),
-        ) {
-            item { ProfileHeader() }
-            item {
-                IdentityCard(profile = profile, onClick = { section = ProfileSection.IDENTITY })
+    Box(Modifier.fillMaxSize()) {
+        SharedMotionSource(visible = !sectionOpen) {
+            ProfileHome(
+                profile = profile,
+                contentBottomPadding = contentBottomPadding,
+                measures = state.measures,
+                routines = state.routines,
+                listState = listState,
+                appUpdateState = appUpdateState,
+                appUpdateActions = appUpdateActions,
+                onOpenSection = {
+                    if (it == ProfileSection.IDENTITY) model.beginIdentityEditing()
+                    renderedSection = it
+                    section = it
+                },
+                onOpenUpdates = { coroutineScope.launch { listState.animateScrollToItem(ProfileUpdatesItemIndex) } },
+            )
+        }
+        LiftScreenOverlay(visible = section != null, modifier = Modifier.fillMaxSize()) {
+            renderedSection?.let { selectedSection ->
+            ProfileSectionScreen(
+                section = selectedSection,
+                profile = profile,
+                measures = state.measures,
+                routines = state.routines,
+                onBack = { section = null },
+                actions = model,
+                identityDraft = state.identityDraft,
+                onAddMeasure = onAddMeasure,
+                onDeleteMeasure = model::deleteMeasure,
+            )
             }
-            item {
-                SectionLabel("Entrenamiento")
+        }
+    }
+}
+
+@Composable
+private fun ProfileHome(
+    profile: LiftProfile,
+    contentBottomPadding: androidx.compose.ui.unit.Dp,
+    measures: List<BodyMeasure>,
+    routines: List<SavedRoutine>,
+    listState: androidx.compose.foundation.lazy.LazyListState,
+    appUpdateState: AppUpdateUiState,
+    appUpdateActions: AppUpdateActions,
+    onOpenSection: (ProfileSection) -> Unit,
+    onOpenUpdates: () -> Unit,
+) {
+    LazyColumn(
+        modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background),
+        state = listState,
+        contentPadding = PaddingValues(start = 20.dp, top = 20.dp, end = 20.dp, bottom = contentBottomPadding),
+        verticalArrangement = Arrangement.spacedBy(18.dp),
+    ) {
+        item {
+            ProfileHeader(
+                updateAvailable = appUpdateState.release != null,
+                onOpenUpdates = onOpenUpdates,
+            )
+        }
+        item {
+            IdentityCard(profile = profile, onClick = { onOpenSection(ProfileSection.IDENTITY) })
+        }
+        item {
+            ProfileGroup {
                 ProfileActionRow(
                     icon = Icons.Rounded.TrackChanges,
                     title = "Objetivo",
-                    value = profile.objective.ifBlank { "Pendiente" },
+                    value = profile.objective.ifBlank { "Aún no elegido" },
                     accent = MaterialTheme.colorScheme.primary,
-                    onClick = { section = ProfileSection.OBJECTIVE },
+                    onClick = { onOpenSection(ProfileSection.OBJECTIVE) },
                 )
+                ProfileGroupDivider()
                 ProfileActionRow(
                     icon = Icons.Rounded.FitnessCenter,
                     title = "Equipo disponible",
-                    value = profile.equipment.joinToString().ifBlank { "Pendiente" },
+                    value = profileEquipmentSummary(profile.equipment),
                     accent = LiftAccentOrange,
-                    onClick = { section = ProfileSection.EQUIPMENT },
+                    onClick = { onOpenSection(ProfileSection.EQUIPMENT) },
                 )
+            }
+        }
+        item {
+            ProfileGroup {
                 ProfileActionRow(
                     icon = Icons.Rounded.Scale,
                     title = "Medidas corporales",
-                    value = if (state.measures.isEmpty()) "Sin registros" else "${state.measures.size} registros",
+                    value = if (measures.isEmpty()) "Sin registros todavía" else countLabel(measures.size, "registro guardado", "registros guardados"),
                     accent = LiftAccentMint,
-                    onClick = { section = ProfileSection.MEASURES },
-                )
-                ProfileActionRow(
-                    icon = Icons.Rounded.Tune,
-                    title = "Preferencias",
-                    value = if (profile.units == UnitPreference.KG) "Kilogramos" else "Libras",
-                    accent = LiftAccentViolet,
-                    onClick = { section = ProfileSection.UNITS },
+                    onClick = { onOpenSection(ProfileSection.MEASURES) },
                 )
             }
-            item {
-                SectionLabel("Aplicación")
+        }
+        item {
+            ProfileGroup {
+                ProfileActionRow(
+                    icon = Icons.Rounded.Tune,
+                    title = "Unidades",
+                    value = if (profile.units == UnitPreference.KG) "Kilogramos (kg)" else "Libras (lb)",
+                    accent = LiftAccentViolet,
+                    onClick = { onOpenSection(ProfileSection.UNITS) },
+                )
+                ProfileGroupDivider()
                 ProfileActionRow(
                     icon = Icons.Rounded.DarkMode,
                     title = "Tema",
                     value = themeSummary(profile),
                     accent = MaterialTheme.colorScheme.primary,
-                    onClick = { section = ProfileSection.THEME },
+                    onClick = { onOpenSection(ProfileSection.THEME) },
                 )
+                ProfileGroupDivider()
                 ProfileActionRow(
                     icon = Icons.Rounded.Notifications,
                     title = "Recordatorios",
-                    value = notificationSummary(profile),
+                    value = notificationSummary(profile, routines),
                     accent = LiftAccentViolet,
-                    onClick = { section = ProfileSection.NOTIFICATIONS },
-                )
-            }
-            item {
-                LocalDataCard(
-                    sessions = state.sessions.size,
-                    routines = state.routines.size,
-                    exercises = state.customExercises.size,
+                    onClick = { onOpenSection(ProfileSection.NOTIFICATIONS) },
                 )
             }
         }
-        AnimatedVisibility(
-            visible = sectionOpen,
-            enter = fadeIn(animationSpec = tween(150)) +
-                slideInVertically(animationSpec = tween(190), initialOffsetY = { it / 10 }),
-            exit = fadeOut(animationSpec = tween(120)) +
-                slideOutVertically(animationSpec = tween(170), targetOffsetY = { it / 10 }),
-        ) {
-            renderedSection?.let { selected ->
-                ProfileSectionScreen(
-                    section = selected,
-                    profile = profile,
-                    measures = state.measures,
-                    onBack = { section = null },
-                    onSaveProfile = ::persist,
-                    onAddMeasure = onAddMeasure,
-                    onDeleteMeasure = onDeleteMeasure,
-                )
-            }
+        item(key = "app-updates") {
+            AppUpdateSection(state = appUpdateState, actions = appUpdateActions)
         }
     }
+}
+
+@Composable
+private fun ProfileGroup(content: @Composable ColumnScope.() -> Unit) {
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = MaterialTheme.shapes.extraLarge,
+        color = liftSoftSurface(),
+        shadowElevation = 0.dp,
+    ) {
+        Column(Modifier.padding(horizontal = 16.dp, vertical = 14.dp)) {
+            content()
+        }
+    }
+}
+
+@Composable
+private fun ProfileGroupDivider() {
+    Box(
+        Modifier
+            .fillMaxWidth()
+            .height(1.dp)
+            .padding(horizontal = 54.dp)
+            .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.07f)),
+    )
 }
 
 @Composable
@@ -230,16 +313,18 @@ private fun ProfileSectionScreen(
     section: ProfileSection,
     profile: LiftProfile,
     measures: List<BodyMeasure>,
+    routines: List<SavedRoutine>,
     onBack: () -> Unit,
-    onSaveProfile: (LiftProfile) -> Unit,
+    actions: ProfileViewModel,
+    identityDraft: IdentityEditDraft?,
     onAddMeasure: () -> Unit,
     onDeleteMeasure: (String) -> Unit,
 ) {
     val orderedMeasures = remember(measures) { measures.asReversed() }
     LazyColumn(
-        modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background),
-        contentPadding = PaddingValues(start = 20.dp, top = 18.dp, end = 20.dp, bottom = 28.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp),
+        modifier = Modifier.fillMaxSize().imePadding().background(MaterialTheme.colorScheme.background),
+        contentPadding = PaddingValues(start = 20.dp, top = 44.dp, end = 20.dp, bottom = 36.dp),
+        verticalArrangement = Arrangement.spacedBy(18.dp),
     ) {
         item {
             ProfileDetailHeader(
@@ -252,15 +337,25 @@ private fun ProfileSectionScreen(
         }
         when (section) {
             ProfileSection.IDENTITY -> item {
-                IdentityDetail(profile = profile, onSaveProfile = onSaveProfile, onDone = onBack)
+                identityDraft?.let { draft ->
+                    IdentityDetail(draft = draft, onNameChange = actions::changeIdentityName,
+                        onAvatarChange = actions::chooseIdentityAvatar,
+                        onSave = { if (actions.saveIdentity()) onBack() })
+                }
             }
             ProfileSection.OBJECTIVE -> item {
                 LiftCard {
-                    ChipSection("Objetivo principal", objectiveOptions, objectiveIndex(profile.objective)) {
-                        onSaveProfile(profile.copy(objective = objectiveOptions[it]))
+                    ChipSection("Objetivo principal", objectiveOptions, objectiveIndex(profile.objective), role = Role.RadioButton) {
+                        actions.chooseObjective(objectiveOptions[it])
                     }
                     Spacer(Modifier.height(12.dp))
-                    DetailHint("Esto ordena la experiencia, pero no bloquea ejercicios ni rutinas.")
+                    DetailHint(
+                        if (profile.objective.isBlank()) {
+                            "Guarda una prioridad personal como referencia. No bloquea ejercicios ni rutinas."
+                        } else {
+                            "Tu prioridad queda guardada como referencia y puedes cambiarla cuando quieras."
+                        },
+                    )
                 }
             }
             ProfileSection.EQUIPMENT -> item {
@@ -270,10 +365,10 @@ private fun ProfileSectionScreen(
                         listOf("Sin equipo", "Mancuernas", "Bandas", "Banco", "Gimnasio", "Otro"),
                         profile.equipment,
                     ) { option ->
-                        onSaveProfile(profile.copy(equipment = if (option in profile.equipment) profile.equipment - option else profile.equipment + option))
+                        actions.toggleEquipment(option)
                     }
                     Spacer(Modifier.height(12.dp))
-                    DetailHint("Se usa para sugerir ejercicios y entender tus rutinas guardadas.")
+                    DetailHint("Queda guardado en tu perfil para tener tus preferencias y rutinas en un solo lugar.")
                 }
             }
             ProfileSection.MEASURES -> {
@@ -293,7 +388,7 @@ private fun ProfileSectionScreen(
             ProfileSection.UNITS -> item {
                 LiftCard {
                     ChipSection("Unidad de peso", listOf("kg", "lb"), if (profile.units == UnitPreference.KG) 0 else 1) {
-                        onSaveProfile(profile.copy(units = if (it == 0) UnitPreference.KG else UnitPreference.LB))
+                        actions.chooseUnits(if (it == 0) UnitPreference.KG else UnitPreference.LB)
                     }
                     Spacer(Modifier.height(12.dp))
                     DetailHint("Las sesiones y medidas usarán esta unidad como referencia visual.")
@@ -301,18 +396,18 @@ private fun ProfileSectionScreen(
             }
             ProfileSection.THEME -> item {
                 LiftCard {
-                    ChipSection("Tema", listOf("Claro", "Oscuro", "Sistema"), ThemePreference.entries.indexOf(profile.theme)) {
-                        onSaveProfile(profile.copy(theme = ThemePreference.entries[it]))
+                    ChipSection("Tema", listOf("Claro", "Oscuro", "Sistema"), ThemePreference.entries.indexOf(profile.theme), role = Role.RadioButton) {
+                        actions.chooseTheme(ThemePreference.entries[it])
                     }
                     Spacer(Modifier.height(16.dp))
-                    ChipSection("Temática", colorThemeLabels, ColorThemePreference.entries.indexOf(profile.colorTheme)) {
-                        onSaveProfile(profile.copy(colorTheme = ColorThemePreference.entries[it]))
+                    ChipSection("Temática", colorThemeLabels, ColorThemePreference.entries.indexOf(profile.colorTheme), role = Role.RadioButton) {
+                        actions.chooseColorTheme(ColorThemePreference.entries[it])
                     }
                     Spacer(Modifier.height(16.dp))
                     DynamicColorRow(
                         enabled = profile.dynamicColorEnabled,
                         available = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S,
-                        onChange = { onSaveProfile(profile.copy(dynamicColorEnabled = it)) },
+                        onChange = actions::setDynamicColorEnabled,
                     )
                     Spacer(Modifier.height(14.dp))
                     MaterialPreview()
@@ -320,7 +415,7 @@ private fun ProfileSectionScreen(
             }
             ProfileSection.NOTIFICATIONS -> item {
                 LiftCard {
-                    NotificationEditor(profile = profile, onChange = onSaveProfile)
+                    NotificationEditor(profile = profile, routines = routines, onChange = actions::setNotificationsEnabled)
                 }
             }
         }
@@ -328,174 +423,298 @@ private fun ProfileSectionScreen(
 }
 
 @Composable
-private fun ProfileHeader() {
-    Column {
-        Text("Perfil", style = MaterialTheme.typography.displayMedium, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold)
-        Text("Ajustes locales y datos del entrenamiento.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+private fun ProfileHeader(updateAvailable: Boolean, onOpenUpdates: () -> Unit) {
+    Row(verticalAlignment = Alignment.Top) {
+        Column(Modifier.weight(1f)) {
+            Text("Perfil", style = MaterialTheme.typography.displayMedium, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold)
+        }
+        if (updateAvailable) {
+            IconButton(onClick = onOpenUpdates) {
+                Icon(
+                    imageVector = Icons.Rounded.Download,
+                    contentDescription = "Ir a la actualización disponible",
+                    tint = MaterialTheme.colorScheme.primary,
+                )
+            }
+        }
     }
 }
 
 @Composable
 private fun IdentityCard(profile: LiftProfile, onClick: () -> Unit) {
     Surface(
-        modifier = Modifier.fillMaxWidth().noRippleClickable(onClick = onClick),
+        modifier = Modifier
+            .fillMaxWidth()
+            .semantics(mergeDescendants = true) { role = Role.Button }
+            .noRippleClickable(onClick = onClick),
         shape = MaterialTheme.shapes.extraLarge,
-        color = liftTintedSurface(MaterialTheme.colorScheme.primary, darkAlpha = 0.1f, lightAlpha = 0.08f),
+        color = liftTintedSurface(MaterialTheme.colorScheme.primary, darkAlpha = 0.08f, lightAlpha = 0.06f),
         shadowElevation = 0.dp,
     ) {
-        Row(Modifier.padding(18.dp), verticalAlignment = Alignment.CenterVertically) {
-            Surface(modifier = Modifier.size(86.dp), shape = CircleShape, color = MaterialTheme.colorScheme.surfaceContainerHighest) {
+        Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+            Surface(modifier = Modifier.size(62.dp), shape = CircleShape, color = MaterialTheme.colorScheme.surfaceContainerHighest) {
                 Box(contentAlignment = Alignment.Center) {
-                    LiftIllustration(avatarRes(profile.avatar), size = 72.dp)
+                    LiftIllustration(avatarRes(profile.avatar), size = 54.dp)
                 }
             }
-            Column(Modifier.weight(1f).padding(start = 16.dp)) {
-                Text(profile.name.ifBlank { "Juan" }, style = MaterialTheme.typography.headlineMedium, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold)
-                Text(if (profile.name.isBlank()) "Sin cuenta" else "Perfil local", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                Text("Datos en este dispositivo", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Column(Modifier.weight(1f).padding(start = 14.dp)) {
+                Text(profile.name.ifBlank { "Tu perfil local" }, style = MaterialTheme.typography.headlineSmall, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(
+                    profile.objective.ifBlank { "Configura tu identidad y enfoque" },
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
             }
-            Icon(Icons.AutoMirrored.Rounded.ArrowForward, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+            Icon(Icons.AutoMirrored.Rounded.ArrowForward, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp))
         }
     }
 }
 
 @Composable
-private fun SectionLabel(text: String) {
-    Text(
-        text,
-        modifier = Modifier.padding(bottom = 10.dp),
-        style = MaterialTheme.typography.labelSmall,
-        color = MaterialTheme.colorScheme.onSurface,
-        fontWeight = FontWeight.Bold,
-    )
-}
-
-@Composable
 private fun ProfileActionRow(icon: ImageVector, title: String, value: String, accent: Color, onClick: () -> Unit) {
-    Surface(
-        modifier = Modifier.fillMaxWidth().height(82.dp).padding(bottom = 10.dp).noRippleClickable(onClick = onClick),
-        shape = MaterialTheme.shapes.large,
-        color = liftSoftSurface(),
-        shadowElevation = 0.dp,
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = 64.dp)
+            .padding(vertical = 6.dp)
+            .semantics(mergeDescendants = true) { role = Role.Button }
+            .noRippleClickable(onClick = onClick),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
-        Row(Modifier.padding(horizontal = 14.dp), verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.size(44.dp).clip(CircleShape).background(liftTintedSurface(accent, darkAlpha = 0.2f, lightAlpha = 0.12f)), contentAlignment = Alignment.Center) {
-                Icon(icon, contentDescription = null, tint = accent, modifier = Modifier.size(22.dp))
-            }
-            Column(Modifier.weight(1f).padding(start = 14.dp)) {
-                Text(title, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold)
-                Text(value, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            }
-            Icon(Icons.AutoMirrored.Rounded.ArrowForward, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(18.dp))
+        Box(Modifier.sharedLiftElement("profile:$title:icon").size(42.dp).clip(CircleShape).background(liftTintedSurface(accent, darkAlpha = 0.16f, lightAlpha = 0.1f)), contentAlignment = Alignment.Center) {
+            Icon(icon, contentDescription = null, tint = accent, modifier = Modifier.size(21.dp))
         }
+        Column(Modifier.weight(1f).padding(start = 12.dp)) {
+            Text(title, modifier = Modifier.sharedLiftText("profile:$title:title"), style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(value, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis)
+        }
+        Icon(Icons.AutoMirrored.Rounded.ArrowForward, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(18.dp))
     }
 }
 
 @Composable
 private fun ProfileDetailHeader(title: String, subtitle: String, icon: ImageVector, accent: Color, onBack: () -> Unit) {
     Row(verticalAlignment = Alignment.Top) {
-        IconButton(onClick = onBack, modifier = Modifier.size(42.dp).clip(CircleShape).background(MaterialTheme.colorScheme.surface)) {
+        IconButton(onClick = onBack, modifier = Modifier.size(48.dp).clip(CircleShape).background(MaterialTheme.colorScheme.surface)) {
             Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Atrás", tint = MaterialTheme.colorScheme.onSurface)
         }
         Column(Modifier.weight(1f).padding(start = 12.dp)) {
-            Text(title, style = MaterialTheme.typography.displaySmall, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold)
+            Text(title, modifier = Modifier.sharedLiftText("profile:$title:title"), style = MaterialTheme.typography.displaySmall, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold)
             Text(subtitle, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
-        Box(Modifier.size(42.dp).clip(CircleShape).background(liftTintedSurface(accent, darkAlpha = 0.18f, lightAlpha = 0.1f)), contentAlignment = Alignment.Center) {
+        Box(Modifier.sharedLiftElement("profile:$title:icon").size(42.dp).clip(CircleShape).background(liftTintedSurface(accent, darkAlpha = 0.18f, lightAlpha = 0.1f)), contentAlignment = Alignment.Center) {
             Icon(icon, contentDescription = null, tint = accent, modifier = Modifier.size(22.dp))
         }
     }
 }
 
 @Composable
-private fun IdentityDetail(profile: LiftProfile, onSaveProfile: (LiftProfile) -> Unit, onDone: () -> Unit) {
-    var draft by remember(profile) { mutableStateOf(profile) }
+private fun IdentityDetail(
+    draft: IdentityEditDraft,
+    onNameChange: (String) -> Unit,
+    onAvatarChange: (AvatarChoice) -> Unit,
+    onSave: () -> Unit,
+) {
     LiftCard {
         OutlinedTextField(
-            value = draft.name,
-            onValueChange = { draft = draft.copy(name = it.take(32)) },
-            label = { Text("Nombre") },
-            modifier = Modifier.fillMaxWidth(),
-            singleLine = true,
-            shape = MaterialTheme.shapes.large,
+            value = draft.name, onValueChange = onNameChange,
+            label = { Text("Nombre") }, modifier = Modifier.fillMaxWidth(),
+            singleLine = true, shape = MaterialTheme.shapes.large,
         )
         Spacer(Modifier.height(14.dp))
         ChipSection("Avatar", listOf("Hombre", "Mujer", "Neutral"), AvatarChoice.entries.indexOf(draft.avatar)) {
-            draft = draft.copy(avatar = AvatarChoice.entries[it])
+            onAvatarChange(AvatarChoice.entries[it])
         }
+        if (draft.error.isNotBlank()) Text(draft.error, color = MaterialTheme.colorScheme.error)
         Spacer(Modifier.height(18.dp))
-        LiftPrimaryButton("Guardar perfil", onClick = {
-            onSaveProfile(draft)
-            onDone()
-        })
+        LiftPrimaryButton("Guardar perfil", onClick = onSave)
     }
 }
 
 @Composable
-private fun NotificationEditor(profile: LiftProfile, onChange: (LiftProfile) -> Unit) {
+private fun NotificationEditor(
+    profile: LiftProfile,
+    routines: List<SavedRoutine>,
+    onChange: (Boolean) -> Unit,
+) {
+    val context = LocalContext.current
+    val permissionRequired = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
+    var notificationPermissionGranted by remember(context, permissionRequired) {
+        mutableStateOf(
+            !permissionRequired || ContextCompat.checkSelfPermission(
+                context,
+                Manifest.permission.POST_NOTIFICATIONS,
+            ) == android.content.pm.PackageManager.PERMISSION_GRANTED,
+        )
+    }
+    val permissionLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestPermission(),
+    ) { granted ->
+        notificationPermissionGranted = granted
+        if (granted) {
+            onChange(true)
+        } else if (profile.notificationsEnabled) {
+            onChange(false)
+        }
+    }
+
+    fun requestNotificationPermission() {
+        if (permissionRequired && !notificationPermissionGranted) {
+            permissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+        } else {
+            onChange(true)
+        }
+    }
+
+    val configuredRoutines = remember(routines) {
+        routines.filter { it.hasReminderConfiguration() }.sortedBy { it.name.lowercase() }
+    }
+
     Column(Modifier.fillMaxWidth()) {
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Text("Recordatorios", modifier = Modifier.weight(1f), style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.SemiBold)
-            Switch(checked = profile.notificationsEnabled, onCheckedChange = { onChange(profile.copy(notificationsEnabled = it)) })
+        Row(
+            Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Column(Modifier.weight(1f)) {
+                Text("Recordatorios generales", style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.SemiBold)
+                Text(
+                    if (profile.notificationsEnabled) "Avisos locales para tus rutinas programadas." else "Están pausados hasta que los actives.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            Switch(
+                checked = profile.notificationsEnabled,
+                onCheckedChange = { enabled ->
+                    if (enabled) requestNotificationPermission() else onChange(false)
+                },
+                modifier = Modifier.semantics {
+                    stateDescription = if (profile.notificationsEnabled) "Activados" else "Desactivados"
+                },
+            )
         }
-        Spacer(Modifier.height(12.dp))
-        ReminderTimeWheel(value = profile.reminderTime, onChange = { onChange(profile.copy(reminderTime = it)) })
-        Spacer(Modifier.height(12.dp))
-        MultiChipSection("Días activos", listOf("L", "M", "X", "J", "V", "S", "D"), profile.reminderDays.map { dayLabel(it) }.toSet()) { label ->
-            val day = dayNumber(label)
-            onChange(profile.copy(reminderDays = if (day in profile.reminderDays) profile.reminderDays - day else profile.reminderDays + day))
+
+        if (permissionRequired && !notificationPermissionGranted) {
+            Spacer(Modifier.height(12.dp))
+            NotificationPermissionCard(
+                enabled = profile.notificationsEnabled,
+                onRequest = ::requestNotificationPermission,
+            )
         }
-        Spacer(Modifier.height(12.dp))
-        DetailHint("Si no eliges días, Lift puede recordarte todos los días. La hora no filtra tus días de entrenamiento.")
+
+        Spacer(Modifier.height(14.dp))
+        DetailHint("La hora y los días se definen dentro de cada rutina. Este interruptor solo activa o pausa sus avisos; no crea una alarma global.")
+        Spacer(Modifier.height(14.dp))
+        RoutineReminderSummaryCard(
+            routines = configuredRoutines,
+            enabled = profile.notificationsEnabled,
+        )
     }
 }
 
 @Composable
-private fun ReminderTimeWheel(value: String, onChange: (String) -> Unit) {
-    val time = value.toReminderTime()
-    val hour12 = time.hour.to12Hour()
-    val minute = time.minute
-    val isPm = time.hour >= 12
-
-    fun commit(nextHour12: Int = hour12, nextMinute: Int = minute, nextIsPm: Boolean = isPm) {
-        val normalizedHour = when {
-            nextIsPm && nextHour12 < 12 -> nextHour12 + 12
-            !nextIsPm && nextHour12 == 12 -> 0
-            else -> nextHour12
+private fun NotificationPermissionCard(enabled: Boolean, onRequest: () -> Unit) {
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = MaterialTheme.shapes.large,
+        color = liftTintedSurface(LiftAccentOrange, darkAlpha = 0.13f, lightAlpha = 0.1f),
+    ) {
+        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(
+                if (enabled) "Falta permiso para avisos" else "Permiso de avisos pendiente",
+                style = MaterialTheme.typography.titleSmall,
+                color = MaterialTheme.colorScheme.onSurface,
+                fontWeight = FontWeight.Bold,
+            )
+            Text(
+                if (enabled) {
+                    "Android no permitirá mostrar estos avisos hasta que concedas el permiso de notificaciones."
+                } else {
+                    "Al activar los recordatorios, Lift te pedirá permiso para mostrar avisos de tus rutinas."
+                },
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            LiftSecondaryButton(
+                text = "Conceder permiso",
+                onClick = onRequest,
+                modifier = Modifier.fillMaxWidth(),
+            )
         }
-        onChange("%02d:%02d".format(normalizedHour, nextMinute))
     }
+}
 
-    Surface(modifier = Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.extraLarge, color = MaterialTheme.colorScheme.surfaceContainerLow, shadowElevation = 0.dp) {
-        Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.size(42.dp).clip(CircleShape).background(liftTintedSurface(MaterialTheme.colorScheme.primary, darkAlpha = 0.14f)), contentAlignment = Alignment.Center) {
-                Icon(Icons.Rounded.Schedule, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(21.dp))
-            }
-            Column(Modifier.weight(1f).padding(start = 12.dp)) {
-                Text("Hora preferida", style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold)
-                Text("Rueda en pasos de 5 minutos", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
-            ReminderWheelColumn("%02d".format(hour12), { commit(nextHour12 = if (hour12 == 12) 1 else hour12 + 1) }, { commit(nextHour12 = if (hour12 == 1) 12 else hour12 - 1) })
-            Text(":", modifier = Modifier.padding(horizontal = 4.dp), style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold)
-            ReminderWheelColumn("%02d".format(minute), { commit(nextMinute = (minute + 5) % 60) }, { commit(nextMinute = (minute + 55) % 60) })
-            Surface(modifier = Modifier.padding(start = 8.dp).height(70.dp).noRippleClickable { commit(nextIsPm = !isPm) }, shape = MaterialTheme.shapes.large, color = liftTintedSurface(LiftAccentViolet, darkAlpha = 0.14f), shadowElevation = 0.dp) {
-                Box(Modifier.padding(horizontal = 12.dp), contentAlignment = Alignment.Center) {
-                    Text(if (isPm) "PM" else "AM", style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold)
+@Composable
+private fun RoutineReminderSummaryCard(routines: List<SavedRoutine>, enabled: Boolean) {
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = MaterialTheme.shapes.extraLarge,
+        color = liftTintedSurface(LiftAccentViolet, darkAlpha = 0.1f, lightAlpha = 0.08f),
+        shadowElevation = 0.dp,
+    ) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Box(
+                    Modifier.size(44.dp).clip(CircleShape).background(liftTintedSurface(LiftAccentViolet, darkAlpha = 0.22f, lightAlpha = 0.12f)),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(Icons.Rounded.Notifications, contentDescription = null, tint = LiftAccentViolet, modifier = Modifier.size(22.dp))
+                }
+                Column(Modifier.weight(1f).padding(start = 12.dp)) {
+                    Text(
+                        if (routines.isEmpty()) "Sin rutinas programadas" else "${routines.size} ${if (routines.size == 1) "rutina programada" else "rutinas programadas"}",
+                        style = MaterialTheme.typography.titleSmall,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        fontWeight = FontWeight.Bold,
+                    )
+                    Text(
+                        if (enabled) "Cada una conserva su propia hora y días." else "Tus horarios se conservan, pero los avisos están pausados.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
                 }
             }
-        }
-    }
-}
-
-@Composable
-private fun ReminderWheelColumn(value: String, onUp: () -> Unit, onDown: () -> Unit) {
-    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-        IconButton(onClick = onUp, modifier = Modifier.size(28.dp)) {
-            Icon(Icons.Rounded.KeyboardArrowUp, contentDescription = "Subir", tint = MaterialTheme.colorScheme.primary)
-        }
-        Text(value, style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold)
-        IconButton(onClick = onDown, modifier = Modifier.size(28.dp)) {
-            Icon(Icons.Rounded.KeyboardArrowDown, contentDescription = "Bajar", tint = MaterialTheme.colorScheme.primary)
+            if (routines.isEmpty()) {
+                Text(
+                    "Edita una rutina activa para elegir su hora y sus días de entrenamiento.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            } else {
+                routines.forEach { routine ->
+                    Surface(
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = MaterialTheme.shapes.large,
+                        color = MaterialTheme.colorScheme.surface.copy(alpha = 0.7f),
+                    ) {
+                        Row(Modifier.padding(horizontal = 14.dp, vertical = 11.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Column(Modifier.weight(1f)) {
+                                Text(
+                                    routine.name.ifBlank { "Rutina sin nombre" },
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.onSurface,
+                                    fontWeight = FontWeight.SemiBold,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                                Text(
+                                    routine.reminderSummary(),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
+                            Text(
+                                if (enabled) "Activo" else "Pausado",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = if (enabled) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                                fontWeight = FontWeight.Bold,
+                            )
+                        }
+                    }
+                }
+            }
         }
     }
 }
@@ -508,7 +727,7 @@ private fun MeasuresSummaryCard(measures: List<BodyMeasure>, onAddMeasure: () ->
                 Icon(Icons.Rounded.Scale, contentDescription = null, tint = LiftAccentMint, modifier = Modifier.size(26.dp))
             }
             Column(Modifier.weight(1f).padding(start = 14.dp)) {
-                Text(if (measures.isEmpty()) "Sin medidas todavía" else "${measures.size} medidas guardadas", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold)
+                Text(if (measures.isEmpty()) "Sin medidas todavía" else countLabel(measures.size, "medida guardada", "medidas guardadas"), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold)
                 Text("Peso, cintura o notas corporales quedan en tu perfil local.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
@@ -586,30 +805,6 @@ private fun MaterialPreview() {
 }
 
 @Composable
-private fun LocalDataCard(sessions: Int, routines: Int, exercises: Int) {
-    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        SectionLabel("Datos locales")
-        Surface(modifier = Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.extraLarge, color = MaterialTheme.colorScheme.surfaceContainerLow, shadowElevation = 0.dp) {
-            Row(Modifier.padding(16.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                LocalDataStat("Sesiones", sessions.toString(), Modifier.weight(1f))
-                LocalDataStat("Rutinas", routines.toString(), Modifier.weight(1f))
-                LocalDataStat("Ejercicios", exercises.toString(), Modifier.weight(1f))
-            }
-        }
-    }
-}
-
-@Composable
-private fun LocalDataStat(label: String, value: String, modifier: Modifier) {
-    Surface(modifier = modifier.height(68.dp), shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surface.copy(alpha = 0.72f), shadowElevation = 0.dp) {
-        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
-            Text(value, style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold)
-            Text(label, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        }
-    }
-}
-
-@Composable
 private fun DetailHint(text: String) {
     Surface(modifier = Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surfaceContainerHigh, shadowElevation = 0.dp) {
         Text(text, modifier = Modifier.padding(14.dp), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -617,7 +812,13 @@ private fun DetailHint(text: String) {
 }
 
 @Composable
-private fun ChipSection(title: String, options: List<String>, selectedIndex: Int, onSelect: (Int) -> Unit) {
+private fun ChipSection(
+    title: String,
+    options: List<String>,
+    selectedIndex: Int,
+    role: Role = Role.RadioButton,
+    onSelect: (Int) -> Unit,
+) {
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Text(title, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold)
         options.chunked(2).forEachIndexed { rowIndex, row ->
@@ -627,7 +828,12 @@ private fun ChipSection(title: String, options: List<String>, selectedIndex: Int
                     LiftFilterChip(
                         label = option,
                         selected = selectedIndex == index,
-                        modifier = Modifier.weight(1f),
+                        modifier = Modifier
+                            .weight(1f)
+                            .semantics(mergeDescendants = true) {
+                                this.role = role
+                                stateDescription = if (selectedIndex == index) "Seleccionado" else "No seleccionado"
+                            },
                         onClick = { onSelect(index) },
                     )
                 }
@@ -638,7 +844,12 @@ private fun ChipSection(title: String, options: List<String>, selectedIndex: Int
 }
 
 @Composable
-private fun MultiChipSection(title: String, options: List<String>, selected: Set<String>, onToggle: (String) -> Unit) {
+private fun MultiChipSection(
+    title: String,
+    options: List<String>,
+    selected: Set<String>,
+    onToggle: (String) -> Unit,
+) {
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Text(title, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold)
         options.chunked(2).forEach { row ->
@@ -647,7 +858,12 @@ private fun MultiChipSection(title: String, options: List<String>, selected: Set
                     LiftFilterChip(
                         label = option,
                         selected = option in selected,
-                        modifier = Modifier.weight(1f),
+                        modifier = Modifier
+                            .weight(1f)
+                            .semantics(mergeDescendants = true) {
+                                role = Role.Checkbox
+                                stateDescription = if (option in selected) "Seleccionado" else "No seleccionado"
+                            },
                         onClick = { onToggle(option) },
                     )
                 }
@@ -660,9 +876,9 @@ private fun MultiChipSection(title: String, options: List<String>, selected: Set
 private fun sectionTitle(section: ProfileSection): String = when (section) {
     ProfileSection.IDENTITY -> "Identidad"
     ProfileSection.OBJECTIVE -> "Objetivo"
-    ProfileSection.EQUIPMENT -> "Equipo"
-    ProfileSection.MEASURES -> "Medidas"
-    ProfileSection.UNITS -> "Preferencias"
+    ProfileSection.EQUIPMENT -> "Equipo disponible"
+    ProfileSection.MEASURES -> "Medidas corporales"
+    ProfileSection.UNITS -> "Unidades"
     ProfileSection.THEME -> "Tema"
     ProfileSection.NOTIFICATIONS -> "Recordatorios"
 }
@@ -672,19 +888,19 @@ private fun sectionSubtitle(section: ProfileSection): String = when (section) {
     ProfileSection.OBJECTIVE -> "Qué quieres priorizar al entrenar."
     ProfileSection.EQUIPMENT -> "Material que tienes disponible."
     ProfileSection.MEASURES -> "Registros corporales guardados en este dispositivo."
-    ProfileSection.UNITS -> "Unidades y preferencias simples."
+    ProfileSection.UNITS -> "Cómo se muestran pesos y medidas."
     ProfileSection.THEME -> "Apariencia y acentos del sistema."
     ProfileSection.NOTIFICATIONS -> "Horario y días de recordatorio."
 }
 
 private fun sectionIcon(section: ProfileSection): ImageVector = when (section) {
-    ProfileSection.IDENTITY -> Icons.Rounded.TrackChanges
+    ProfileSection.IDENTITY -> Icons.Rounded.Person
     ProfileSection.OBJECTIVE -> Icons.Rounded.TrackChanges
     ProfileSection.EQUIPMENT -> Icons.Rounded.FitnessCenter
     ProfileSection.MEASURES -> Icons.Rounded.Scale
     ProfileSection.UNITS -> Icons.Rounded.Tune
     ProfileSection.THEME -> Icons.Rounded.DarkMode
-    ProfileSection.NOTIFICATIONS -> Icons.Rounded.CalendarMonth
+    ProfileSection.NOTIFICATIONS -> Icons.Rounded.Notifications
 }
 
 @Composable
@@ -698,10 +914,18 @@ private fun sectionAccent(section: ProfileSection): Color = when (section) {
     ProfileSection.NOTIFICATIONS -> LiftAccentViolet
 }
 
-private fun objectiveIndex(objective: String): Int = objectiveOptions.indexOf(objective).takeIf { it >= 0 } ?: 2
+private fun objectiveIndex(objective: String): Int = objectiveOptions.indexOf(objective)
 
-private fun notificationSummary(profile: LiftProfile): String =
-    if (!profile.notificationsEnabled) "Sin recordatorios activos" else "${profile.reminderTime} · ${profile.reminderDays.size.takeIf { it > 0 } ?: 7} días"
+private fun notificationSummary(profile: LiftProfile, routines: List<SavedRoutine>): String {
+    if (!profile.notificationsEnabled) return "Desactivados"
+
+    val configured = routines.filter { it.hasReminderConfiguration() }
+    return when (configured.size) {
+        0 -> "Activos · se configuran en cada rutina"
+        1 -> configured.first().reminderSummary()
+        else -> "${configured.size} rutinas · horarios propios"
+    }
+}
 
 private fun themeSummary(profile: LiftProfile): String {
     val base = when (profile.theme) {
@@ -710,7 +934,8 @@ private fun themeSummary(profile: LiftProfile): String {
         ThemePreference.SYSTEM -> "Sistema"
     }
     val palette = colorThemeLabel(profile.colorTheme)
-    return if (profile.dynamicColorEnabled) "$base · $palette · Material You" else "$base · $palette"
+    val materialYou = profile.dynamicColorEnabled && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
+    return if (materialYou) "$base · $palette · Material You" else "$base · $palette"
 }
 
 private fun colorThemeLabel(value: ColorThemePreference): String = when (value) {
@@ -719,25 +944,37 @@ private fun colorThemeLabel(value: ColorThemePreference): String = when (value) 
     ColorThemePreference.RED_BLUE -> "Rojo + azul"
 }
 
-private fun dayLabel(day: Int): String = listOf("L", "M", "X", "J", "V", "S", "D").getOrElse(day - 1) { "L" }
-private fun dayNumber(label: String): Int = listOf("L", "M", "X", "J", "V", "S", "D").indexOf(label).takeIf { it >= 0 }?.plus(1) ?: 1
+private fun SavedRoutine.hasReminderConfiguration(): Boolean =
+    isEnabled && trainingDays.any { it in 1..7 } && suggestedTime.toReminderTimeOrNull() != null
 
-private fun String.toReminderTime(): LocalTime =
-    runCatching { LocalTime.parse(this) }.getOrDefault(LocalTime.of(8, 0))
-
-private fun Int.to12Hour(): Int {
-    val value = this % 12
-    return if (value == 0) 12 else value
+private fun SavedRoutine.reminderSummary(): String {
+    val validDays = trainingDays.filter { it in 1..7 }.distinct().sorted()
+    val days = when {
+        validDays.isEmpty() || validDays.size == 7 -> "Todos los días"
+        validDays.size <= 3 -> validDays.joinToString(" · ", transform = ::routineDayLabel)
+        else -> "${validDays.size} días"
+    }
+    return "${suggestedTime.toReminderTimeOrNull()?.formatReminderTime().orEmpty()} · $days"
 }
+
+private fun routineDayLabel(day: Int): String = listOf("Lun", "Mar", "Mié", "Jue", "Vie", "Sáb", "Dom").getOrElse(day - 1) { "Día" }
+
+private fun String.toReminderTimeOrNull(): LocalTime? =
+    runCatching { LocalTime.parse(this) }.getOrNull()
+
+private fun LocalTime.formatReminderTime(): String = "%02d:%02d".format(hour, minute)
 
 private fun measureSummary(measure: BodyMeasure): String {
     val parts = buildList {
-        if (measure.weight.isNotBlank()) add("${measure.weight} kg")
-        if (measure.waist.isNotBlank()) add("Cintura ${measure.waist}")
-        if (measure.chest.isNotBlank()) add("Pecho ${measure.chest}")
-        if (measure.arm.isNotBlank()) add("Brazo ${measure.arm}")
-        if (measure.leg.isNotBlank()) add("Pierna ${measure.leg}")
-        if (measure.hip.isNotBlank()) add("Cadera ${measure.hip}")
+        if (measure.weight.isNotBlank()) {
+            add("${measure.weight} ${if (measure.weightUnit == UnitPreference.LB) "lb" else "kg"}")
+        }
+        val lengthUnit = if (measure.weightUnit == UnitPreference.LB) "in" else "cm"
+        if (measure.waist.isNotBlank()) add("Cintura ${measure.waist} $lengthUnit")
+        if (measure.chest.isNotBlank()) add("Pecho ${measure.chest} $lengthUnit")
+        if (measure.arm.isNotBlank()) add("Brazo ${measure.arm} $lengthUnit")
+        if (measure.leg.isNotBlank()) add("Pierna ${measure.leg} $lengthUnit")
+        if (measure.hip.isNotBlank()) add("Cadera ${measure.hip} $lengthUnit")
     }
     return parts.joinToString(" · ").ifBlank { measure.note.ifBlank { "Registro guardado" } }
 }

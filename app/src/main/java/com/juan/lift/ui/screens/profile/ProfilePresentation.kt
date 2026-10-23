@@ -28,6 +28,15 @@ fun equipmentSummary(equipment: List<Equipment>): String {
     return "${equipment.first().displayName} y ${equipment.size - 1} más"
 }
 
+fun profileEquipmentSummary(equipment: Set<String>): String {
+    val ordered = equipment.filter { it.isNotBlank() }.sorted()
+    return when {
+        ordered.isEmpty() -> "Sin equipo seleccionado"
+        ordered.size == 1 -> ordered.first()
+        else -> "${ordered.first()} y ${ordered.size - 1} más"
+    }
+}
+
 fun dayShortLabel(day: DayOfWeek): String {
     return when (day) {
         DayOfWeek.MONDAY -> "Lun"

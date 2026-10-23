@@ -7,6 +7,7 @@ import com.juan.lift.data.LiftStateCodec
 interface LiftStateStore {
     fun load(): LiftAppState
     fun save(state: LiftAppState)
+    fun saveDurably(state: LiftAppState) = save(state)
 }
 
 class SharedPreferencesLiftStateStore(context: Context) : LiftStateStore {
@@ -17,6 +18,12 @@ class SharedPreferencesLiftStateStore(context: Context) : LiftStateStore {
 
     override fun save(state: LiftAppState) {
         prefs.edit().putString(KEY_STATE, LiftStateCodec.encode(state)).apply()
+    }
+
+    override fun saveDurably(state: LiftAppState) {
+        check(prefs.edit().putString(KEY_STATE, LiftStateCodec.encode(state)).commit()) {
+            "Could not persist workout history"
+        }
     }
 
     private companion object {

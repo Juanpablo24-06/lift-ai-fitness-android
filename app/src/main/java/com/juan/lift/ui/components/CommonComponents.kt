@@ -63,20 +63,22 @@ import com.juan.lift.ui.theme.liftTintedSurface
 
 fun Modifier.noRippleClickable(
     enabled: Boolean = true,
+    motionColor: Color? = null,
     onClick: () -> Unit,
 ): Modifier = composed {
     val interactionSource = remember { MutableInteractionSource() }
+    val motionClick = rememberMotionClick(onClick, motionColor)
     val isPressed by interactionSource.collectIsPressedAsState()
     val scale by animateFloatAsState(
         targetValue = if (isPressed && enabled) 0.975f else 1f,
         animationSpec = tween(durationMillis = 110),
         label = "liftPressScale",
     )
-    clickable(
+    motionClick.modifier.clickable(
         interactionSource = interactionSource,
         indication = null,
         enabled = enabled,
-        onClick = onClick,
+        onClick = motionClick.onClick,
     ).scale(scale)
 }
 
@@ -105,9 +107,10 @@ fun LiftPrimaryButton(
     modifier: Modifier = Modifier,
     icon: ImageVector? = Icons.AutoMirrored.Rounded.ArrowForward,
 ) {
+    val motionClick = rememberMotionClick(onClick, MaterialTheme.colorScheme.primary)
     Button(
-        onClick = onClick,
-        modifier = modifier.fillMaxWidth().height(58.dp),
+        onClick = motionClick.onClick,
+        modifier = modifier.fillMaxWidth().height(58.dp).then(motionClick.modifier),
         shape = ButtonShape,
         colors = ButtonDefaults.buttonColors(
             containerColor = MaterialTheme.colorScheme.primary,
@@ -125,7 +128,8 @@ fun LiftPrimaryButton(
 
 @Composable
 fun LiftSecondaryButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
-    TextButton(onClick = onClick, modifier = modifier.height(48.dp)) {
+    val motionClick = rememberMotionClick(onClick)
+    TextButton(onClick = motionClick.onClick, modifier = modifier.height(48.dp).then(motionClick.modifier)) {
         Text(text, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.SemiBold)
     }
 }

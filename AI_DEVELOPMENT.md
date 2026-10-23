@@ -31,3 +31,9 @@ El maintainer dirigio el criterio de producto, pidio cambios, aprobo direcciones
 ## Trazabilidad
 
 El historial de Git conserva la secuencia de trabajo, las fechas de commits y los mensajes de mantenimiento. Para esta copia publica se reescribio la identidad de autor a una direccion `noreply` de GitHub y se quitaron artefactos internos que no son necesarios para usar o estudiar el proyecto.
+
+## Evolución de la copia pública
+
+La actualización incorpora capas y MVVM con flujo unidireccional, repositorios compartidos para la sesión, formularios restaurables y transiciones nativas. La presentación usa capturas y una grabación reales con datos ficticios en una instalación separada.
+
+Las actualizaciones públicas se integran sobre el historial público existente, sin importar los commits ni las identidades privadas. Se conserva la licencia MIT, el correo noreply de GitHub y la exclusión de credenciales, firmas, datos personales, configuraciones de máquina y herramientas internas. Las APK se publican como debug con firma estable y código de versión creciente; no incluyen los datos de las capturas.

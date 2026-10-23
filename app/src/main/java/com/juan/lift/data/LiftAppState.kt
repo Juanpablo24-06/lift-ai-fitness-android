@@ -2,6 +2,7 @@ package com.juan.lift.data
 
 import androidx.compose.runtime.Immutable
 import com.juan.lift.config.ExerciseDatabase
+import com.juan.lift.types.Equipment
 import com.juan.lift.types.Exercise
 import com.juan.lift.types.ExerciseType
 import java.time.LocalDate
@@ -11,7 +12,35 @@ enum class AvatarChoice { MAN, WOMAN, NEUTRAL }
 enum class UnitPreference { KG, LB }
 enum class ThemePreference { LIGHT, DARK, SYSTEM }
 enum class ColorThemePreference { GREEN, VIOLET_ORANGE, RED_BLUE }
-enum class TrackingMode { REPS, TIME, WEIGHT_REPS, RESISTANCE }
+enum class TrackingMode {
+    WEIGHT_REPS,
+    BODYWEIGHT_REPS,
+    BODYWEIGHT_ADDED_WEIGHT,
+    BODYWEIGHT_ASSISTED,
+    DURATION,
+    DURATION_WEIGHT,
+    DISTANCE_DURATION,
+    WEIGHT_DISTANCE,
+}
+
+enum class ExerciseVisualType { DEFAULT, ICON, IMAGE }
+
+enum class ExerciseEquipment {
+    NONE,
+    DUMBBELLS,
+    BARBELL_PLATES,
+    KETTLEBELL,
+    STRENGTH_MACHINE,
+    CABLES,
+    RESISTANCE_BANDS,
+    BENCH_BOX,
+    PULLUP_DIP_BARS,
+    SUSPENSION,
+    MEDICINE_BALL,
+    CARDIO_MACHINE,
+    ADDED_WEIGHT,
+    OTHER,
+}
 enum class RoutineExerciseSection { WARMUP, MAIN }
 
 @Immutable
@@ -44,10 +73,21 @@ data class SavedExercise(
     val defaultSets: Int = 3,
     val defaultReps: String = "12",
     val durationSeconds: Int = 45,
-    val trackingMode: TrackingMode = TrackingMode.REPS,
+    val trackingMode: TrackingMode = TrackingMode.BODYWEIGHT_REPS,
     val description: String = "",
     val difficulty: String = "",
     val instructions: List<String> = emptyList(),
+    val visualType: ExerciseVisualType = ExerciseVisualType.DEFAULT,
+    val visualReference: String = "",
+    val equipmentType: ExerciseEquipment? = null,
+    val customEquipment: String = "",
+    val primaryMuscleCustom: String = "",
+    val secondaryMuscleNames: List<String> = emptyList(),
+    val visualScale: Float = 1f,
+    val visualOffsetX: Float = 0f,
+    val visualOffsetY: Float = 0f,
+    /** Original catalog name and aliases kept out of the visible UI for search. */
+    val searchAliases: List<String> = emptyList(),
 )
 
 @Immutable
@@ -67,6 +107,7 @@ data class RoutineSetPlan(
     val reps: String = "12",
     val durationSeconds: Int = 45,
     val weightText: String = "",
+    val distanceText: String = "",
     val restSeconds: Int = 60,
 )
 
@@ -87,10 +128,14 @@ data class SavedRoutine(
     val endDate: String = "",
 ) {
     val exerciseIds: List<String> get() = exercises.map { it.exerciseId }
+    val hasTrainingDays: Boolean get() = trainingDays.isNotEmpty()
+
     fun isActiveOn(date: LocalDate): Boolean {
         val start = startDate.toIsoDateOrNull()
         val end = endDate.toIsoDateOrNull()
-        return isEnabled && (start == null || !date.isBefore(start)) && (end == null || !date.isAfter(end))
+        return isEnabled && hasTrainingDays &&
+            (start == null || !date.isBefore(start)) &&
+            (end == null || !date.isAfter(end))
     }
 }
 
@@ -105,6 +150,7 @@ data class BodyMeasure(
     val leg: String = "",
     val hip: String = "",
     val note: String = "",
+    val weightUnit: UnitPreference = UnitPreference.KG,
 )
 
 @Immutable
@@ -127,7 +173,9 @@ data class WorkoutExerciseLog(
     val repsCompleted: Int = 0,
     val durationSeconds: Int = 0,
     val weightText: String = "",
+    val distanceText: String = "",
     val setLogs: List<WorkoutSetLog> = emptyList(),
+    val note: String = "",
 )
 
 @Immutable
@@ -136,6 +184,7 @@ data class WorkoutSetLog(
     val repsCompleted: Int = 0,
     val durationSeconds: Int = 0,
     val weightText: String = "",
+    val distanceText: String = "",
     val restSeconds: Int = 0,
     val completed: Boolean = true,
 )
@@ -154,8 +203,9 @@ data class LiftAppState(
     val activeRoutine: SavedRoutine?
         get() {
             val today = LocalDate.now()
-            return routines.firstOrNull { it.id == activeRoutineId && it.isActiveOn(today) }
-                ?: routines.firstOrNull { it.isActiveOn(today) }
+            return routines.firstOrNull {
+                it.id == activeRoutineId && it.exercises.isNotEmpty() && it.isActiveOn(today)
+            } ?: routines.firstOrNull { it.exercises.isNotEmpty() && it.isActiveOn(today) }
         }
 }
 
@@ -175,14 +225,14 @@ object BaseExercises {
         SavedExercise("base_peso_muerto_rumano_mancuernas", "Peso muerto rumano con mancuernas", "Fuerza", "Piernas", equipment = "Mancuernas", registerMethod = "Peso + repeticiones", restSeconds = 90, illustration = "lift_exercise_peso_muerto_rumano_mancuernas", isCustom = false, trackingMode = TrackingMode.WEIGHT_REPS, description = "Fortalece isquiotibiales, glúteos y espalda baja con patrón de bisagra de cadera."),
         SavedExercise("base_curl_biceps_mancuernas", "Curl de bíceps con mancuernas", "Fuerza", "Bíceps", equipment = "Mancuernas", registerMethod = "Peso + repeticiones", restSeconds = 60, illustration = "lift_exercise_curl_biceps_mancuernas", isCustom = false, trackingMode = TrackingMode.WEIGHT_REPS, description = "Aísla bíceps y antebrazo controlando el movimiento sin balancear el torso."),
         SavedExercise("base_elevacion_lateral_hombro", "Elevación lateral de hombro", "Fuerza", "Hombros", equipment = "Mancuernas", registerMethod = "Peso + repeticiones", restSeconds = 60, illustration = "lift_exercise_elevacion_lateral_hombro", isCustom = false, trackingMode = TrackingMode.WEIGHT_REPS, description = "Trabaja deltoides laterales para mejorar estabilidad y forma de los hombros."),
-        SavedExercise("base_plancha_antebrazos", "Plancha de antebrazos", "Core", "Core", equipment = "Mat", registerMethod = "Tiempo", restSeconds = 45, illustration = "lift_exercise_plancha_antebrazos", isCustom = false, defaultReps = "", durationSeconds = 45, trackingMode = TrackingMode.TIME, description = "Desarrolla resistencia del core manteniendo una línea firme desde hombros hasta talones."),
-        SavedExercise("base_plancha_lateral_rodillas", "Plancha lateral con rodillas apoyadas", "Core", "Core", equipment = "Mat", registerMethod = "Tiempo", restSeconds = 45, illustration = "lift_exercise_plancha_lateral_rodillas", isCustom = false, defaultReps = "", durationSeconds = 30, trackingMode = TrackingMode.TIME, description = "Fortalece oblicuos y estabilidad lateral con una variante accesible apoyada en rodillas."),
-        SavedExercise("base_bird_dog", "Bird-dog", "Core", "Core", equipment = "Mat", registerMethod = "Repeticiones", restSeconds = 30, illustration = "lift_exercise_bird_dog", isCustom = false, description = "Mejora coordinación, estabilidad lumbar y control de core alternando brazo y pierna opuestos."),
-        SavedExercise("base_dead_bug", "Dead bug", "Core", "Core", equipment = "Mat", registerMethod = "Repeticiones", restSeconds = 30, illustration = "lift_exercise_dead_bug", isCustom = false, description = "Entrena core profundo manteniendo la espalda estable mientras mueves brazos y piernas."),
-        SavedExercise("base_wall_slides", "Wall slides", "Movilidad", "Hombros", equipment = "Sin equipo", registerMethod = "Repeticiones", restSeconds = 30, illustration = "lift_exercise_wall_slides", isCustom = false, description = "Mejora movilidad de hombros y postura deslizando brazos contra la pared con control."),
-        SavedExercise("base_apertura_toracica_suelo", "Apertura torácica en el suelo", "Movilidad", "Espalda", equipment = "Mat", registerMethod = "Tiempo", restSeconds = 30, illustration = "lift_exercise_apertura_toracica_suelo", isCustom = false, defaultReps = "", durationSeconds = 40, trackingMode = TrackingMode.TIME, description = "Libera tensión del torso y mejora rotación torácica con un movimiento suave desde el suelo."),
+        SavedExercise("base_plancha_antebrazos", "Plancha de antebrazos", "Core", "Core", equipment = "Mat", registerMethod = "Tiempo", restSeconds = 45, illustration = "lift_exercise_plancha_antebrazos", isCustom = false, defaultReps = "", durationSeconds = 45, trackingMode = TrackingMode.DURATION, description = "Desarrolla resistencia del core manteniendo una línea firme desde hombros hasta talones."),
+        SavedExercise("base_plancha_lateral_rodillas", "Plancha lateral con rodillas apoyadas", "Core", "Core", equipment = "Mat", registerMethod = "Tiempo", restSeconds = 45, illustration = "lift_exercise_plancha_lateral_rodillas", isCustom = false, defaultReps = "", durationSeconds = 30, trackingMode = TrackingMode.DURATION, description = "Fortalece oblicuos y estabilidad lateral con una variante accesible apoyada en rodillas."),
+        SavedExercise("base_bird_dog", "Extensión alterna en cuadrupedia", "Core", "Core", equipment = "Mat", registerMethod = "Repeticiones", restSeconds = 30, illustration = "lift_exercise_bird_dog", isCustom = false, description = "Mejora coordinación, estabilidad lumbar y control de core alternando brazo y pierna opuestos.", searchAliases = listOf("Bird-dog")),
+        SavedExercise("base_dead_bug", "Extensión contralateral tumbado", "Core", "Core", equipment = "Mat", registerMethod = "Repeticiones", restSeconds = 30, illustration = "lift_exercise_dead_bug", isCustom = false, description = "Entrena core profundo manteniendo la espalda estable mientras mueves brazos y piernas.", searchAliases = listOf("Dead bug")),
+        SavedExercise("base_wall_slides", "Deslizamientos en pared", "Movilidad", "Hombros", equipment = "Sin equipo", registerMethod = "Repeticiones", restSeconds = 30, illustration = "lift_exercise_wall_slides", isCustom = false, description = "Mejora movilidad de hombros y postura deslizando brazos contra la pared con control.", searchAliases = listOf("Wall slides")),
+        SavedExercise("base_apertura_toracica_suelo", "Apertura torácica en el suelo", "Movilidad", "Espalda", equipment = "Mat", registerMethod = "Tiempo", restSeconds = 30, illustration = "lift_exercise_apertura_toracica_suelo", isCustom = false, defaultReps = "", durationSeconds = 40, trackingMode = TrackingMode.DURATION, description = "Libera tensión del torso y mejora rotación torácica con un movimiento suave desde el suelo."),
         SavedExercise("base_elevacion_lateral_pierna_tumbado", "Elevación lateral de pierna tumbado", "Fuerza", "Glúteos", equipment = "Mat", registerMethod = "Repeticiones", restSeconds = 45, illustration = "lift_exercise_elevacion_lateral_pierna_tumbado", isCustom = false, description = "Activa glúteo medio y estabilidad de cadera elevando la pierna de lado con control."),
-        SavedExercise("base_abduccion_cadera_tobillera", "Abducción de cadera con tobillera", "Resistencia", "Glúteos", equipment = "Tobillera", registerMethod = "Resistencia", restSeconds = 60, illustration = "lift_exercise_abduccion_cadera_tobillera", isCustom = false, trackingMode = TrackingMode.RESISTANCE, description = "Fortalece abductores y glúteo medio usando resistencia externa para controlar la cadera."),
+        SavedExercise("base_abduccion_cadera_tobillera", "Abducción de cadera con tobillera", "Resistencia", "Glúteos", equipment = "Tobillera", registerMethod = "Resistencia", restSeconds = 60, illustration = "lift_exercise_abduccion_cadera_tobillera", isCustom = false, trackingMode = TrackingMode.BODYWEIGHT_ASSISTED, description = "Fortalece abductores y glúteo medio usando resistencia externa para controlar la cadera."),
         SavedExercise("base_elevacion_talones_pie", "Elevación de talones de pie", "Fuerza", "Pantorrillas", equipment = "Sin equipo", registerMethod = "Repeticiones", restSeconds = 45, illustration = "lift_exercise_elevacion_talones_pie", isCustom = false, description = "Trabaja pantorrillas y estabilidad de tobillo elevando los talones desde una postura firme."),
     ) }
 
@@ -193,10 +243,11 @@ object BaseExercises {
     }
 
     private fun Exercise.toSavedExercise(): SavedExercise {
-        val mode = trackingModeFor(type.displayName, defaultReps)
+        val mode = trackingModeFor(type, defaultReps, equipment)
+        val localizedName = name.toSpanishExerciseName(aliases)
         return SavedExercise(
             id = "catalog_${id.safeCatalogId()}",
-            name = name.toSpanishExerciseName(),
+            name = localizedName.displayName,
             type = type.displayName,
             mainMuscle = muscleGroups.firstOrNull()?.displayName ?: "General",
             secondaryMuscles = muscleGroups.drop(1).joinToString(", ") { it.displayName },
@@ -209,10 +260,29 @@ object BaseExercises {
             defaultReps = defaultReps,
             durationSeconds = durationFor(defaultReps),
             trackingMode = mode,
-            description = description.takeIf { it.length > 40 } ?: "Movimiento de ${type.displayName.lowercase(Locale.ROOT)} para trabajar ${muscleGroups.joinToString(", ") { it.displayName.lowercase(Locale.ROOT) }} con ${equipment.displayName.lowercase(Locale.ROOT)}.",
+            description = description.takeIf { it.length > 40 } ?: generatedExerciseDescription(
+                type = type,
+                muscleGroups = muscleGroups.map { it.displayName },
+                equipment = equipment,
+            ),
             difficulty = difficulty.displayName,
             instructions = instructions,
+            searchAliases = localizedName.searchAliases,
         )
+    }
+
+    private fun generatedExerciseDescription(
+        type: ExerciseType,
+        muscleGroups: List<String>,
+        equipment: Equipment,
+    ): String {
+        val base = "Movimiento de ${type.displayName.lowercase(Locale.ROOT)} para trabajar " +
+            muscleGroups.joinToString(", ") { it.lowercase(Locale.ROOT) }
+        return when (equipment) {
+            Equipment.NINGUNO -> "$base sin equipo."
+            Equipment.OTRO -> "$base."
+            else -> "$base usando ${equipment.displayName.lowercase(Locale.ROOT)}."
+        }
     }
 
     private fun String.safeCatalogId(): String = lowercase(Locale.ROOT)
@@ -220,36 +290,48 @@ object BaseExercises {
         .trim('_')
         .ifBlank { "exercise" }
 
-    private fun String.toSpanishExerciseName(): String = replace('_', ' ')
-        .replace("Barbell", "Barra")
-        .replace("Dumbbell", "Mancuerna")
-        .replace("Cable", "Cable")
-        .replace("Machine", "Máquina")
-        .replace("Bench Press", "Press de banca")
-        .replace("Squat", "Sentadilla")
-        .replace("Deadlift", "Peso muerto")
-        .replace("Curl", "Curl")
-        .replace("Press", "Press")
-        .replace("Raise", "Elevación")
-        .replace("Extension", "Extensión")
-        .replace("Stretch", "Estiramiento")
-        .replace("Lunge", "Zancada")
-        .replace("Row", "Remo")
-        .replace("Push-Up", "Flexión")
-        .replace("Pull-Up", "Dominada")
-        .trim()
+    private fun String.toSpanishExerciseName(aliases: List<String> = emptyList()): LocalizedExerciseName =
+        localizeExerciseName(this, aliases)
 
-    private fun trackingModeFor(type: String, reps: String): TrackingMode = when {
-        reps.contains("seg", ignoreCase = true) || reps.contains("min", ignoreCase = true) -> TrackingMode.TIME
-        type.equals("Estiramiento", ignoreCase = true) || type.equals("Movilidad", ignoreCase = true) -> TrackingMode.TIME
-        else -> TrackingMode.REPS
+    private fun trackingModeFor(type: ExerciseType, reps: String, equipment: Equipment): TrackingMode = when {
+        reps.containsDistance() && reps.containsDuration() -> TrackingMode.DISTANCE_DURATION
+        reps.containsDuration() && equipment in weightedEquipment -> TrackingMode.DURATION_WEIGHT
+        reps.containsDuration() -> TrackingMode.DURATION
+        type == ExerciseType.CARDIO && reps.isBlank() -> TrackingMode.DURATION
+        equipment == Equipment.BANDA_ELASTICA -> TrackingMode.BODYWEIGHT_ASSISTED
+        equipment in weightedEquipment -> TrackingMode.WEIGHT_REPS
+        else -> TrackingMode.BODYWEIGHT_REPS
     }
 
+    private fun String.containsDuration(): Boolean =
+        contains("seg", ignoreCase = true) ||
+            contains("min", ignoreCase = true) ||
+            contains(':')
+
+    private fun String.containsDistance(): Boolean =
+        contains(" km", ignoreCase = true) ||
+            contains(" metro", ignoreCase = true) ||
+            contains(" m ", ignoreCase = true)
+
+    private val weightedEquipment = setOf(
+        Equipment.MANCUERNAS,
+        Equipment.BARRA,
+        Equipment.CABLE,
+        Equipment.MAQUINA,
+        Equipment.PESA_RUSA,
+        Equipment.BALON_MEDICINAL,
+        Equipment.BARRA_EZ,
+    )
+
     private fun registerMethodFor(mode: TrackingMode): String = when (mode) {
-        TrackingMode.TIME -> "Tiempo"
+        TrackingMode.DURATION -> "Duración"
         TrackingMode.WEIGHT_REPS -> "Peso + repeticiones"
-        TrackingMode.RESISTANCE -> "Resistencia"
-        TrackingMode.REPS -> "Repeticiones"
+        TrackingMode.BODYWEIGHT_REPS -> "Peso corporal y repeticiones"
+        TrackingMode.BODYWEIGHT_ADDED_WEIGHT -> "Peso corporal con peso añadido"
+        TrackingMode.BODYWEIGHT_ASSISTED -> "Peso corporal asistido"
+        TrackingMode.DURATION_WEIGHT -> "Duración y peso"
+        TrackingMode.DISTANCE_DURATION -> "Distancia y duración"
+        TrackingMode.WEIGHT_DISTANCE -> "Peso y distancia"
     }
 
     private fun restFor(type: ExerciseType, difficulty: String): Int = when {
@@ -285,8 +367,7 @@ object LiftValidators {
         val end = routine.endDate.toIsoDateOrNull()
         return when {
             routine.name.isBlank() -> "Escribe un nombre para la rutina."
-            routine.trainingDays.isEmpty() -> "Elige al menos un día de entrenamiento."
-            routine.exercises.none { it.section == RoutineExerciseSection.MAIN } -> "Añade al menos un ejercicio principal."
+            routine.exercises.isEmpty() -> "Añade al menos un ejercicio a la rutina."
             routine.startDate.isNotBlank() && start == null -> "Usa inicio con formato AAAA-MM-DD."
             routine.endDate.isNotBlank() && end == null -> "Usa fin con formato AAAA-MM-DD."
             start != null && end != null && end.isBefore(start) -> "La fecha de fin no puede ser anterior al inicio."
@@ -318,6 +399,7 @@ fun WorkoutExerciseLog.effectiveSetLogs(): List<WorkoutSetLog> =
                 repsCompleted = if (setsCompleted > 0) repsCompleted / setsCompleted else repsCompleted,
                 durationSeconds = if (setsCompleted > 0) durationSeconds / setsCompleted else durationSeconds,
                 weightText = weightText,
+                distanceText = distanceText,
             )
         }
 

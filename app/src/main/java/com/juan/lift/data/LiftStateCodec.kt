@@ -19,10 +19,39 @@ object LiftStateCodec {
             line("routine", it.id, it.name, it.objective, it.level, it.daysPerWeek.toString(), it.durationMinutes.toString(), it.trainingDays.joinToString(","), it.suggestedTime, encodeRoutineExercises(it.exercises), it.restSeconds.toString(), it.isEnabled.toString(), it.startDate, it.endDate)
         }
         state.customExercises.forEach {
-            line("exercise", it.id, it.name, it.type, it.mainMuscle, it.secondaryMuscles, it.equipment, it.registerMethod, it.restSeconds.toString(), it.illustration, it.isCustom.toString(), it.defaultSets.toString(), it.defaultReps, it.durationSeconds.toString(), it.trackingMode.name, it.description, it.difficulty, it.instructions.joinToString("\n"))
+            line(
+                "exercise",
+                it.id,
+                it.name,
+                it.type,
+                it.mainMuscle,
+                it.secondaryMuscles,
+                it.equipment,
+                it.registerMethod,
+                it.restSeconds.toString(),
+                it.illustration,
+                it.isCustom.toString(),
+                it.defaultSets.toString(),
+                it.defaultReps,
+                it.durationSeconds.toString(),
+                it.trackingMode.name,
+                it.description,
+                it.difficulty,
+                it.instructions.joinToString("\n"),
+                it.visualType.name,
+                it.visualReference,
+                it.equipmentType?.name.orEmpty(),
+                it.customEquipment,
+                it.primaryMuscleCustom,
+                it.secondaryMuscleNames.joinToString("\n"),
+                it.visualScale.toString(),
+                it.visualOffsetX.toString(),
+                it.visualOffsetY.toString(),
+                it.searchAliases.joinToString("\n"),
+            )
         }
         state.measures.forEach {
-            line("measure", it.id, it.date, it.weight, it.waist, it.chest, it.arm, it.leg, it.hip, it.note)
+            line("measure", it.id, it.date, it.weight, it.waist, it.chest, it.arm, it.leg, it.hip, it.note, it.weightUnit.name)
         }
         state.sessions.forEach {
             line("session", it.id, it.routineId, it.date, it.minutes.toString(), it.completedExercises.toString(), it.completedSets.toString(), it.completedReps.toString(), encodeExerciseLogs(it.exerciseLogs))
@@ -88,10 +117,35 @@ object LiftStateCodec {
                     defaultSets = parts.getOrElse(11) { "3" }.toIntOrNull() ?: 3,
                     defaultReps = parts.getOrElse(12) { "12" },
                     durationSeconds = parts.getOrElse(13) { "45" }.toIntOrNull() ?: 45,
-                    trackingMode = enumValue(parts.getOrNull(14), TrackingMode.REPS),
+                    trackingMode = decodeTrackingMode(
+                        value = parts.getOrNull(14),
+                        legacyRegisterMethod = parts.getOrElse(7) { "" },
+                    ),
                     description = parts.getOrElse(15) { "" },
                     difficulty = parts.getOrElse(16) { "" },
                     instructions = parts.getOrElse(17) { "" }.lineSequence().map { it.trim() }.filter { it.isNotBlank() }.toList(),
+                    visualType = enumValue(parts.getOrNull(18), ExerciseVisualType.DEFAULT),
+                    visualReference = parts.getOrElse(19) { "" },
+                    equipmentType = parts.getOrNull(20)?.takeIf { it.isNotBlank() }?.let {
+                        enumValue(it, ExerciseEquipment.OTHER)
+                    },
+                    customEquipment = parts.getOrElse(21) { "" },
+                    primaryMuscleCustom = parts.getOrElse(22) { "" },
+                    secondaryMuscleNames = parts.getOrElse(23) { "" }
+                        .lineSequence()
+                        .map(String::trim)
+                        .filter(String::isNotBlank)
+                        .distinct()
+                        .toList(),
+                    visualScale = parts.getOrElse(24) { "1" }.toFloatOrNull()?.coerceIn(1f, 4f) ?: 1f,
+                    visualOffsetX = parts.getOrElse(25) { "0" }.toFloatOrNull()?.coerceIn(-1f, 1f) ?: 0f,
+                    visualOffsetY = parts.getOrElse(26) { "0" }.toFloatOrNull()?.coerceIn(-1f, 1f) ?: 0f,
+                    searchAliases = parts.getOrElse(27) { "" }
+                        .lineSequence()
+                        .map(String::trim)
+                        .filter(String::isNotBlank)
+                        .distinct()
+                        .toList(),
                 )
                 "measure" -> measures += BodyMeasure(
                     id = parts.idOrNew(1, "measure"),
@@ -103,6 +157,7 @@ object LiftStateCodec {
                     leg = parts.getOrElse(7) { "" },
                     hip = parts.getOrElse(8) { "" },
                     note = parts.getOrElse(9) { "" },
+                    weightUnit = enumValue(parts.getOrNull(10), UnitPreference.KG),
                 )
                 "session" -> sessions += WorkoutSession(
                     id = parts.idOrNew(1, "session"),
@@ -192,6 +247,39 @@ object LiftStateCodec {
     private inline fun <reified T : Enum<T>> enumValue(value: String?, fallback: T): T =
         enumValues<T>().firstOrNull { it.name == value } ?: fallback
 
+    private fun decodeTrackingMode(value: String?, legacyRegisterMethod: String): TrackingMode {
+        val encodedMode = when (value) {
+            "REPS" -> TrackingMode.BODYWEIGHT_REPS
+            "TIME" -> TrackingMode.DURATION
+            "RESISTANCE" -> TrackingMode.BODYWEIGHT_ASSISTED
+            null, "" -> null
+            else -> enumValues<TrackingMode>().firstOrNull { it.name == value }
+        }
+        return encodedMode
+            ?: trackingModeFromLegacyMethod(legacyRegisterMethod)
+            ?: TrackingMode.BODYWEIGHT_REPS
+    }
+
+    private fun trackingModeFromLegacyMethod(method: String): TrackingMode? {
+        val normalized = method.lowercase()
+        if (normalized.isBlank()) return null
+        enumValues<TrackingMode>().firstOrNull { it.name.lowercase() == normalized }?.let { return it }
+        val hasDuration = "duración" in normalized || "duracion" in normalized || "tiempo" in normalized
+        val hasDistance = "distancia" in normalized
+        val hasWeight = "peso" in normalized
+        return when {
+            hasDistance && hasWeight -> TrackingMode.WEIGHT_DISTANCE
+            hasDistance && hasDuration -> TrackingMode.DISTANCE_DURATION
+            hasDuration && hasWeight -> TrackingMode.DURATION_WEIGHT
+            "añadido" in normalized || "anadido" in normalized -> TrackingMode.BODYWEIGHT_ADDED_WEIGHT
+            "asist" in normalized || "resistencia" in normalized -> TrackingMode.BODYWEIGHT_ASSISTED
+            hasWeight -> TrackingMode.WEIGHT_REPS
+            hasDuration -> TrackingMode.DURATION
+            "repet" in normalized || "reps" in normalized -> TrackingMode.BODYWEIGHT_REPS
+            else -> null
+        }
+    }
+
     private fun String.splitCsvList(): List<String> = split(',').map { it.trim() }.filter { it.isNotBlank() }
     private fun String.splitCsvSet(): Set<String> = splitCsvList().toSet()
     private fun String.splitCsvInts(): Set<Int> = splitCsvList().mapNotNull { it.toIntOrNull() }.toSet()
@@ -239,6 +327,7 @@ object LiftStateCodec {
             plan.durationSeconds.toString(),
             pack(plan.weightText),
             plan.restSeconds.toString(),
+            pack(plan.distanceText),
         ).joinToString("^")
     }
 
@@ -254,6 +343,7 @@ object LiftStateCodec {
                     durationSeconds = it.getOrElse(2) { "45" }.toIntOrNull() ?: 45,
                     weightText = it.getOrNull(3)?.let(::safeUnpack).orEmpty(),
                     restSeconds = it.getOrElse(4) { "60" }.toIntOrNull() ?: 60,
+                    distanceText = it.getOrNull(5)?.let(::safeUnpack).orEmpty(),
                 )
             }
     }
@@ -267,6 +357,8 @@ object LiftStateCodec {
             log.durationSeconds.toString(),
             log.weightText,
             encodeWorkoutSetLogs(log.effectiveSetLogs()),
+            log.distanceText,
+            pack(log.note),
         ).joinToString(",")
     }
 
@@ -283,6 +375,8 @@ object LiftStateCodec {
                     repsCompleted = it.getOrElse(3) { "0" }.toIntOrNull() ?: 0,
                     durationSeconds = it.getOrElse(4) { "0" }.toIntOrNull() ?: 0,
                     weightText = it.getOrElse(5) { "" },
+                    distanceText = it.getOrElse(7) { "" },
+                    note = it.getOrNull(8)?.let(::safeUnpack).orEmpty(),
                 )
                 legacy.copy(setLogs = it.getOrNull(6)?.let(::decodeWorkoutSetLogs).orEmpty())
             }
@@ -296,6 +390,7 @@ object LiftStateCodec {
             pack(log.weightText),
             log.restSeconds.toString(),
             log.completed.toString(),
+            pack(log.distanceText),
         ).joinToString("^")
     }
 
@@ -312,6 +407,7 @@ object LiftStateCodec {
                     weightText = it.getOrNull(3)?.let(::safeUnpack).orEmpty(),
                     restSeconds = it.getOrElse(4) { "0" }.toIntOrNull() ?: 0,
                     completed = it.getOrElse(5) { "true" }.toBoolean(),
+                    distanceText = it.getOrNull(6)?.let(::safeUnpack).orEmpty(),
                 )
             }
     }

@@ -1,7 +1,12 @@
 package com.juan.lift.ui.screens.progress
 
+import com.juan.lift.data.*
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.compose.runtime.getValue
+
+import com.juan.lift.ui.components.sharedLiftElement
+import com.juan.lift.ui.components.sharedLiftText
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.border
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -12,6 +17,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
@@ -22,6 +28,7 @@ import androidx.compose.material.icons.rounded.CalendarMonth
 import androidx.compose.material.icons.rounded.FitnessCenter
 import androidx.compose.material.icons.rounded.LocalFireDepartment
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.automirrored.rounded.ArrowForward
 import androidx.compose.material.icons.rounded.Timer
 import androidx.compose.material.icons.automirrored.rounded.TrendingUp
 import androidx.compose.material3.Icon
@@ -37,6 +44,10 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -45,13 +56,19 @@ import com.juan.lift.data.LiftAppState
 import com.juan.lift.data.ProgressSummary
 import com.juan.lift.data.RoutineExerciseSection
 import com.juan.lift.data.SavedExercise
+import com.juan.lift.data.TrackingMode
 import com.juan.lift.data.WorkoutSession
 import com.juan.lift.data.WeeklyStreakRow
 import com.juan.lift.data.ExerciseCatalogSnapshot
-import com.juan.lift.data.completedDurationSeconds
-import com.juan.lift.data.completedRepCount
 import com.juan.lift.data.completedSetCount
+import com.juan.lift.data.progressCardDate
+import com.juan.lift.data.countLabel
 import com.juan.lift.data.exerciseCatalogSnapshot
+import com.juan.lift.data.actualCompletedExerciseCount
+import com.juan.lift.data.actualCompletedRepCount
+import com.juan.lift.data.actualCompletedSetCount
+import com.juan.lift.data.actualCompletedDurationSeconds
+import com.juan.lift.data.actualMinutes
 import com.juan.lift.data.progressSummary
 import com.juan.lift.data.toIsoDateOrNull
 import com.juan.lift.data.weeklyStreakRows
@@ -60,10 +77,10 @@ import com.juan.lift.ui.components.LiftSettingsRow
 import com.juan.lift.ui.components.noRippleClickable
 import com.juan.lift.ui.theme.BottomNavClearance
 import com.juan.lift.ui.theme.DoneColor
+import com.juan.lift.ui.theme.LiftAccentBlue
 import com.juan.lift.ui.theme.LiftAccentMint
 import com.juan.lift.ui.theme.LiftAccentOrange
 import com.juan.lift.ui.theme.LiftAccentViolet
-import com.juan.lift.ui.theme.liftBlueSurface
 import com.juan.lift.ui.theme.liftTintedSurface
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
@@ -72,18 +89,20 @@ import java.util.Locale
 @Composable
 fun ProgressScreen(
     state: LiftAppState,
+    model: ProgressViewModel,
     onBack: () -> Unit,
     onOpenSessions: () -> Unit,
     onOpenTime: () -> Unit,
     onOpenStreak: () -> Unit,
     onOpenVolume: () -> Unit,
 ) {
-    val today = LocalDate.now()
-    val summary = remember(state.sessions, today) { progressSummary(state, referenceDate = today) }
-    val notebookData = remember(state.sessions, today) { progressNotebookData(state.sessions, today) }
-    val recentSessions = remember(state.sessions) { state.sessions.takeLast(4).reversed() }
-    val dataTruthStats = remember(state.sessions) { dataTruthStats(state.sessions) }
-    val hasData = state.hasRealProgress
+    val projection by model.uiState.collectAsStateWithLifecycle()
+    val summary = projection.summary
+    val notebookData = projection.notebook
+    val recentSessions = projection.sessions.take(4)
+    val dataTruthStats = projection.truth
+    val exerciseRows = projection.exerciseRows
+    val hasData = projection.sessions.isNotEmpty()
 
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
@@ -91,10 +110,27 @@ fun ProgressScreen(
         verticalArrangement = Arrangement.spacedBy(18.dp),
     ) {
         item { ProgressHeader(hasData = hasData, onBack = onBack) }
-        item { MetricWideCard("Sesiones", "${summary.totalSessions}", "Historial con ejercicios y registros reales.", Icons.Rounded.CalendarMonth, LiftAccentViolet, liftBlueSurface(), onOpenSessions) }
-        item { MetricWideCard("Tiempo", "${summary.totalMinutes} min", "Minutos guardados por día y por semana.", Icons.Rounded.Timer, LiftAccentOrange, liftTintedSurface(LiftAccentOrange, darkAlpha = 0.1f), onOpenTime) }
-        item { MetricWideCard("Ejercicios", "${summary.completedExercises}", "Detalle de series, reps, peso y tiempo.", Icons.Rounded.FitnessCenter, LiftAccentViolet, liftTintedSurface(LiftAccentViolet, darkAlpha = 0.1f), onOpenVolume) }
-        item { ProgressNotebook(data = notebookData) }
+        item {
+            ProgressDestinationCard(
+                title = "Historial de entrenamientos",
+                value = summary.lastSession?.let { progressCardDate(it.date) } ?: "—",
+                body = if (hasData) "${countLabel(summary.totalSessions, "sesión", "sesiones")} en total" else "Completa una sesión para verla aquí",
+                icon = Icons.Rounded.CalendarMonth,
+                accent = LiftAccentBlue,
+                onClick = onOpenSessions,
+            )
+        }
+        item {
+            ProgressDestinationCard(
+                title = "Progreso por ejercicio",
+                value = if (exerciseRows.isNotEmpty()) countLabel(exerciseRows.size, "ejercicio", "ejercicios") else "—",
+                body = if (exerciseRows.isNotEmpty()) "Registros reales por ejercicio" else "Se activa al registrar ejercicios",
+                icon = Icons.Rounded.FitnessCenter,
+                accent = LiftAccentViolet,
+                onClick = onOpenVolume,
+            )
+        }
+        item { ProgressNotebook(data = notebookData, onOpenTime = onOpenTime) }
         if (recentSessions.isNotEmpty()) {
             item { SessionHistoryCard(sessions = recentSessions) }
         }
@@ -105,7 +141,7 @@ fun ProgressScreen(
 @Composable
 private fun ProgressHeader(hasData: Boolean, onBack: () -> Unit) {
     Row(verticalAlignment = Alignment.Top) {
-        IconButton(onClick = onBack, modifier = Modifier.size(42.dp).clip(CircleShape).background(MaterialTheme.colorScheme.surface)) {
+        IconButton(onClick = onBack, modifier = Modifier.size(48.dp).clip(CircleShape).background(MaterialTheme.colorScheme.surface)) {
             Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Atrás", tint = MaterialTheme.colorScheme.onSurface)
         }
         Column(Modifier.padding(start = 12.dp)) {
@@ -116,7 +152,7 @@ private fun ProgressHeader(hasData: Boolean, onBack: () -> Unit) {
                 fontWeight = FontWeight.Bold,
             )
             Text(
-                if (hasData) "Solo mostramos datos guardados en este dispositivo." else "Cuando registres sesiones, aquí se activan las métricas.",
+                if (hasData) "Solo mostramos datos guardados en este dispositivo." else "Aquí aparecerán tus entrenamientos registrados.",
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -125,40 +161,59 @@ private fun ProgressHeader(hasData: Boolean, onBack: () -> Unit) {
 }
 
 @Composable
-private fun MetricWideCard(title: String, value: String, body: String, icon: ImageVector, accent: Color, color: Color, onClick: () -> Unit) {
-    Surface(modifier = Modifier.fillMaxWidth().height(98.dp).noRippleClickable(onClick = onClick), shape = MaterialTheme.shapes.extraLarge, color = color, shadowElevation = 0.dp) {
+private fun ProgressDestinationCard(title: String, value: String, body: String, icon: ImageVector, accent: Color, onClick: () -> Unit) {
+    Surface(
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = 98.dp)
+            .noRippleClickable(onClick = onClick)
+            .semantics {
+                role = Role.Button
+                contentDescription = "$title: $value. $body"
+            },
+        shape = MaterialTheme.shapes.extraLarge,
+        color = liftTintedSurface(accent, darkAlpha = 0.09f, lightAlpha = 0.07f),
+        shadowElevation = 0.dp,
+    ) {
         Row(modifier = Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.size(48.dp).clip(CircleShape).background(liftTintedSurface(accent, darkAlpha = 0.16f)), contentAlignment = Alignment.Center) {
-                Icon(icon, contentDescription = null, tint = accent, modifier = Modifier.size(24.dp))
+                Icon(icon, contentDescription = null, tint = accent, modifier = Modifier.sharedLiftElement("progress:$title:icon").size(24.dp))
             }
             Column(Modifier.weight(1f).padding(start = 14.dp)) {
-                Text(title, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold)
-                Text(body, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
+                Text(title, modifier = Modifier.sharedLiftText("progress:$title:title"), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold)
+                Text(body, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2)
             }
-            Text(value, style = MaterialTheme.typography.headlineSmall, color = accent, fontWeight = FontWeight.Bold)
+            Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(value, modifier = Modifier.sharedLiftText("progress:$title:value"), style = MaterialTheme.typography.titleSmall, color = accent, fontWeight = FontWeight.Bold, maxLines = 2, textAlign = TextAlign.End)
+                Icon(Icons.AutoMirrored.Rounded.ArrowForward, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(18.dp))
+            }
         }
     }
 }
 
 @Composable
-private fun ProgressNotebook(data: ProgressNotebookData) {
+private fun ProgressNotebook(data: ProgressNotebookData, onOpenTime: () -> Unit) {
     val hasData = data.hasData
     Surface(modifier = Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.extraLarge, color = MaterialTheme.colorScheme.surfaceContainerLow, shadowElevation = 0.dp) {
         Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(18.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
-                    Text(if (hasData) "Calendario activo" else "Mayo 2026", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold)
+                    Text(data.monthLabel, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold)
                     Text(if (hasData) "Tus sesiones empiezan a marcar el ritmo." else "Sin sesiones registradas todavía.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
                 LiftIllustration(R.drawable.lift_progress_chart, size = 70.dp)
             }
             CalendarGrid(activeDates = data.activeDates, gridDates = data.gridDates)
-            WeeklyTrace(data = data)
+            WeeklyTrace(data = data, onClick = onOpenTime)
             Surface(modifier = Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.large, color = if (hasData) liftTintedSurface(LiftAccentViolet, darkAlpha = 0.08f) else MaterialTheme.colorScheme.surfaceContainerHigh) {
                 Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
                     Icon(Icons.AutoMirrored.Rounded.TrendingUp, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
                     Text(
-                        if (hasData) "${data.totalExerciseMarks} ejercicios registrados esta etapa" else "Registra una sesión para activar esto",
+                        if (hasData) {
+                            "${countLabel(data.totalExerciseMarks, "ejercicio registrado", "ejercicios registrados")} esta etapa"
+                        } else {
+                            "Registra una sesión para activar esto"
+                        },
                         modifier = Modifier.padding(start = 12.dp),
                         style = MaterialTheme.typography.titleSmall,
                         color = MaterialTheme.colorScheme.onSurface,
@@ -178,11 +233,10 @@ private fun CalendarGrid(activeDates: Set<String>, gridDates: List<String>) {
                 Text(it, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.weight(1f), textAlign = TextAlign.Center)
             }
         }
-        repeat(4) { row ->
+        gridDates.chunked(7).forEach { dates ->
             Row(horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
-                repeat(7) { col ->
-                    val index = row * 7 + col
-                    val active = gridDates[index] in activeDates
+                dates.forEach { date ->
+                    val active = date in activeDates
                     Box(
                         modifier = Modifier
                             .weight(1f)
@@ -198,38 +252,32 @@ private fun CalendarGrid(activeDates: Set<String>, gridDates: List<String>) {
 }
 
 @Composable
-private fun WeeklyTrace(data: ProgressNotebookData) {
+private fun WeeklyTrace(data: ProgressNotebookData, onClick: (() -> Unit)? = null, expanded: Boolean = false) {
     if (!data.hasData) {
         Surface(modifier = Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surfaceContainerHigh) {
             Text("Sin sesiones suficientes para dibujar una tendencia.", modifier = Modifier.padding(14.dp), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         return
     }
-    val emptyTraceColor = MaterialTheme.colorScheme.outlineVariant
-    val activeTraceColor = LiftAccentViolet.copy(alpha = 0.62f)
-    val activeDotColor = LiftAccentMint.copy(alpha = 0.86f)
-    Column {
+    val clickModifier = if (onClick != null) Modifier.semantics { role = Role.Button; contentDescription = "Ver tendencia del tiempo entrenado" }.noRippleClickable(onClick = onClick) else Modifier
+    val lineColor = LiftAccentViolet.copy(alpha = .62f)
+    val dotColor = LiftAccentMint.copy(alpha = .86f)
+    Column(Modifier.fillMaxWidth().then(clickModifier)) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            Text("Ritmo semanal", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold)
-            Text(
-                "${data.totalMinutes} min",
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
+            Text("Ritmo semanal", modifier = Modifier.sharedLiftText("trace:title"), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold)
+            Text("${data.totalMinutes} min", modifier = Modifier.sharedLiftText("trace:minutes"), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
-        Canvas(Modifier.fillMaxWidth().height(76.dp)) {
-            val step = size.width / (data.tracePoints.lastIndex.coerceAtLeast(1))
+        Canvas(Modifier.fillMaxWidth().sharedLiftElement("trace:plot").height(if (expanded) 168.dp else 76.dp)) {
+            val inset = 5.dp.toPx()
+            val width = (size.width - inset * 2).coerceAtLeast(0f)
+            val step = width / data.tracePoints.lastIndex.coerceAtLeast(1)
+            fun point(index: Int, y: Float) = Offset(inset + step * index, inset + (size.height - inset * 2) * y)
             data.tracePoints.zipWithNext().forEachIndexed { index, pair ->
-                drawLine(
-                    color = activeTraceColor,
-                    start = Offset(step * index, size.height * pair.first),
-                    end = Offset(step * (index + 1), size.height * pair.second),
-                    strokeWidth = 3f,
-                )
+                drawLine(lineColor, point(index, pair.first), point(index + 1, pair.second), strokeWidth = 1.5.dp.toPx())
             }
             data.tracePoints.forEachIndexed { index, y ->
-                drawCircle(Color.White, 7f, Offset(step * index, size.height * y))
-                drawCircle(activeDotColor, 5f, Offset(step * index, size.height * y))
+                drawCircle(Color.White, 3.5.dp.toPx(), point(index, y))
+                drawCircle(dotColor, 2.5.dp.toPx(), point(index, y))
             }
         }
     }
@@ -243,8 +291,8 @@ private fun SessionHistoryCard(sessions: List<WorkoutSession>) {
             sessions.forEach { session ->
                 LiftSettingsRow(
                     icon = Icons.Rounded.Timer,
-                    title = session.date,
-                    value = "${session.minutes} min · ${session.completedExercises} ejercicios",
+                    title = formatSessionDate(session.date),
+                    value = "${session.actualMinutes()} min · ${countLabel(session.actualCompletedExerciseCount(), "ejercicio", "ejercicios")}",
                 )
             }
         }
@@ -267,20 +315,18 @@ private fun DataTruthCard(stats: DataTruthStats) {
 }
 
 @Composable
-fun ProgressSessionsScreen(state: LiftAppState, onBack: () -> Unit) {
-    val today = LocalDate.now()
-    val summary = remember(state.sessions, today) { progressSummary(state, referenceDate = today) }
-    val periodStats = remember(state.sessions, today) { sessionPeriodStats(state.sessions, today) }
-    val sessions = remember(state.sessions) {
-        state.sessions.sortedWith(compareByDescending<WorkoutSession> { it.date.toIsoDateOrNull() ?: LocalDate.MIN }.thenByDescending { it.id })
-    }
-    val exerciseCatalog = remember(state.customExercises) { exerciseCatalogSnapshot(state.customExercises) }
+fun ProgressSessionsScreen(state: LiftAppState, model: ProgressViewModel, onBack: () -> Unit) {
+    val projection by model.uiState.collectAsStateWithLifecycle()
+    val summary = projection.summary
+    val periodStats = projection.period
+    val sessions = projection.sessions
+    val exerciseCatalog = projection.catalog
     LazyColumn(
         modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background),
         contentPadding = PaddingValues(start = 20.dp, top = 18.dp, end = 20.dp, bottom = 24.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        item { ProgressDetailHeader("Sesiones", "Historial guardado en este dispositivo.", Icons.Rounded.CalendarMonth, LiftAccentViolet, onBack) }
+        item { ProgressDetailHeader("Historial de entrenamientos", "Historial guardado en este dispositivo.", Icons.Rounded.CalendarMonth, LiftAccentBlue, onBack, summary.lastSession?.let { progressCardDate(it.date) } ?: "—") }
         item { ProgressSummaryBand(summary = summary, accent = LiftAccentViolet) }
         item { SessionPeriodSummary(stats = periodStats) }
         if (sessions.isEmpty()) {
@@ -294,31 +340,40 @@ fun ProgressSessionsScreen(state: LiftAppState, onBack: () -> Unit) {
 }
 
 @Composable
-fun ProgressTimeScreen(state: LiftAppState, onBack: () -> Unit) {
-    val today = LocalDate.now()
-    val summary = remember(state.sessions, today) { progressSummary(state, referenceDate = today) }
-    val monday = today.minusDays((today.dayOfWeek.value - 1).toLong())
-    val weekMinutes = remember(state.sessions, today) {
-        val minutesByDate = state.sessions.groupBy { it.date }
-            .mapValues { (_, sessions) -> sessions.sumOf { it.minutes } }
-        (0..6).map { offset ->
-            val date = monday.plusDays(offset.toLong())
-            date to (minutesByDate[date.toString()] ?: 0)
-        }
-    }
+fun ProgressTimeScreen(state: LiftAppState, model: ProgressViewModel, onBack: () -> Unit) {
+    val projection by model.uiState.collectAsStateWithLifecycle()
+    val summary = projection.summary
+    val monday = projection.today.minusDays((projection.today.dayOfWeek.value - 1).toLong())
+    val weekMinutes = projection.weekMinutes
     val maxMinutes = weekMinutes.maxOf { it.second }.coerceAtLeast(1)
-    val recentSessions = remember(state.sessions) { state.sessions.takeLast(10).reversed() }
-    val exerciseCatalog = remember(state.customExercises) { exerciseCatalogSnapshot(state.customExercises) }
+    val recentSessions = projection.sessions.take(10)
+    val notebookData = projection.notebook
+    val exerciseCatalog = projection.catalog
     LazyColumn(
         modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background),
         contentPadding = PaddingValues(start = 20.dp, top = 18.dp, end = 20.dp, bottom = 24.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         item { ProgressDetailHeader("Tiempo", "Minutos reales por sesión y por semana.", Icons.Rounded.Timer, LiftAccentOrange, onBack) }
+        if (notebookData.hasData) {
+            item {
+                Surface(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = MaterialTheme.shapes.extraLarge,
+                    color = MaterialTheme.colorScheme.surfaceContainerLow,
+                    shadowElevation = 0.dp,
+                ) {
+                    Box(Modifier.padding(18.dp)) {
+                        WeeklyTrace(data = notebookData, expanded = true)
+                    }
+                }
+            }
+        }
         item {
             Surface(modifier = Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.extraLarge, color = liftTintedSurface(LiftAccentOrange, darkAlpha = 0.09f), shadowElevation = 0.dp) {
                 Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
                     Text("${summary.minutesThisWeek} min esta semana", style = MaterialTheme.typography.headlineMedium, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold)
+                    Text(weekRangeLabel(monday), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.Bottom) {
                         weekMinutes.forEach { (date, minutes) ->
                             TimeDayBar(
@@ -344,10 +399,10 @@ fun ProgressTimeScreen(state: LiftAppState, onBack: () -> Unit) {
 }
 
 @Composable
-fun ProgressStreakScreen(state: LiftAppState, onBack: () -> Unit) {
-    val today = LocalDate.now()
-    val summary = remember(state.sessions, today) { progressSummary(state, referenceDate = today) }
-    val weeks = remember(state.sessions, today) { weeklyStreakRows(state, referenceDate = today, weeks = 10) }
+fun ProgressStreakScreen(state: LiftAppState, model: ProgressViewModel, onBack: () -> Unit) {
+    val projection by model.uiState.collectAsStateWithLifecycle()
+    val summary = projection.summary
+    val weeks = projection.weeks
     LazyColumn(
         modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background),
         contentPadding = PaddingValues(start = 20.dp, top = 18.dp, end = 20.dp, bottom = 24.dp),
@@ -361,7 +416,7 @@ fun ProgressStreakScreen(state: LiftAppState, onBack: () -> Unit) {
                         LiftIllustration(R.drawable.lift_logo_mark, size = 44.dp)
                     }
                     Column(Modifier.padding(start = 14.dp)) {
-                        Text("${summary.currentStreak} semanas", style = MaterialTheme.typography.headlineMedium, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold)
+                        Text(countLabel(summary.currentStreak, "semana", "semanas"), style = MaterialTheme.typography.headlineMedium, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold)
                         Text("Cuenta semanas consecutivas con al menos una sesión.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
@@ -379,46 +434,56 @@ fun ProgressStreakScreen(state: LiftAppState, onBack: () -> Unit) {
 }
 
 @Composable
-fun ProgressVolumeScreen(state: LiftAppState, onBack: () -> Unit) {
-    val today = LocalDate.now()
-    val summary = remember(state.sessions, today) { progressSummary(state, referenceDate = today) }
-    val exerciseCatalog = remember(state.customExercises) { exerciseCatalogSnapshot(state.customExercises) }
-    val rows = remember(state.sessions, exerciseCatalog) { exerciseVolumeRows(state, exerciseCatalog) }
+fun ProgressVolumeScreen(state: LiftAppState, model: ProgressViewModel, onBack: () -> Unit) {
+    val projection by model.uiState.collectAsStateWithLifecycle()
+    val summary = projection.summary
+    val rows = projection.exerciseRows
     LazyColumn(
         modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background),
         contentPadding = PaddingValues(start = 20.dp, top = 18.dp, end = 20.dp, bottom = 24.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        item { ProgressDetailHeader("Volumen", "Series, repeticiones y tiempo registrados durante sesiones.", Icons.Rounded.FitnessCenter, LiftAccentViolet, onBack) }
+        item {
+            ProgressDetailHeader(
+                "Progreso por ejercicio",
+                "Series, repeticiones y tiempo registrados en cada ejercicio.",
+                Icons.Rounded.FitnessCenter,
+                LiftAccentViolet,
+                onBack,
+                if (rows.isNotEmpty()) countLabel(rows.size, "ejercicio", "ejercicios") else "—",
+            )
+        }
         item {
             Surface(modifier = Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.extraLarge, color = liftTintedSurface(LiftAccentViolet, darkAlpha = 0.1f), shadowElevation = 0.dp) {
                 Row(Modifier.padding(16.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     TinyStat("Series", summary.completedSets.toString(), Modifier.weight(1f))
                     TinyStat("Reps", summary.completedReps.toString(), Modifier.weight(1f))
-                    TinyStat("Ejercicios", summary.completedExercises.toString(), Modifier.weight(1f))
+                    TinyStat("Ejercicios", rows.size.toString(), Modifier.weight(1f))
                 }
             }
         }
         if (rows.isEmpty()) {
-            item { EmptyProgressDetail("Sin detalle de volumen", "Las próximas sesiones con series completadas activarán este detalle por ejercicio.") }
+            item { EmptyProgressDetail("Sin ejercicios registrados", "Completa una serie para ver el progreso agrupado por ejercicio.") }
         } else {
+            item { SectionText("Detalle por ejercicio") }
             items(rows, key = { it.exerciseId }) { row -> ExerciseVolumeCard(row = row) }
         }
     }
 }
 
 @Composable
-private fun ProgressDetailHeader(title: String, subtitle: String, icon: ImageVector, accent: Color, onBack: () -> Unit) {
+private fun ProgressDetailHeader(title: String, subtitle: String, icon: ImageVector, accent: Color, onBack: () -> Unit, sharedValue: String? = null) {
     Row(verticalAlignment = Alignment.Top) {
-        IconButton(onClick = onBack, modifier = Modifier.size(42.dp).clip(CircleShape).background(MaterialTheme.colorScheme.surface)) {
+        IconButton(onClick = onBack, modifier = Modifier.size(48.dp).clip(CircleShape).background(MaterialTheme.colorScheme.surface)) {
             Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Atrás", tint = MaterialTheme.colorScheme.onSurface)
         }
         Column(Modifier.weight(1f).padding(start = 12.dp)) {
-            Text(title, style = MaterialTheme.typography.displaySmall, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold)
+            Text(title, modifier = Modifier.sharedLiftText("progress:$title:title"), style = MaterialTheme.typography.displaySmall, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold)
             Text(subtitle, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            sharedValue?.let { Text(it, modifier = Modifier.sharedLiftText("progress:$title:value"), style = MaterialTheme.typography.titleSmall, color = accent, fontWeight = FontWeight.Bold) }
         }
         Box(Modifier.size(42.dp).clip(CircleShape).background(liftTintedSurface(accent, darkAlpha = 0.12f)), contentAlignment = Alignment.Center) {
-            Icon(icon, contentDescription = null, tint = accent, modifier = Modifier.size(22.dp))
+            Icon(icon, contentDescription = null, tint = accent, modifier = Modifier.sharedLiftElement("progress:$title:icon").size(22.dp))
         }
     }
 }
@@ -444,7 +509,7 @@ private fun WeeklyStreakCard(row: WeeklyStreakRow) {
             }
             Column(Modifier.weight(1f).padding(start = 12.dp)) {
                 Text("${formatDate(row.weekStart)} - ${formatDate(row.weekEnd)}", style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold)
-                Text(if (row.completed) "${row.sessionCount} sesiones · ${row.minutes} min" else "Sin entrenamiento registrado", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(if (row.completed) "${countLabel(row.sessionCount, "sesión", "sesiones")} · ${row.minutes} min" else "Sin entrenamiento registrado", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             Text(if (row.completed) "Hecha" else "Sin hacer", style = MaterialTheme.typography.labelMedium, color = accent, fontWeight = FontWeight.Bold)
         }
@@ -487,12 +552,9 @@ private fun SessionDetailCard(
         state.routines.firstOrNull { it.id == session.routineId }?.name
             ?: if (session.routineId == "free") "Entrenamiento libre" else "Rutina eliminada"
     }
-    val completedSets = remember(session) {
-        session.completedSets.takeIf { it > 0 } ?: session.exerciseLogs.sumOf { it.completedSetCount() }
-    }
-    val completedReps = remember(session) {
-        session.completedReps.takeIf { it > 0 } ?: session.exerciseLogs.sumOf { it.completedRepCount() }
-    }
+    val completedExercises = remember(session) { session.actualCompletedExerciseCount() }
+    val completedSets = remember(session) { session.actualCompletedSetCount() }
+    val completedReps = remember(session) { session.actualCompletedRepCount() }
     Surface(modifier = Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.extraLarge, color = MaterialTheme.colorScheme.surfaceContainerLow, shadowElevation = 0.dp) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -503,11 +565,11 @@ private fun SessionDetailCard(
                     Text(routineName, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold)
                     Text(formatSessionDate(session.date), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
-                Text("${session.minutes} min", style = MaterialTheme.typography.titleSmall, color = LiftAccentOrange, fontWeight = FontWeight.Bold)
+                Text("${session.actualMinutes()} min", style = MaterialTheme.typography.titleSmall, color = LiftAccentOrange, fontWeight = FontWeight.Bold)
             }
             if (!compact) {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-                    TinyStat("Ejercicios", session.completedExercises.toString(), Modifier.weight(1f))
+                    TinyStat("Ejercicios", completedExercises.toString(), Modifier.weight(1f))
                     TinyStat("Series", completedSets.toString(), Modifier.weight(1f))
                     TinyStat("Reps", completedReps.toString(), Modifier.weight(1f))
                 }
@@ -536,13 +598,23 @@ private fun SessionPeriodSummary(stats: SessionPeriodStats) {
 
 @Composable
 private fun SessionExerciseLogRow(log: com.juan.lift.data.WorkoutExerciseLog, exercise: SavedExercise?) {
-    val duration = log.completedDurationSeconds()
+    val duration = log.actualCompletedDurationSeconds()
     val detail = buildString {
-        append("${log.completedSetCount()} series")
-        val reps = log.completedRepCount()
+        append(countLabel(log.completedSetCount(), "serie", "series"))
+        val reps = log.actualCompletedRepCount()
         if (reps > 0) append(" · $reps reps")
         if (duration > 0) append(" · ${duration}s")
-        if (log.weightText.isNotBlank()) append(" · ${log.weightText}")
+        if (log.distanceText.isNotBlank()) append(" · ${log.distanceText} m")
+        if (log.weightText.isNotBlank()) {
+            val weight = log.weightText.trim()
+            append(
+                when (exercise?.trackingMode) {
+                    TrackingMode.WEIGHT_REPS -> " · ${weight.removeSuffix(" kg").trim()} kg"
+                    TrackingMode.BODYWEIGHT_ASSISTED -> " · $weight kg de asistencia"
+                    else -> " · $weight"
+                },
+            )
+        }
     }
     Surface(modifier = Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surface, shadowElevation = 0.dp) {
         Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -550,8 +622,16 @@ private fun SessionExerciseLogRow(log: com.juan.lift.data.WorkoutExerciseLog, ex
                 Icon(Icons.Rounded.FitnessCenter, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(18.dp))
             }
             Column(Modifier.weight(1f).padding(start = 10.dp)) {
-                Text(exercise?.name ?: "Ejercicio no encontrado", style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold, maxLines = 1)
+                Text(exercise?.name ?: "Ejercicio eliminado", style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold, maxLines = 1)
                 Text(detail, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
+                if (log.note.isNotBlank()) {
+                    Text(
+                        log.note,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        maxLines = 2,
+                    )
+                }
             }
             Text(if (log.section == RoutineExerciseSection.WARMUP) "Cal." else "Prin.", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
         }
@@ -566,134 +646,29 @@ private fun TimeDayBar(label: String, minutes: Int, maxMinutes: Int, modifier: M
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(((minutes.toFloat() / maxMinutes.toFloat()) * 86f).coerceAtLeast(12f).dp)
+                .height(86.dp)
                 .clip(CircleShape)
-                .background(if (minutes > 0) LiftAccentOrange else MaterialTheme.colorScheme.surfaceContainerHighest),
-        )
+                .background(MaterialTheme.colorScheme.surfaceContainerHighest),
+            contentAlignment = Alignment.BottomCenter,
+        ) {
+            if (minutes > 0) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(((minutes.toFloat() / maxMinutes.toFloat()) * 86f).coerceAtLeast(8f).dp)
+                        .clip(CircleShape)
+                        .background(LiftAccentOrange),
+                )
+            }
+        }
         Spacer(Modifier.height(8.dp))
         Text(label, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, fontWeight = FontWeight.Bold)
     }
 }
 
-private data class ExerciseVolumeRow(
-    val exercise: SavedExercise?,
-    val exerciseId: String,
-    val sets: Int,
-    val reps: Int,
-    val durationSeconds: Int,
-    val warmupSets: Int,
-    val mainSets: Int,
-)
-
-private data class MutableExerciseVolume(
-    var sets: Int = 0,
-    var reps: Int = 0,
-    var durationSeconds: Int = 0,
-    var warmupSets: Int = 0,
-    var mainSets: Int = 0,
-)
-
-private data class ProgressNotebookData(
-    val hasData: Boolean,
-    val totalExerciseMarks: Int,
-    val totalMinutes: Int,
-    val activeDates: Set<String>,
-    val gridDates: List<String>,
-    val tracePoints: List<Float>,
-)
-
-private data class DataTruthStats(
-    val sessions: Int,
-    val completedExercises: Int,
-    val completedSets: Int,
-    val hasSetDetail: Boolean,
-)
-
-private data class SessionPeriodStats(
-    val weekMinutes: Int,
-    val monthMinutes: Int,
-    val monthExercises: Int,
-)
-
-private fun progressNotebookData(sessions: List<WorkoutSession>, today: LocalDate): ProgressNotebookData {
-    val recent = sessions.takeLast(6)
-    val maxMinutes = recent.maxOfOrNull { it.minutes }?.coerceAtLeast(1) ?: 1
-    return ProgressNotebookData(
-        hasData = sessions.isNotEmpty(),
-        totalExerciseMarks = sessions.sumOf { it.completedExercises },
-        totalMinutes = sessions.sumOf { it.minutes },
-        activeDates = sessions.map { it.date }.toSet(),
-        gridDates = (27 downTo 0).map { today.minusDays(it.toLong()).toString() },
-        tracePoints = recent.map { session -> 0.85f - (session.minutes.toFloat() / maxMinutes.toFloat()) * 0.55f },
-    )
-}
-
-private fun dataTruthStats(sessions: List<WorkoutSession>): DataTruthStats =
-    DataTruthStats(
-        sessions = sessions.size,
-        completedExercises = sessions.sumOf { it.completedExercises },
-        completedSets = sessions.sumOf { session ->
-            session.completedSets.takeIf { it > 0 } ?: session.exerciseLogs.sumOf { it.completedSetCount() }
-        },
-        hasSetDetail = sessions.any { it.exerciseLogs.isNotEmpty() },
-    )
-
-private fun sessionPeriodStats(sessions: List<WorkoutSession>, today: LocalDate): SessionPeriodStats {
-    val monday = today.minusDays((today.dayOfWeek.value - 1).toLong())
-    val monthStart = today.withDayOfMonth(1)
-    var weekMinutes = 0
-    var monthMinutes = 0
-    var monthExercises = 0
-    sessions.forEach { session ->
-        val date = session.date.toIsoDateOrNull() ?: return@forEach
-        if (!date.isBefore(monthStart) && !date.isAfter(today)) {
-            monthMinutes += session.minutes
-            monthExercises += session.completedExercises
-        }
-        if (!date.isBefore(monday) && !date.isAfter(today)) {
-            weekMinutes += session.minutes
-        }
-    }
-    return SessionPeriodStats(
-        weekMinutes = weekMinutes,
-        monthMinutes = monthMinutes,
-        monthExercises = monthExercises,
-    )
-}
-
-private fun exerciseVolumeRows(state: LiftAppState, exerciseCatalog: ExerciseCatalogSnapshot): List<ExerciseVolumeRow> {
-    val volumeByExercise = LinkedHashMap<String, MutableExerciseVolume>()
-    state.sessions.forEach { session ->
-        session.exerciseLogs.forEach { log ->
-            val volume = volumeByExercise.getOrPut(log.exerciseId) { MutableExerciseVolume() }
-            volume.sets += log.setsCompleted
-            volume.reps += log.repsCompleted
-            volume.durationSeconds += log.durationSeconds
-            when (log.section) {
-                RoutineExerciseSection.WARMUP -> volume.warmupSets += log.setsCompleted
-                RoutineExerciseSection.MAIN -> volume.mainSets += log.setsCompleted
-            }
-        }
-    }
-
-    return volumeByExercise
-        .map { (exerciseId, volume) ->
-            ExerciseVolumeRow(
-                exercise = exerciseCatalog.find(exerciseId),
-                exerciseId = exerciseId,
-                sets = volume.sets,
-                reps = volume.reps,
-                durationSeconds = volume.durationSeconds,
-                warmupSets = volume.warmupSets,
-                mainSets = volume.mainSets,
-            )
-        }
-        .sortedWith(compareByDescending<ExerciseVolumeRow> { it.sets }.thenBy { it.exercise?.name ?: it.exerciseId })
-}
-
 @Composable
 private fun ExerciseVolumeCard(row: ExerciseVolumeRow) {
-    val name = row.exercise?.name ?: "Ejercicio no encontrado"
+    val name = row.exercise?.name ?: "Ejercicio eliminado"
     val subtitle = row.exercise?.let { "${it.type} · ${it.mainMuscle} · ${it.equipment}" } ?: row.exerciseId
     Surface(modifier = Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.extraLarge, color = MaterialTheme.colorScheme.surfaceContainerLow, shadowElevation = 0.dp) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -715,6 +690,13 @@ private fun ExerciseVolumeCard(row: ExerciseVolumeRow) {
         }
     }
 }
+
+private fun weekRangeLabel(monday: LocalDate): String =
+    "${formatDate(monday)} – ${formatDate(monday.plusDays(6))}"
+
+private fun monthLabel(date: LocalDate): String =
+    date.format(DateTimeFormatter.ofPattern("MMMM yyyy", Locale.forLanguageTag("es-ES")))
+        .replaceFirstChar { it.uppercase() }
 
 private fun formatDate(date: LocalDate): String {
     val formatter = DateTimeFormatter.ofPattern("EEEE d MMM", Locale.forLanguageTag("es-ES"))

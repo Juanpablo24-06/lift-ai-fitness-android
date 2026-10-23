@@ -1,7 +1,21 @@
 package com.juan.lift.ui.screens.flows
 
+import com.juan.lift.ui.navigation.registerContextDock
+import com.juan.lift.ui.navigation.DockAction
+import com.juan.lift.ui.navigation.AppRoute
+import android.content.Context
+import android.net.Uri
+import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.core.content.FileProvider
 import androidx.compose.foundation.background
-import androidx.compose.animation.animateContentSize
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.gestures.rememberTransformableState
+import androidx.compose.foundation.gestures.transformable
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -11,648 +25,1002 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.ime
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.automirrored.rounded.ArrowForward
+import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Check
-import androidx.compose.material.icons.rounded.FitnessCenter
-import androidx.compose.material.icons.rounded.ImageNotSupported
-import androidx.compose.material.icons.rounded.KeyboardArrowDown
-import androidx.compose.material.icons.rounded.KeyboardArrowUp
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.DeleteOutline
+import androidx.compose.material.icons.rounded.Image
+import androidx.compose.material.icons.rounded.PhotoLibrary
+import androidx.compose.material.icons.rounded.PhotoCamera
+import androidx.compose.material.icons.rounded.Tune
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import com.juan.lift.R
-import com.juan.lift.data.LiftStateCodec
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.compose.runtime.rememberUpdatedState
+import com.juan.lift.data.ExerciseVisualType
 import com.juan.lift.data.SavedExercise
-import com.juan.lift.data.TrackingMode
-import com.juan.lift.ui.components.LiftCard
-import com.juan.lift.ui.components.LiftIllustration
+import com.juan.lift.ui.components.ExerciseVisual
+import com.juan.lift.ui.components.LiftFilterChip
 import com.juan.lift.ui.components.LiftPrimaryButton
-import com.juan.lift.ui.components.liftIllustrationRes
+import com.juan.lift.ui.components.RoutineHeaderContentTop
+import com.juan.lift.ui.components.RoutineScreenHeader
+import com.juan.lift.data.local.ExerciseImageFiles
 import com.juan.lift.ui.components.noRippleClickable
-import com.juan.lift.ui.theme.LiftAccentMint
-import com.juan.lift.ui.theme.LiftAccentViolet
-import com.juan.lift.ui.theme.liftTintedSurface
+import com.juan.lift.ui.theme.LiftAccentGreen
+import java.io.File
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
-private data class IllustrationChoice(
-    val label: String,
-    val asset: String,
+private val exerciseIconOptions = listOf(
+    "lift_dumbbell_single",
+    "lift_exercise_push_up",
+    "lift_exercise_plank",
+    "lift_exercise_wall_slide",
+    "lift_exercise_goblet_squat",
 )
 
-private val typeOptions = listOf("Fuerza", "Movilidad", "Core", "Cardio", "Estiramiento", "Rehabilitación")
-private val muscleOptions = listOf("Piernas", "Pecho", "Espalda", "Glúteos", "Core", "Hombros")
-private val equipmentOptions = listOf("Sin equipo", "Mancuernas", "Mat", "Banda", "Tobillera")
-private val methodOptions = listOf("Repeticiones", "Tiempo", "Peso + repeticiones", "Resistencia")
-private val difficultyOptions = listOf("Principiante", "Intermedio", "Avanzado")
-private val illustrationOptions = listOf(
-    IllustrationChoice("Sin ilustración", ""),
-    IllustrationChoice("Mancuerna", "lift_dumbbell_single"),
-    IllustrationChoice("Empuje", "lift_exercise_push_up"),
-    IllustrationChoice("Core", "lift_exercise_plank"),
-    IllustrationChoice("Movilidad", "lift_exercise_wall_slide"),
-    IllustrationChoice("Sentadilla", "lift_exercise_goblet_squat"),
-)
-
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun CreateExerciseScreen(
+    model: CreateExerciseViewModel,
+    existingExerciseNames: Collection<String>,
     onBack: () -> Unit,
+    onOpenEquipment: () -> Unit,
+    onOpenPrimaryMuscle: () -> Unit,
+    onOpenSecondaryMuscles: () -> Unit,
+    onOpenTrackingType: () -> Unit,
     onSave: (SavedExercise) -> Unit,
 ) {
-    var name by remember { mutableStateOf("") }
-    var type by remember { mutableStateOf(typeOptions.first()) }
-    var mainMuscle by remember { mutableStateOf(muscleOptions.first()) }
-    var secondaryMuscles by remember { mutableStateOf("") }
-    var equipment by remember { mutableStateOf(equipmentOptions.first()) }
-    var method by remember { mutableStateOf(methodOptions.first()) }
-    var restSeconds by remember { mutableStateOf(60) }
-    var selectedIllustration by remember { mutableStateOf("") }
-    var defaultSets by remember { mutableStateOf("3") }
-    var defaultReps by remember { mutableStateOf("12") }
-    var durationSeconds by remember { mutableStateOf("45") }
-    var difficulty by remember { mutableStateOf(difficultyOptions.first()) }
-    var description by remember { mutableStateOf("") }
-    var instructionsText by remember { mutableStateOf("") }
-    var error by remember { mutableStateOf("") }
-
-    LazyColumn(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background),
-        contentPadding = PaddingValues(start = 20.dp, top = 44.dp, end = 20.dp, bottom = 24.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp),
-    ) {
-        item {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                IconButton(
-                    onClick = onBack,
-                    modifier = Modifier
-                        .size(42.dp)
-                        .clip(CircleShape)
-                        .background(MaterialTheme.colorScheme.surface),
-                ) {
-                    Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Atrás")
+    val state by model.uiState.collectAsStateWithLifecycle()
+    val draft by rememberUpdatedState(state)
+    val context = LocalContext.current
+    val images = remember(context) { ExerciseImageFiles(File(context.filesDir, "exercise_images")) }
+    val scope = rememberCoroutineScope()
+    val listState = rememberLazyListState()
+    var visualSheetOpen by remember { mutableStateOf(false) }
+    var iconSheetOpen by remember { mutableStateOf(false) }
+    var pendingImagePath by remember { mutableStateOf<String?>(null) }
+    var imageEditorOpen by remember { mutableStateOf(false) }
+    var exitConfirmationOpen by remember { mutableStateOf(false) }
+    var saveConfirmationOpen by remember { mutableStateOf(false) }
+    var cameraTargetPath by remember { mutableStateOf<String?>(null) }
+    val density = LocalDensity.current
+    val focusManager = LocalFocusManager.current
+    val keyboardController = LocalSoftwareKeyboardController.current
+    val imeVisible = WindowInsets.ime.getBottom(density) > 0
+    val imagePicker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
+        if (uri != null) {
+            scope.launch {
+                val copied = images.importImage { context.contentResolver.openInputStream(uri) }
+                if (copied != null) {
+                    pendingImagePath = copied
+                    imageEditorOpen = true
+                } else {
+                    model.reportImageError("No se pudo guardar la imagen elegida.")
                 }
-                Column(
-                    modifier = Modifier
-                        .weight(1f)
-                        .padding(horizontal = 12.dp),
-                ) {
-                    Text(
-                        text = "Crear ejercicio",
-                        style = MaterialTheme.typography.headlineMedium,
-                        color = MaterialTheme.colorScheme.onSurface,
-                        fontWeight = FontWeight.Bold,
-                    )
-                    Text(
-                        text = "Diseña un movimiento claro para guardarlo en tu biblioteca.",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-                LiftIllustration(
-                    resId = R.drawable.lift_checklist_dumbbells,
-                    size = 54.dp,
-                )
             }
         }
+    }
+    val cameraLauncher = rememberLauncherForActivityResult(ActivityResultContracts.TakePicture()) { saved ->
+        val path = cameraTargetPath
+        cameraTargetPath = null
+        if (saved && path != null) {
+            pendingImagePath = path
+            imageEditorOpen = true
+        } else if (path != null) {
+            images.deleteOwned(path)
+        }
+    }
+    fun discardAndBack() {
+        if (draft.visualType == ExerciseVisualType.IMAGE) {
+            images.deleteOwned(draft.visualReference)
+        }
+        onBack()
+    }
+    fun requestExit() {
+        if (draft.submitInProgress) return
+        if (draft.hasUserData()) exitConfirmationOpen = true else discardAndBack()
+    }
+    BackHandler(onBack = ::requestExit)
 
-        item {
-            SectionCard(
-                title = "Información básica",
-                subtitle = "Elige el nombre y deja preparado el perfil del ejercicio.",
-            ) {
-                MinimalTextField(
-                    label = "Nombre del ejercicio",
-                    value = name,
-                    onValueChange = { name = it },
-                    placeholder = "Ej. Sentadilla goblet",
+    fun requestSave() {
+        if (draft.submitInProgress) return
+        if (!model.validate(existingExerciseNames)) {
+            scope.launch { listState.animateScrollToItem(0) }
+        } else {
+            focusManager.clearFocus(force = true)
+            keyboardController?.hide()
+            saveConfirmationOpen = true
+        }
+    }
+    val usesContextDock = registerContextDock(
+        AppRoute.CREAR_EJERCICIO,
+        DockAction(if (draft.submitInProgress) "Creando…" else "Crear ejercicio",
+            MaterialTheme.colorScheme.primary, MaterialTheme.colorScheme.onPrimary, onClick = ::requestSave),
+        hidden = imeVisible || imageEditorOpen,
+    )
+
+    Scaffold(
+        modifier = Modifier.fillMaxSize(),
+        containerColor = MaterialTheme.colorScheme.background,
+        bottomBar = {
+            if (!usesContextDock && !imeVisible) {
+                LiftPrimaryButton(
+                    text = if (draft.submitInProgress) "Creando…" else "Crear ejercicio",
+                    onClick = ::requestSave,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .navigationBarsPadding()
+                        .padding(horizontal = 20.dp, vertical = 12.dp),
                 )
+            }
+        },
+    ) { scaffoldPadding ->
+        Box(Modifier.fillMaxSize()) {
+            LazyColumn(
+                state = listState,
+                modifier = Modifier.fillMaxSize().imePadding(),
+                contentPadding = PaddingValues(
+                    start = 20.dp,
+                    top = RoutineHeaderContentTop,
+                    end = 20.dp,
+                    bottom = scaffoldPadding.calculateBottomPadding() + if (usesContextDock && !imeVisible) 112.dp else 24.dp,
+                ),
+                verticalArrangement = Arrangement.spacedBy(18.dp),
+            ) {
+                item {
+                    IdentityRow(
+                        draft = draft,
+                        onNameChange = { model.changeText(ExerciseTextField.NAME, it) },
+                        onVisualClick = {
+                            model.clearError()
+                            visualSheetOpen = true
+                        },
+                    )
+                }
+                if (draft.error.isNotBlank()) {
+                    item {
+                        ValidationMessage(draft.error)
+                    }
+                }
+                item {
+                    OutlinedTextField(
+                        value = draft.description,
+                        onValueChange = {
+                            model.changeText(ExerciseTextField.DESCRIPTION, it)
+                            model.clearError()
+                        },
+                        modifier = Modifier.fillMaxWidth(),
+                        label = { Text("Descripción breve (opcional)") },
+                        placeholder = { Text("Qué trabaja y cómo se realiza") },
+                        minLines = 2,
+                        maxLines = 4,
+                        shape = MaterialTheme.shapes.extraLarge,
+                        keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
+                        colors = exerciseTextFieldColors(),
+                    )
+                }
+                item {
+                    CreationSectionTitle(
+                        title = "Cómo se registra",
+                        subtitle = "Define el equipo, los músculos y los datos de cada serie.",
+                    )
+                }
+                item {
+                    Surface(
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = MaterialTheme.shapes.extraLarge,
+                        color = MaterialTheme.colorScheme.surfaceContainerLow,
+                    ) {
+                        Column {
+                            SelectorRow(
+                                "Equipamiento",
+                                draft.resolvedEquipment().ifBlank { "Seleccionar" },
+                                onClick = {
+                                    model.clearError()
+                                    onOpenEquipment()
+                                },
+                            )
+                            HorizontalDivider(modifier = Modifier.padding(horizontal = 18.dp), color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.18f))
+                            SelectorRow(
+                                "Grupo muscular primario",
+                                draft.resolvedPrimaryMuscle().ifBlank { "Seleccionar" },
+                                onClick = {
+                                    model.clearError()
+                                    onOpenPrimaryMuscle()
+                                },
+                            )
+                            HorizontalDivider(modifier = Modifier.padding(horizontal = 18.dp), color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.18f))
+                            SelectorRow(
+                                "Otros músculos",
+                                secondaryMusclesSummary(draft.secondaryMuscles),
+                                onClick = {
+                                    model.clearError()
+                                    onOpenSecondaryMuscles()
+                                },
+                            )
+                            HorizontalDivider(modifier = Modifier.padding(horizontal = 18.dp), color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.18f))
+                            SelectorRow(
+                                "Tipo de ejercicio",
+                                draft.trackingMode?.let(::trackingModeLabel) ?: "Seleccionar",
+                                onClick = {
+                                    model.clearError()
+                                    onOpenTrackingType()
+                                },
+                            )
+                        }
+                    }
+                }
+                item {
+                    CreationSectionTitle(
+                        title = "Dificultad",
+                        subtitle = "Opcional. Describe la experiencia necesaria, no la intensidad del día.",
+                    )
+                }
+                item {
+                    LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        items(ExerciseDifficultyOptions, key = { it }) { option ->
+                            LiftFilterChip(
+                                label = option,
+                                selected = draft.difficulty == option,
+                                onClick = {
+                                    model.toggleDifficulty(option)
+                                    model.clearError()
+                                },
+                            )
+                        }
+                    }
+                }
+                item {
+                    CreationSectionTitle(
+                        title = "Configuración inicial",
+                        subtitle = "Estos valores se proponen al añadirlo a una rutina y se pueden cambiar después.",
+                    )
+                }
+                item {
+                    ExerciseDefaultsCard(draft = draft, onTextChange = model::changeText)
+                }
+                item {
+                    CreationSectionTitle(
+                        title = "Indicaciones",
+                        subtitle = "Agrega solo las claves necesarias para ejecutar el movimiento con claridad.",
+                    )
+                }
+                items(draft.instructions, key = { it.id }) { instruction ->
+                    InstructionRow(
+                        number = draft.instructions.indexOfFirst { it.id == instruction.id } + 1,
+                        value = instruction.text,
+                        canDelete = draft.instructions.size > 1,
+                        onChange = { value ->
+                            model.editInstruction(instruction.id, value)
+                        },
+                        onDelete = { model.removeInstruction(instruction.id) },
+                    )
+                }
+                item {
+                    Surface(
+                        modifier = Modifier
+                            .size(48.dp)
+                            .noRippleClickable {
+                                model.addInstruction()
+                            },
+                        shape = CircleShape,
+                        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Icon(Icons.Rounded.Add, contentDescription = "Añadir indicación")
+                        }
+                    }
+                }
+            }
+            RoutineScreenHeader(
+                title = "Nuevo ejercicio",
+                onBack = ::requestExit,
+                modifier = Modifier.align(Alignment.TopCenter),
+            )
+        }
+    }
+
+    if (visualSheetOpen) {
+        ModalBottomSheet(
+            onDismissRequest = { visualSheetOpen = false },
+            containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+        ) {
+            Column(
+                Modifier
+                    .fillMaxWidth()
+                    .navigationBarsPadding()
+                    .padding(horizontal = 20.dp, vertical = 8.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                VisualAction("Añadir imagen", Icons.Rounded.PhotoLibrary) {
+                    visualSheetOpen = false
+                    imagePicker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+                }
+                VisualAction("Usar cámara", Icons.Rounded.PhotoCamera) {
+                    visualSheetOpen = false
+                    val target = images.createCameraFile()
+                    cameraTargetPath = target.absolutePath
+                    val uri = FileProvider.getUriForFile(
+                        context,
+                        "${context.packageName}.exercise-images",
+                        target,
+                    )
+                    runCatching { cameraLauncher.launch(uri) }
+                        .onFailure {
+                            cameraTargetPath = null
+                            images.deleteOwned(target.absolutePath)
+                            model.reportImageError("No se pudo abrir la cámara.")
+                        }
+                }
+                if (draft.visualType == ExerciseVisualType.IMAGE && draft.visualReference.isNotBlank()) {
+                    VisualAction("Ajustar encuadre", Icons.Rounded.Tune) {
+                        visualSheetOpen = false
+                        pendingImagePath = draft.visualReference
+                        imageEditorOpen = true
+                    }
+                }
+                VisualAction("Elegir icono", Icons.Rounded.Image) {
+                    visualSheetOpen = false
+                    iconSheetOpen = true
+                }
+                if (draft.visualType != ExerciseVisualType.DEFAULT) {
+                    VisualAction("Quitar imagen", Icons.Rounded.DeleteOutline) {
+                        if (draft.visualType == ExerciseVisualType.IMAGE) {
+                            images.deleteOwned(draft.visualReference)
+                        }
+                        model.chooseVisual(ExerciseVisualType.DEFAULT, "", 1f, 0f, 0f)
+                        visualSheetOpen = false
+                    }
+                }
                 Spacer(Modifier.height(12.dp))
-                MinimalTextField(
-                    label = "Músculos secundarios",
-                    value = secondaryMuscles,
-                    onValueChange = { secondaryMuscles = it },
-                    placeholder = "Ej. core, glúteos",
-                    supportingText = "Opcional, separado por comas.",
-                )
             }
         }
+    }
 
-        item {
-            ExerciseDraftPreview(
-                name = name,
-                type = type,
-                mainMuscle = mainMuscle,
-                equipment = equipment,
-                method = method,
-                illustration = selectedIllustration,
-            )
-        }
-
-        item {
-            OptionSection(
-                title = "Tipo",
-                subtitle = "Selecciona la categoría principal.",
-                selected = type,
-                options = typeOptions,
-                onSelect = { type = it },
-            )
-        }
-
-        item {
-            OptionSection(
-                title = "Músculo principal",
-                subtitle = "Marca el grupo muscular que más trabaja.",
-                selected = mainMuscle,
-                options = muscleOptions,
-                onSelect = { mainMuscle = it },
-            )
-        }
-
-        item {
-            OptionSection(
-                title = "Equipo",
-                subtitle = "Indica el material que necesita.",
-                selected = equipment,
-                options = equipmentOptions,
-                onSelect = { equipment = it },
-            )
-        }
-
-        item {
-            OptionSection(
-                title = "Método de registro",
-                subtitle = "Cómo quieres seguir la ejecución.",
-                selected = method,
-                options = methodOptions,
-                onSelect = {
-                    method = it
-                    if (trackingModeFor(it) == TrackingMode.TIME) {
-                        defaultReps = ""
-                    } else if (defaultReps.isBlank()) {
-                        defaultReps = defaultRepsFor(it)
-                    }
-                },
-            )
-        }
-
-        item {
-            SectionCard(
-                title = "Plan de ejecución",
-                subtitle = "Guarda valores base para que crear rutinas sea más rápido.",
+    if (iconSheetOpen) {
+        ModalBottomSheet(
+            onDismissRequest = { iconSheetOpen = false },
+            containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+        ) {
+            Column(
+                Modifier
+                    .fillMaxWidth()
+                    .navigationBarsPadding()
+                    .padding(20.dp),
+                verticalArrangement = Arrangement.spacedBy(14.dp),
             ) {
-                Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
-                    MinimalTextField(
-                        label = "Series",
-                        value = defaultSets,
-                        onValueChange = { defaultSets = it.filter(Char::isDigit).take(2) },
-                        placeholder = "3",
-                        modifier = Modifier.weight(1f),
-                        keyboardType = KeyboardType.Number,
-                    )
-                    if (trackingModeFor(method) == TrackingMode.TIME) {
-                        MinimalTextField(
-                            label = "Segundos",
-                            value = durationSeconds,
-                            onValueChange = { durationSeconds = it.filter(Char::isDigit).take(4) },
-                            placeholder = "45",
-                            modifier = Modifier.weight(1f),
-                            keyboardType = KeyboardType.Number,
-                        )
-                    } else {
-                        MinimalTextField(
-                            label = "Reps",
-                            value = defaultReps,
-                            onValueChange = { defaultReps = it.filter(Char::isDigit).take(4) },
-                            placeholder = "12",
-                            modifier = Modifier.weight(1f),
-                            keyboardType = KeyboardType.Number,
+                Text("Elegir icono", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    exerciseIconOptions.forEach { asset ->
+                        ExerciseVisual(
+                            visualType = ExerciseVisualType.ICON,
+                            visualReference = asset,
+                            size = 58.dp,
+                            modifier = Modifier.noRippleClickable {
+                                if (draft.visualType == ExerciseVisualType.IMAGE) {
+                                    images.deleteOwned(draft.visualReference)
+                                }
+                                model.chooseVisual(ExerciseVisualType.ICON, asset, 1f, 0f, 0f)
+                                iconSheetOpen = false
+                            },
                         )
                     }
                 }
+                Spacer(Modifier.height(12.dp))
             }
         }
+    }
 
-        item {
-            OptionSection(
-                title = "Dificultad",
-                subtitle = "Ayuda a filtrar y entender el ejercicio.",
-                selected = difficulty,
-                options = difficultyOptions,
-                onSelect = { difficulty = it },
-            )
-        }
+    if (imageEditorOpen && pendingImagePath != null) {
+        PhotoPositionDialog(
+            imagePath = requireNotNull(pendingImagePath),
+            initialScale = if (pendingImagePath == draft.visualReference) draft.visualScale else 1f,
+            initialOffsetX = if (pendingImagePath == draft.visualReference) draft.visualOffsetX else 0f,
+            initialOffsetY = if (pendingImagePath == draft.visualReference) draft.visualOffsetY else 0f,
+            onCancel = {
+                if (pendingImagePath != draft.visualReference) {
+                    pendingImagePath?.let(images::deleteOwned)
+                }
+                pendingImagePath = null
+                imageEditorOpen = false
+            },
+            onConfirm = { scale, offsetX, offsetY ->
+                val confirmedPath = pendingImagePath ?: return@PhotoPositionDialog
+                if (draft.visualType == ExerciseVisualType.IMAGE &&
+                    draft.visualReference.isNotBlank() &&
+                    draft.visualReference != confirmedPath
+                ) {
+                    images.deleteOwned(draft.visualReference)
+                }
+                model.chooseVisual(ExerciseVisualType.IMAGE, confirmedPath, scale, offsetX, offsetY)
+                pendingImagePath = null
+                imageEditorOpen = false
+            },
+        )
+    }
 
-        item {
-            RestSelectorCard(restSeconds = restSeconds, onChange = { restSeconds = it })
-        }
+    if (exitConfirmationOpen) {
+        ExitExerciseConfirmationDialog(
+            onContinue = { exitConfirmationOpen = false },
+            onDiscard = {
+                exitConfirmationOpen = false
+                discardAndBack()
+            },
+        )
+    }
 
-        item {
-            LiftCard(color = MaterialTheme.colorScheme.surfaceContainerLow) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Column(Modifier.weight(1f)) {
+    if (saveConfirmationOpen) {
+        SaveExerciseConfirmationDialog(
+            draft = draft,
+            onContinue = { saveConfirmationOpen = false },
+            onConfirm = {
+                saveConfirmationOpen = false
+                model.submit(existingExerciseNames, onSave)
+            },
+        )
+    }
+}
+
+@Composable
+private fun IdentityRow(draft: ExerciseCreationState, onNameChange: (String) -> Unit, onVisualClick: () -> Unit) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(16.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        ExerciseVisual(
+            visualType = draft.visualType,
+            visualReference = draft.visualReference,
+            size = 80.dp,
+            visualScale = draft.visualScale,
+            visualOffsetX = draft.visualOffsetX,
+            visualOffsetY = draft.visualOffsetY,
+            modifier = Modifier
+                .semantics {
+                    role = Role.Button
+                    contentDescription = "Cambiar imagen del ejercicio"
+                }
+                .noRippleClickable(onClick = onVisualClick),
+        )
+        OutlinedTextField(
+            value = draft.name,
+            onValueChange = {
+                onNameChange(it)
+            },
+            modifier = Modifier.weight(1f),
+            label = { Text("Nombre") },
+            placeholder = { Text("Press de banca") },
+            singleLine = true,
+            shape = MaterialTheme.shapes.extraLarge,
+            keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
+            colors = OutlinedTextFieldDefaults.colors(
+                focusedBorderColor = LiftAccentGreen.copy(alpha = 0.45f),
+                unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.25f),
+                focusedContainerColor = MaterialTheme.colorScheme.surface,
+                unfocusedContainerColor = MaterialTheme.colorScheme.surface,
+            ),
+        )
+    }
+}
+
+@Composable
+private fun CreationSectionTitle(
+    title: String,
+    subtitle: String,
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Text(
+            text = title,
+            style = MaterialTheme.typography.titleLarge,
+            color = MaterialTheme.colorScheme.onSurface,
+            fontWeight = FontWeight.Bold,
+        )
+        Text(
+            text = subtitle,
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
+}
+
+@Composable
+private fun ExerciseDefaultsCard(draft: ExerciseCreationState, onTextChange: (ExerciseTextField, String) -> Unit) {
+    val trackingFields = draft.trackingMode?.let(::fieldsForTracking)
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = MaterialTheme.shapes.extraLarge,
+        color = MaterialTheme.colorScheme.surfaceContainerLow,
+    ) {
+        Column(
+            modifier = Modifier.padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                CreationNumberField(
+                    label = "Series",
+                    value = draft.defaultSets,
+                    supportingText = "1–20",
+                    onValueChange = {
+                        onTextChange(ExerciseTextField.SETS, it)
+                    },
+                    modifier = Modifier.weight(1f),
+                )
+                when {
+                    trackingFields?.repetitions == true -> CreationNumberField(
+                        label = "Repeticiones",
+                        value = draft.defaultReps,
+                        supportingText = "1–999",
+                        onValueChange = {
+                            onTextChange(ExerciseTextField.REPS, it)
+                        },
+                        modifier = Modifier.weight(1f),
+                    )
+                    trackingFields?.duration == true -> CreationNumberField(
+                        label = "Duración (s)",
+                        value = draft.durationSeconds,
+                        supportingText = "5–3600",
+                        onValueChange = {
+                            onTextChange(ExerciseTextField.DURATION, it)
+                        },
+                        modifier = Modifier.weight(1f),
+                    )
+                    else -> Column(
+                        modifier = Modifier.weight(1f),
+                        verticalArrangement = Arrangement.spacedBy(4.dp),
+                    ) {
                         Text(
-                            text = "Ilustración opcional",
-                            style = MaterialTheme.typography.titleMedium,
+                            "Registro",
+                            style = MaterialTheme.typography.labelLarge,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                        Text(
+                            "Elige un tipo",
+                            style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurface,
                             fontWeight = FontWeight.SemiBold,
                         )
-                        Spacer(Modifier.height(4.dp))
-                        Text(
-                            text = "Puedes dejarla vacía o asignar una imagen suave al ejercicio.",
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
-                    IllustrationPreview(selectedIllustration)
-                }
-                Spacer(Modifier.height(14.dp))
-                LazyRow(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    items(illustrationOptions.size) { index ->
-                        val option = illustrationOptions[index]
-                        ChoiceChip(
-                            label = option.label,
-                            selected = selectedIllustration == option.asset,
-                            onClick = { selectedIllustration = option.asset },
-                        )
                     }
                 }
             }
-        }
-
-        item {
-            SectionCard(
-                title = "Detalles del ejercicio",
-                subtitle = "Añade información útil para reconocerlo después.",
-            ) {
-                MinimalTextField(
-                    label = "Descripción",
-                    value = description,
-                    onValueChange = { description = it },
-                    placeholder = "Qué trabaja, cuándo usarlo o qué sensación buscar.",
-                    singleLine = false,
-                    minLines = 3,
-                )
-                Spacer(Modifier.height(12.dp))
-                MinimalTextField(
-                    label = "Claves de ejecución",
-                    value = instructionsText,
-                    onValueChange = { instructionsText = it },
-                    placeholder = "Una clave por línea: postura, respiración, control...",
-                    supportingText = "Opcional. Se guardan como pasos visibles en el detalle.",
-                    singleLine = false,
-                    minLines = 4,
-                )
-            }
-        }
-
-        if (error.isNotBlank()) {
-            item {
-                Text(
-                    text = error,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.error,
-                )
-            }
-        }
-
-        item {
-            LiftPrimaryButton(
-                text = "Guardar ejercicio",
-                onClick = {
-                    if (name.isBlank()) {
-                        error = "Escribe un nombre para guardar el ejercicio."
-                    } else {
-                        error = ""
-                        val mode = trackingModeFor(method)
-                        val sets = defaultSets.toIntOrNull()?.coerceIn(1, 12) ?: 3
-                        val reps = if (mode == TrackingMode.TIME) "" else defaultReps.ifBlank { defaultRepsFor(method) }
-                        val seconds = durationSeconds.toIntOrNull()?.coerceIn(5, 3600) ?: defaultDurationFor(method)
-                        onSave(
-                            SavedExercise(
-                                id = LiftStateCodec.newId("exercise"),
-                                name = name.trim(),
-                                type = type,
-                                mainMuscle = mainMuscle,
-                                secondaryMuscles = secondaryMuscles.trim(),
-                                equipment = equipment,
-                                registerMethod = method,
-                                restSeconds = restSeconds,
-                                illustration = selectedIllustration,
-                                isCustom = true,
-                                defaultSets = sets,
-                                defaultReps = reps,
-                                durationSeconds = seconds,
-                                trackingMode = mode,
-                                description = description.trim().ifBlank { buildDescription(name, mainMuscle, equipment, method) },
-                                difficulty = difficulty,
-                                instructions = instructionsText.lineSequence().map { it.trim() }.filter { it.isNotBlank() }.toList(),
-                            ),
-                        )
-                    }
+            CreationNumberField(
+                label = "Descanso entre series (s)",
+                value = draft.restSeconds,
+                supportingText = "Entre 5 y 300 segundos",
+                onValueChange = {
+                    onTextChange(ExerciseTextField.REST, it)
                 },
-                icon = Icons.Rounded.Check,
+                modifier = Modifier.fillMaxWidth(),
             )
         }
     }
 }
 
 @Composable
-private fun SectionCard(
-    title: String,
-    subtitle: String,
-    content: @Composable () -> Unit,
+private fun CreationNumberField(
+    label: String,
+    value: String,
+    supportingText: String,
+    onValueChange: (String) -> Unit,
+    modifier: Modifier = Modifier,
 ) {
-    LiftCard(color = MaterialTheme.colorScheme.surfaceContainerLow) {
+    OutlinedTextField(
+        value = value,
+        onValueChange = { next -> onValueChange(next.filter(Char::isDigit).take(4)) },
+        modifier = modifier,
+        label = { Text(label) },
+        supportingText = { Text(supportingText) },
+        singleLine = true,
+        shape = MaterialTheme.shapes.large,
+        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+        colors = exerciseTextFieldColors(),
+    )
+}
+
+@Composable
+private fun exerciseTextFieldColors() = OutlinedTextFieldDefaults.colors(
+    focusedBorderColor = LiftAccentGreen.copy(alpha = 0.45f),
+    unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.25f),
+    focusedContainerColor = MaterialTheme.colorScheme.surface,
+    unfocusedContainerColor = MaterialTheme.colorScheme.surface,
+)
+
+@Composable
+private fun ValidationMessage(message: String) {
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = MaterialTheme.shapes.large,
+        color = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.72f),
+    ) {
         Text(
-            text = title,
-            style = MaterialTheme.typography.titleMedium,
-            color = MaterialTheme.colorScheme.onSurface,
+            text = message,
+            modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onErrorContainer,
             fontWeight = FontWeight.SemiBold,
         )
-        Spacer(Modifier.height(4.dp))
-        Text(
-            text = subtitle,
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        Spacer(Modifier.height(14.dp))
-        content()
     }
 }
 
 @Composable
-private fun ExerciseDraftPreview(
-    name: String,
-    type: String,
-    mainMuscle: String,
-    equipment: String,
-    method: String,
-    illustration: String,
+private fun SaveExerciseConfirmationDialog(
+    draft: ExerciseCreationState,
+    onContinue: () -> Unit,
+    onConfirm: () -> Unit,
 ) {
-    LiftCard(modifier = Modifier.animateContentSize(), color = liftTintedSurface(LiftAccentViolet, darkAlpha = 0.08f)) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            if (illustration.isBlank()) {
-                Box(Modifier.size(50.dp).clip(CircleShape).background(liftTintedSurface(LiftAccentViolet, darkAlpha = 0.12f)), contentAlignment = Alignment.Center) {
-                    Icon(Icons.Rounded.FitnessCenter, contentDescription = null, tint = LiftAccentViolet, modifier = Modifier.size(24.dp))
+    Dialog(onDismissRequest = onContinue) {
+        Surface(
+            modifier = Modifier.fillMaxWidth(),
+            shape = MaterialTheme.shapes.extraLarge,
+            color = MaterialTheme.colorScheme.surfaceContainerLow,
+        ) {
+            Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                Text("¿Crear este ejercicio?", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                Text(
+                    "Se guardará en tu biblioteca personal y podrás usarlo en tus rutinas.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Surface(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = MaterialTheme.shapes.large,
+                    color = MaterialTheme.colorScheme.surface,
+                ) {
+                    Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Text(draft.name.trim(), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                        Text(
+                            listOf(draft.resolvedPrimaryMuscle(), draft.resolvedEquipment(), draft.trackingMode?.let(::trackingModeLabel))
+                                .filterNotNull()
+                                .filter(String::isNotBlank)
+                                .joinToString(" · "),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                        Text(
+                            text = buildString {
+                                append("${draft.defaultSets} series")
+                                val mode = draft.trackingMode
+                                if (mode != null && fieldsForTracking(mode).repetitions) append(" · ${draft.defaultReps} reps")
+                                if (mode != null && fieldsForTracking(mode).duration) append(" · ${draft.durationSeconds} s")
+                                append(" · ${draft.restSeconds} s de descanso")
+                            },
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
                 }
-            } else {
-                Surface(shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surfaceContainerLow) {
-                    LiftIllustration(liftIllustrationRes(illustration), size = 50.dp, modifier = Modifier.padding(4.dp))
+                LiftPrimaryButton(
+                    text = "Confirmar y guardar",
+                    onClick = onConfirm,
+                    modifier = Modifier.fillMaxWidth(),
+                    icon = Icons.Rounded.Check,
+                )
+                Surface(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(52.dp)
+                        .noRippleClickable(onClick = onContinue),
+                    shape = CircleShape,
+                    color = MaterialTheme.colorScheme.surface,
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Text("Seguir editando", fontWeight = FontWeight.Bold)
+                    }
                 }
             }
-            Column(Modifier.weight(1f).padding(start = 14.dp)) {
+        }
+    }
+}
+
+@Composable
+fun SelectorRow(title: String, value: String, onClick: () -> Unit) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(72.dp)
+            .noRippleClickable(onClick = onClick)
+            .padding(horizontal = 18.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(Modifier.weight(1f)) {
+            Text(
+                title,
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                fontWeight = FontWeight.SemiBold,
+            )
+            Spacer(Modifier.height(3.dp))
+            Text(
+                value,
+                style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.onSurface,
+                fontWeight = FontWeight.Bold,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+        Icon(
+            Icons.AutoMirrored.Rounded.ArrowForward,
+            contentDescription = "Abrir $title",
+            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
+}
+
+@Composable
+@OptIn(ExperimentalFoundationApi::class)
+private fun InstructionRow(
+    number: Int,
+    value: String,
+    canDelete: Boolean,
+    onChange: (String) -> Unit,
+    onDelete: () -> Unit,
+) {
+    val requester = remember { BringIntoViewRequester() }
+    val scope = rememberCoroutineScope()
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+        verticalAlignment = Alignment.Top,
+    ) {
+        Text(
+            number.toString(),
+            modifier = Modifier.padding(top = 17.dp).size(28.dp),
+            style = MaterialTheme.typography.titleMedium,
+            color = MaterialTheme.colorScheme.onSurface,
+            fontWeight = FontWeight.Bold,
+        )
+        OutlinedTextField(
+            value = value,
+            onValueChange = onChange,
+            modifier = Modifier
+                .weight(1f)
+                .bringIntoViewRequester(requester)
+                .onFocusChanged { focusState ->
+                    if (focusState.isFocused) {
+                        scope.launch {
+                            delay(220)
+                            requester.bringIntoView()
+                        }
+                    }
+                },
+            placeholder = { Text("Escribe una indicación") },
+            minLines = 2,
+            shape = MaterialTheme.shapes.large,
+            colors = OutlinedTextFieldDefaults.colors(
+                focusedBorderColor = LiftAccentGreen.copy(alpha = 0.4f),
+                unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.22f),
+                focusedContainerColor = MaterialTheme.colorScheme.surface,
+                unfocusedContainerColor = MaterialTheme.colorScheme.surface,
+            ),
+        )
+        if (canDelete) {
+            Surface(
+                modifier = Modifier
+                    .padding(top = 8.dp)
+                    .size(48.dp)
+                    .noRippleClickable(onClick = onDelete),
+                shape = CircleShape,
+                color = MaterialTheme.colorScheme.surfaceContainerHigh,
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    Icon(Icons.Rounded.Close, contentDescription = "Eliminar indicación")
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun PhotoPositionDialog(
+    imagePath: String,
+    initialScale: Float,
+    initialOffsetX: Float,
+    initialOffsetY: Float,
+    onCancel: () -> Unit,
+    onConfirm: (Float, Float, Float) -> Unit,
+) {
+    var scale by remember(imagePath) { mutableFloatStateOf(initialScale.coerceIn(1f, 4f)) }
+    var offsetX by remember(imagePath) {
+        mutableFloatStateOf(initialOffsetX.coerceIn(-maxCropOffset(initialScale), maxCropOffset(initialScale)))
+    }
+    var offsetY by remember(imagePath) {
+        mutableFloatStateOf(initialOffsetY.coerceIn(-maxCropOffset(initialScale), maxCropOffset(initialScale)))
+    }
+    val density = LocalDensity.current
+    val previewSize = 260.dp
+    val previewSizePx = with(density) { previewSize.toPx() }
+    val transformState = rememberTransformableState { zoomChange, panChange, _ ->
+        val nextScale = (scale * zoomChange).coerceIn(1f, 4f)
+        val maxOffset = maxCropOffset(nextScale)
+        scale = nextScale
+        offsetX = (offsetX + panChange.x / previewSizePx).coerceIn(-maxOffset, maxOffset)
+        offsetY = (offsetY + panChange.y / previewSizePx).coerceIn(-maxOffset, maxOffset)
+    }
+
+    Dialog(onDismissRequest = onCancel) {
+        Surface(
+            modifier = Modifier.fillMaxWidth(),
+            shape = MaterialTheme.shapes.extraLarge,
+            color = MaterialTheme.colorScheme.surfaceContainerLow,
+        ) {
+            Column(
+                Modifier.padding(20.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(16.dp),
+            ) {
                 Text(
-                    name.ifBlank { "Nuevo ejercicio" },
+                    "Ajustar imagen",
                     style = MaterialTheme.typography.titleLarge,
                     color = MaterialTheme.colorScheme.onSurface,
                     fontWeight = FontWeight.Bold,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
                 )
-                Text("$type · $mainMuscle · $equipment", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Spacer(Modifier.height(5.dp))
-                Text("Registro: $method", style = MaterialTheme.typography.labelMedium, color = LiftAccentMint, fontWeight = FontWeight.Bold)
+                Text(
+                    "Arrastra para ubicarla y pellizca para acercar.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                ExerciseVisual(
+                    visualType = ExerciseVisualType.IMAGE,
+                    visualReference = imagePath,
+                    size = previewSize,
+                    visualScale = scale,
+                    visualOffsetX = offsetX,
+                    visualOffsetY = offsetY,
+                    modifier = Modifier.transformable(transformState),
+                )
+                Row(
+                    Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    Surface(
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(54.dp)
+                            .noRippleClickable(onClick = onCancel),
+                        shape = CircleShape,
+                        color = MaterialTheme.colorScheme.surface,
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Text("Cancelar", fontWeight = FontWeight.Bold)
+                        }
+                    }
+                    Surface(
+                        modifier = Modifier
+                            .weight(1.25f)
+                            .height(54.dp)
+                            .noRippleClickable { onConfirm(scale, offsetX, offsetY) },
+                        shape = CircleShape,
+                        color = LiftAccentGreen,
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Text("Usar imagen", color = MaterialTheme.colorScheme.onPrimary, fontWeight = FontWeight.Bold)
+                        }
+                    }
+                }
             }
         }
     }
 }
 
 @Composable
-private fun OptionSection(
-    title: String,
-    subtitle: String,
-    selected: String,
-    options: List<String>,
-    onSelect: (String) -> Unit,
+private fun ExitExerciseConfirmationDialog(
+    onContinue: () -> Unit,
+    onDiscard: () -> Unit,
 ) {
-    LiftCard(color = MaterialTheme.colorScheme.surfaceContainerLow) {
-        Text(
-            text = title,
-            style = MaterialTheme.typography.titleMedium,
-            color = MaterialTheme.colorScheme.onSurface,
-            fontWeight = FontWeight.SemiBold,
-        )
-        Spacer(Modifier.height(4.dp))
-        Text(
-            text = subtitle,
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        Spacer(Modifier.height(12.dp))
-        LazyRow(
+    Dialog(onDismissRequest = onContinue) {
+        Surface(
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            shape = MaterialTheme.shapes.extraLarge,
+            color = MaterialTheme.colorScheme.surfaceContainerLow,
         ) {
-            items(options.size) { index ->
-                val option = options[index]
-                ChoiceChip(
-                    label = option,
-                    selected = selected == option,
-                    onClick = { onSelect(option) },
+            Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                Text("¿Salir sin crear el ejercicio?", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                Text(
+                    "Los datos que ingresaste se descartarán.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
+                LiftPrimaryButton("Seguir editando", onContinue, Modifier.fillMaxWidth())
+                Surface(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(52.dp)
+                        .noRippleClickable(onClick = onDiscard),
+                    shape = CircleShape,
+                    color = MaterialTheme.colorScheme.surface,
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Text("Descartar y salir", color = MaterialTheme.colorScheme.error, fontWeight = FontWeight.Bold)
+                    }
+                }
             }
         }
     }
 }
 
 @Composable
-private fun ChoiceChip(
+private fun VisualAction(
     label: String,
-    selected: Boolean,
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
     onClick: () -> Unit,
 ) {
     Surface(
         modifier = Modifier
-            .clip(RoundedCornerShape(50))
+            .fillMaxWidth()
+            .height(58.dp)
             .noRippleClickable(onClick = onClick),
-        shape = RoundedCornerShape(50),
-        color = if (selected) liftTintedSurface(LiftAccentViolet, darkAlpha = 0.18f, lightAlpha = 0.12f) else MaterialTheme.colorScheme.surface,
-        shadowElevation = if (selected) 0.dp else 1.dp,
+        shape = MaterialTheme.shapes.large,
+        color = MaterialTheme.colorScheme.surface,
     ) {
-        Text(
-            text = label,
-            modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
-            style = MaterialTheme.typography.labelMedium,
-            color = if (selected) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
-            fontWeight = FontWeight.SemiBold,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
-    }
-}
-
-@Composable
-private fun RestSelectorCard(restSeconds: Int, onChange: (Int) -> Unit) {
-    val steps = remember { (0..600 step 5).toList() }
-    val currentIndex = steps.indexOf(restSeconds).takeIf { it >= 0 }
-        ?: steps.indexOf(steps.minBy { kotlin.math.abs(it - restSeconds) })
-    SectionCard(
-        title = "Descanso recomendado",
-        subtitle = "Aplica a todas las series del ejercicio. Cambia en pasos de 5 segundos.",
-    ) {
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = { onChange(steps[(currentIndex - 1).coerceAtLeast(0)]) }) {
-                Icon(Icons.Rounded.KeyboardArrowDown, contentDescription = "Bajar descanso", tint = MaterialTheme.colorScheme.primary)
-            }
-            Surface(shape = CircleShape, color = liftTintedSurface(MaterialTheme.colorScheme.primary, darkAlpha = 0.14f), shadowElevation = 0.dp) {
-                Text(
-                    formatRestLabel(restSeconds),
-                    modifier = Modifier.padding(horizontal = 20.dp, vertical = 12.dp),
-                    style = MaterialTheme.typography.titleMedium,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    fontWeight = FontWeight.Bold,
-                )
-            }
-            IconButton(onClick = { onChange(steps[(currentIndex + 1).coerceAtMost(steps.lastIndex)]) }) {
-                Icon(Icons.Rounded.KeyboardArrowUp, contentDescription = "Subir descanso", tint = MaterialTheme.colorScheme.primary)
-            }
+        Row(
+            Modifier.padding(horizontal = 16.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(14.dp),
+        ) {
+            Icon(icon, contentDescription = null)
+            Text(label, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
         }
     }
 }
 
-@Composable
-private fun MinimalTextField(
-    label: String,
-    value: String,
-    onValueChange: (String) -> Unit,
-    placeholder: String,
-    modifier: Modifier = Modifier,
-    supportingText: String? = null,
-    singleLine: Boolean = true,
-    minLines: Int = 1,
-    keyboardType: KeyboardType = KeyboardType.Text,
-) {
-    Column(modifier = modifier) {
-        Text(
-            text = label,
-            style = MaterialTheme.typography.labelLarge,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            fontWeight = FontWeight.SemiBold,
-        )
-        Spacer(Modifier.height(8.dp))
-        OutlinedTextField(
-            value = value,
-            onValueChange = onValueChange,
-            modifier = Modifier.fillMaxWidth(),
-            placeholder = { Text(placeholder) },
-            singleLine = singleLine,
-            minLines = minLines,
-            shape = MaterialTheme.shapes.large,
-            keyboardOptions = KeyboardOptions(keyboardType = keyboardType),
-            colors = OutlinedTextFieldDefaults.colors(
-                focusedBorderColor = LiftAccentViolet.copy(alpha = 0.62f),
-                unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant,
-                focusedContainerColor = MaterialTheme.colorScheme.surface,
-                unfocusedContainerColor = MaterialTheme.colorScheme.surface,
-                cursorColor = LiftAccentViolet,
-            ),
-        )
-        if (supportingText != null) {
-            Spacer(Modifier.height(6.dp))
-            Text(
-                text = supportingText,
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
-    }
+private fun secondaryMusclesSummary(items: List<String>): String = when {
+    items.isEmpty() -> "Opcional"
+    items.size <= 2 -> items.joinToString(", ")
+    else -> "${items.take(2).joinToString(", ")} y ${items.size - 2} más"
 }
 
-private fun formatRestLabel(seconds: Int): String {
-    val safe = seconds.coerceAtLeast(0)
-    return when {
-        safe < 60 -> "${safe} s"
-        safe % 60 == 0 -> "${safe / 60} min"
-        else -> "${safe / 60} min ${safe % 60} s"
-    }
-}
-
-@Composable
-private fun IllustrationPreview(selectedIllustration: String) {
-    Surface(
-        shape = RoundedCornerShape(24.dp),
-        color = MaterialTheme.colorScheme.surfaceContainerHigh,
-    ) {
-        if (selectedIllustration.isBlank()) {
-            Box(
-                modifier = Modifier
-                    .size(width = 116.dp, height = 92.dp)
-                    .padding(12.dp),
-                contentAlignment = Alignment.Center,
-            ) {
-                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Icon(
-                        imageVector = Icons.Rounded.ImageNotSupported,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                    Spacer(Modifier.height(4.dp))
-                    Text(
-                        text = "Sin imagen",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        fontWeight = FontWeight.SemiBold,
-                    )
-                }
-            }
-        } else {
-            LiftIllustration(
-                resId = liftIllustrationRes(selectedIllustration),
-                size = 92.dp,
-                modifier = Modifier.padding(10.dp),
-            )
-        }
-    }
-}
-
-private fun trackingModeFor(method: String): TrackingMode = when {
-    "tiempo" in method.lowercase() -> TrackingMode.TIME
-    "peso" in method.lowercase() -> TrackingMode.WEIGHT_REPS
-    "resistencia" in method.lowercase() -> TrackingMode.RESISTANCE
-    else -> TrackingMode.REPS
-}
-
-private fun defaultRepsFor(method: String): String = when (trackingModeFor(method)) {
-    TrackingMode.TIME -> ""
-    TrackingMode.WEIGHT_REPS -> "10"
-    TrackingMode.RESISTANCE -> "12"
-    TrackingMode.REPS -> "12"
-}
-
-private fun defaultDurationFor(method: String): Int = when (trackingModeFor(method)) {
-    TrackingMode.TIME -> 45
-    else -> 45
-}
-
-private fun buildDescription(name: String, muscle: String, equipment: String, method: String): String {
-    val cleanName = name.trim()
-    val cleanMethod = method.lowercase()
-    return "Ejercicio personalizado de $cleanName para trabajar $muscle con $equipment y registro por $cleanMethod."
-}
+private fun maxCropOffset(scale: Float): Float = ((scale.coerceIn(1f, 4f) - 1f) / 2f).coerceAtMost(1f)

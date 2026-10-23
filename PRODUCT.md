@@ -15,6 +15,7 @@ No es una red social, no es una plataforma con login, no es un dashboard de rend
 - Las metricas de progreso deben salir de sesiones, series y medidas guardadas; no mostrar graficas o valores ficticios como si fueran datos reales.
 - Las rutinas pueden estar activadas o pausadas. Pausar no borra la rutina; solo evita que aparezca como recomendacion activa.
 - Las medidas corporales pertenecen a `Perfil`; `Progreso` resume entrenamiento registrado.
+- `Inicio` termina con exactamente dos destinos de progreso: `Historial de entrenamientos` y `Progreso por ejercicio`. Los minutos, series y racha se consultan dentro de sus detalles, no como tarjetas repetidas en el inicio.
 - Las pantallas internas que no necesitan la bottom nav deben esconderla con una transicion suave y devolverla al retroceder.
 - La primera apertura muestra un onboarding real, local y ligero para nombre, avatar, enfoque, equipo y unidades. Despues de completarlo, la app abre en `Inicio`.
 - Material You/dynamic color queda apagado por defecto para no romper los colores de `Inicio`; se puede activar en `Perfil > Tema`.
@@ -29,6 +30,8 @@ La bottom navigation contiene exactamente:
 1. `Inicio`
 2. `Entrenar`
 3. `Perfil`
+
+Se presenta como una capsula flotante centrada, sin una franja opaca de ancho completo detras. La seleccion ocupa una capsula interna y se desplaza de forma continua con el dedo durante el swipe entre tabs, respetando los insets de navegacion de Android.
 
 `Rutinas` vive visible dentro de `Entrenar` como gestor de planes. `Progreso` vive al final de `Inicio` como tarjetas de resumen.
 
@@ -68,7 +71,7 @@ Reglas especificas:
 - Tocar el bloque principal no abre detalle por ahora; el CTA `Empezar` inicia la sesion.
 - El bloque principal no debe usar luces de borde ni efectos decorativos alrededor; el foco debe estar en la rutina, la duracion y el CTA.
 - La entrada animada de modulos debe sentirse premium y ligera; no repetir la animacion completa cada vez que el usuario vuelve a `Inicio` dentro de la misma sesion.
-- `Tu semana` en `Inicio` muestra 7 puntos semanales. Al tocarla abre el detalle semanal, donde esos puntos se estiran con una transicion suave a barras verticales con minutos a la derecha. Verde es entrenamiento hecho en dia planificado, naranja es plan pendiente, morado es entrenamiento extra en dia no planificado y los dias sin plan ni sesion no dibujan barra.
+- `Tu semana` en `Inicio` muestra 7 puntos semanales. Al tocarla abre el detalle semanal, donde esos puntos se estiran con una transicion suave y escalonada a barras verticales con minutos a la derecha. El detalle permite retroceder y avanzar por semanas; las mismas siete barras interpolan altura, ancho, color y escala sin reiniciar la entrada. Las semanas futuras muestran el plan previsto según las rutinas vigentes. Cada barra selecciona un dia y actualiza un unico panel inferior; no repetir los siete dias como otra lista de tarjetas.
 - `Próximo paso` no se muestra en `Inicio`; ese detalle pertenece al flujo de sesion/entrenamiento.
 
 ### Rutinas
@@ -102,10 +105,10 @@ Estado sin entrenamiento activo:
 
 - titulo
 - seccion `Rutinas` visible dentro de la misma pantalla, no escondida tras una ruta obligatoria
-- boton flotante `+` abajo a la derecha, encima de la bottom nav, para crear rutina
+- boton flotante `+` abajo a la derecha, encima de la bottom nav; al tocarlo gira a `X` y despliega `Nueva rutina` y `Nuevo ejercicio` por encima
 - no mostrar tarjeta separada de `rutina activa`; el estado de hoy vive en `Inicio`
 - buscador de ejercicios colapsado; los ejercicios solo aparecen cuando el usuario abre la busqueda
-- al abrir el buscador, la tarjeta `Buscar ejercicios` se convierte en el campo de texto y enfoca el teclado; no debe aparecer una segunda barra duplicada debajo
+- al abrir el buscador, una vista interna suave sube hasta la parte superior, reemplaza visualmente la cabecera de `Entrenar`, enfoca el campo y muestra filtros/resultados con aire; el contenido anterior permanece montado debajo
 - mientras el buscador esta abierto, los gestos horizontales sobre filtros/listas de ejercicios no deben arrastrar el pager principal hacia `Inicio` o `Perfil`
 - cada ejercicio puede abrir un detalle con descripcion, musculos, equipo, metodo, descanso, dificultad, sugerencia e instrucciones si existen
 - las imagenes de ejercicios son opcionales; si un ejercicio no tiene ilustracion especifica, no mostrar placeholder grande
@@ -118,13 +121,20 @@ Sesion activa:
 
 - rutina activa
 - cronometro total desde que empieza la rutina
-- lista compacta de todos los ejercicios de la rutina, con estado actual/completado/pendiente
-- barra de progreso de ejercicios completados
+- cabecera con el nombre de la rutina, resumen superior y lista compacta de todos los ejercicios
+- cualquier serie puede marcarse o editarse sin imponer un orden en modo manual; los cambios de ejercicios y series viven solo en el borrador de esta sesión
+- barra de progreso de series completadas
 - temporizador por ejercicio cuando corresponde
-- registro editable por serie: repeticiones, tiempo y peso/resistencia segun el ejercicio
+- registro editable por serie: repeticiones, tiempo, peso, asistencia o distancia segun el tipo cerrado del ejercicio
+- las series se presentan en una tabla adaptada al ejercicio, con `Anterior` tomado del historial real cuando existe
 - el descanso se define a nivel de ejercicio y aplica a todas sus series
-- al salir despues de comenzar, preguntar si se desea cancelar la rutina
-- notificacion foreground con cronometro de sesion y avisos al terminar tiempos de ejercicio o descanso
+- notas dentro de cada ejercicio
+- añadir serie está disponible dentro de cada ejercicio; deslizar una serie hacia la derecha muestra la acción de eliminarla
+- mantener pulsado un ejercicio colapsa la lista y activa el modo de organización; arrastrar cambia el orden temporal y `Listo` sale de ese modo
+- el footer inferior ofrece `Finalizar` y `Enfoque`; mientras se organiza queda solo `Listo`
+- modo enfoque directo: vista fija, sin scroll, con una sola serie o descanso visible; `Manual` vuelve al plan completo sin perder datos
+- al retroceder despues de comenzar, minimizar la sesion y conservarla disponible en la misma superficie continua de navegacion: la capsula compacta se expande hacia arriba, sin hueco ni segunda tarjeta, y muestra rutina, estado y tiempo; cancelar o descartar requiere una accion explicita
+- notificacion foreground con cronometro, avisos y acciones para completar la serie actual, controlar el temporizador u omitir el descanso; esas acciones actualizan el mismo borrador local
 - finalizar sesion guarda `WorkoutSession` con logs por serie y vuelve a `Inicio`, donde el progreso se ve al final
 
 ### Progreso En Inicio
@@ -132,14 +142,14 @@ Sesion activa:
 Estado vacio:
 
 - titulo
-- tarjetas conectadas a pantallas internas aunque esten vacias: sesiones, minutos, racha y series/volumen
+- dos tarjetas conectadas a pantallas internas aunque esten vacias: `Historial de entrenamientos` y `Progreso por ejercicio`
 - explicacion de lo que se vera sin datos ficticios
 
 Estado con datos:
 
 - sesiones registradas
 - resumen simple, no dashboard denso
-- cada tarjeta abre un detalle distinto y conectado: historial de sesiones, minutos por semana, racha o volumen por ejercicio
+- cada tarjeta abre su detalle conectado: historial de sesiones o registros por ejercicio
 - no repetir la tarjeta de semana dentro de progreso; la semana grande de `Inicio` abre su propio detalle semanal
 
 ### Perfil
@@ -162,37 +172,44 @@ Perfil local y ajustes:
 
 ## Flujos
 
-### Crear Rutina - Semana
+### Crear Rutina
 
 - volver
-- titulo
-- indicador sin numeros
-- campo nombre
+- titulo `Nueva rutina`
+- accion `Listo`
+- campo nombre con edicion directa
 - organizacion compacta de lunes a domingo
 - cada dia puede ser `Entreno` o `Recuperación`
+- una rutina nueva empieza sin dias seleccionados; puede guardarse asi y queda pausada, sin mostrar advertencias innecesarias
+- activar o empezar una rutina sin dias abre su edicion para elegirlos; al guardar desde ese flujo queda activada
 - `Recuperación` es descanso intencional dentro del plan, no un fallo ni un dia pendiente
 - no usar estado `Libre` en la planificacion semanal
-- programacion opcional con solo `Inicio` y `Fin`; al tocar se abre calendario interno con rango marcado
-- `Fin` no es obligatorio
-- selector `Hora preferida` tipo rueda con AM/PM; no filtra los dias de entrenamiento
-- CTA `Continuar`
-
-### Crear Rutina - Ejercicios
-
-- volver
-- titulo
-- indicador sin numeros
+- no mostrar programacion por fecha ni calendario de inicio/fin en el creador
 - `Calentamiento` aparece primero y puede quedar vacio con una explicacion clara
-- `Principal` empieza vacio y exige al menos un ejercicio para guardar
+- `Principal` empieza vacio; se puede guardar cuando exista al menos un ejercicio en `Calentamiento` o `Principal`
 - los ejercicios no aparecen desde el inicio; un boton dedicado abre el buscador para el lugar elegido
 - el buscador para anadir ejercicios es una pantalla interna, permite seleccionar varios ejercicios y volver con un check verde inferior derecho
 - no mostrar CTA para crear ejercicio personalizado dentro de este flujo
-- cada ejercicio agregado permite configurar series y editar reps, tiempo y peso/resistencia segun corresponda
-- el descanso se configura una vez por ejercicio con selector tipo rueda; las series heredan ese descanso
+- cada ejercicio agregado se muestra expandido como tarjeta compacta con imagen/icono y resumen; tocar el encabezado alterna su expansion
+- mantener presionado el encabezado del ejercicio inicia el reordenamiento, sin asa visible adicional; durante el gesto se contraen temporalmente todas las tarjetas y al soltar se restaura el estado expandido previo
+- cada serie se reordena exclusivamente desde su asa derecha; el gesto conserva todos sus valores y renumera al soltar
+- tocar una tarjeta de ejercicio despliega la configuracion de series, reps, tiempo, peso/resistencia y descanso adaptada al diseno compacto
+- el descanso se configura una vez por ejercicio con una sola rueda de `5 s` a `5 min`, en pasos de `5 s`; las series heredan ese valor total en segundos
 - los campos de peso muestran `kg`; los campos numericos usan teclado numerico/decimal y sanitizan letras
 - la duracion de rutina se calcula desde los ejercicios configurados, no se escribe a mano
-- `Guardar rutina` no aparece hasta que exista al menos un ejercicio principal
-- botones `Atras` y `Guardar rutina`
+- la barra inferior combina `Crear rutina` y recordatorio opcional
+- al iniciar, el recordatorio esta apagado y solo se ve el icono
+- al activar recordatorio y elegir hora, la barra inferior se adapta y muestra la hora con una superficie violeta atenuada
+- el selector de recordatorio se abre como sheet inferior arrastrable con ruedas verticales de hora/minutos y selector directo AM/PM; no muestra dias debajo ni flechas para cambiar la hora
+- tocar `Listo` en el selector de recordatorio cierra el sheet con una salida rapida hacia abajo
+- `Crear rutina` valida que exista al menos un ejercicio en cualquier seccion
+- el boton atras cierra primero el detalle, selector, rueda o sheet superior; al volver a la rutina conserva el borrador completo
+- el detalle abre todos los ejercicios expandidos y permite contraerlos en modo visualizacion, sin mostrar controles que modifiquen datos
+- el detalle mantiene encabezado y acciones principales visibles sin franjas solidas; al intentar modificar un valor bloqueado, el lapiz indica de forma sutil que debe activarse la edicion
+- creacion, visualizacion y edicion reutilizan el mismo header base de `58 dp`, selector de dias y tarjetas; las diferencias dependen solo del modo
+- las tarjetas de ejercicio no usan contornos morados/naranjas al expandirse; el color queda reservado para detalles internos discretos
+- en visualizacion, tiempo estimado y cantidad de ejercicios aparecen como indicadores independientes; al editar se contraen y desaparecen sin dejar espacio
+- el swipe horizontal de ejercicios usa los mismos umbrales, animacion y seleccion en creacion y edicion; el scroll vertical y los drags internos conservan prioridad por eje/long press
 
 ### Biblioteca De Ejercicios
 
@@ -207,20 +224,16 @@ Perfil local y ajustes:
 ### Crear Ejercicio
 
 - volver
-- titulo y subtitulo
-- nombre
-- tipo
-- musculo principal
-- musculos secundarios
-- equipo
-- metodo de registro
-- descanso recomendado
-- series/repeticiones o tiempo base
-- dificultad
-- descripcion
-- claves de ejecucion
-- ilustracion opcional
-- CTA `Guardar ejercicio`
+- titulo `Nuevo ejercicio`
+- imagen o icono tocable junto al nombre; siempre existe un visual predeterminado
+- selectores internos navegables para equipamiento, musculo primario, otros musculos y tipo de ejercicio
+- equipamiento y musculo primario son seleccion unica; otros musculos admite busqueda y seleccion multiple
+- ocho tipos cerrados de seguimiento: peso/reps, peso corporal, peso añadido, asistencia, duracion, duracion/peso, distancia/duracion y peso/distancia
+- los tipos sugeridos dependen del equipamiento, pero nunca ocultan ni eligen automaticamente otras opciones
+- indicaciones numeradas que solo crecen al pulsar `+`
+- CTA inferior fijo `Crear ejercicio`
+- nombre, equipamiento explicito, musculo primario y tipo son obligatorios
+- la imagen elegida se copia al almacenamiento interno y el borrador se conserva al visitar selectores
 
 ## Direccion Visual
 
@@ -265,7 +278,7 @@ Debe priorizar:
 - resumen semanal ligero
 - proximo paso como vista previa parcial
 - progreso compacto al final
-- bottom navigation integrada al fondo, sin divisor fuerte
+- bottom navigation en capsula flotante, sin franja de fondo ni divisor fuerte
 
 ### Rutinas Como Gestor De Planes
 

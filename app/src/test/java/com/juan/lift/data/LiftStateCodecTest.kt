@@ -4,8 +4,123 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.nio.charset.StandardCharsets
+import java.util.Base64
 
 class LiftStateCodecTest {
+    @Test
+    fun roundTripPreservesStructuredExerciseMetadataAndDistance() {
+        val exercise = SavedExercise(
+            id = "custom_distance",
+            name = "Caminata del granjero",
+            type = "Personalizado",
+            mainMuscle = "Cuerpo completo",
+            secondaryMuscles = "Antebrazos, abdominales y core",
+            equipment = "Mancuernas",
+            registerMethod = "Peso y distancia",
+            restSeconds = 60,
+            trackingMode = TrackingMode.WEIGHT_DISTANCE,
+            visualType = ExerciseVisualType.IMAGE,
+            visualReference = "/data/user/0/com.juan.lift/files/exercise_images/test.img",
+            equipmentType = ExerciseEquipment.DUMBBELLS,
+            secondaryMuscleNames = listOf("Antebrazos", "Abdominales y core"),
+            instructions = listOf("Camina erguido.", "Mantén el agarre."),
+        )
+        val routine = SavedRoutine(
+            id = "routine_distance",
+            name = "Cargas",
+            objective = "",
+            level = "",
+            daysPerWeek = 1,
+            durationMinutes = 10,
+            trainingDays = setOf(1),
+            suggestedTime = "",
+            exercises = listOf(
+                RoutineExercise(
+                    exerciseId = exercise.id,
+                    setPlans = listOf(RoutineSetPlan(distanceText = "30", weightText = "24")),
+                ),
+            ),
+            restSeconds = 60,
+        )
+
+        val decoded = LiftStateCodec.decode(
+            LiftStateCodec.encode(LiftAppState(customExercises = listOf(exercise), routines = listOf(routine))),
+        )
+
+        assertEquals(exercise, decoded.customExercises.single())
+        assertEquals("30", decoded.routines.single().exercises.single().setPlans.single().distanceText)
+    }
+
+    @Test
+    fun decoderMapsLegacyTrackingModeNamesConservatively() {
+        val state = LiftAppState(
+            customExercises = listOf(
+                SavedExercise(
+                    id = "legacy",
+                    name = "Plancha",
+                    type = "Core",
+                    mainMuscle = "Abdominales y core",
+                    equipment = "Ninguno",
+                    registerMethod = "Tiempo",
+                    restSeconds = 30,
+                    trackingMode = TrackingMode.DURATION,
+                ),
+            ),
+        )
+        val modern = Base64.getUrlEncoder().withoutPadding()
+            .encodeToString("DURATION".toByteArray(StandardCharsets.UTF_8))
+        val legacy = Base64.getUrlEncoder().withoutPadding()
+            .encodeToString("TIME".toByteArray(StandardCharsets.UTF_8))
+
+        val decoded = LiftStateCodec.decode(LiftStateCodec.encode(state).replace(modern, legacy))
+
+        assertEquals(TrackingMode.DURATION, decoded.customExercises.single().trackingMode)
+    }
+
+    @Test
+    fun decoderInfersMissingTrackingModeFromLegacyRegisterMethod() {
+        val exercise = SavedExercise(
+            id = "legacy-weighted",
+            name = "Press",
+            type = "Fuerza",
+            mainMuscle = "Pecho",
+            equipment = "Mancuernas",
+            registerMethod = "Peso + repeticiones",
+            restSeconds = 60,
+            trackingMode = TrackingMode.WEIGHT_REPS,
+        )
+        val encoded = LiftStateCodec.encode(LiftAppState(customExercises = listOf(exercise)))
+        val withoutTrackingMode = encoded.lineSequence().joinToString("\n") { line ->
+            if (!line.startsWith("ZXhlcmNpc2U|")) return@joinToString line
+            line.split('|').take(14).joinToString("|")
+        }
+
+        val decoded = LiftStateCodec.decode(withoutTrackingMode)
+
+        assertEquals(TrackingMode.WEIGHT_REPS, decoded.customExercises.single().trackingMode)
+    }
+
+    @Test
+    fun decoderKeepsExplicitTrackingModeWhenLegacyLabelConflicts() {
+        val exercise = SavedExercise(
+            id = "conflicting",
+            name = "Remo",
+            type = "Fuerza",
+            mainMuscle = "Espalda",
+            equipment = "Mancuernas",
+            registerMethod = "Peso + repeticiones",
+            restSeconds = 60,
+            trackingMode = TrackingMode.DURATION,
+        )
+
+        val decoded = LiftStateCodec.decode(
+            LiftStateCodec.encode(LiftAppState(customExercises = listOf(exercise))),
+        )
+
+        assertEquals(TrackingMode.DURATION, decoded.customExercises.single().trackingMode)
+    }
+
     @Test
     fun roundTripPreservesUserCreatedData() {
         val state = LiftAppState(
@@ -97,13 +212,26 @@ class LiftStateCodecTest {
                     defaultSets = 2,
                     defaultReps = "",
                     durationSeconds = 45,
-                    trackingMode = TrackingMode.TIME,
+                    trackingMode = TrackingMode.DURATION,
                     description = "Respiración guiada para activar el core sin impacto.",
                     difficulty = "Principiante",
                     instructions = listOf("Respira por nariz.", "Mantén costillas suaves."),
+                    visualScale = 1.7f,
+                    visualOffsetX = 0.2f,
+                    visualOffsetY = -0.25f,
+                    searchAliases = listOf("low breathing", "breathing drill"),
                 ),
             ),
-            measures = listOf(BodyMeasure(id = "m1", date = "2026-04-26", weight = "72.4", waist = "80", note = "Inicio")),
+            measures = listOf(
+                BodyMeasure(
+                    id = "m1",
+                    date = "2026-04-26",
+                    weight = "159.6",
+                    waist = "80",
+                    note = "Inicio",
+                    weightUnit = UnitPreference.LB,
+                ),
+            ),
             sessions = listOf(
                 WorkoutSession(
                     id = "s1",
@@ -119,6 +247,7 @@ class LiftStateCodecTest {
                             setsCompleted = 2,
                             repsCompleted = 20,
                             weightText = "12 kg",
+                            note = "Técnica estable",
                             setLogs = listOf(
                                 WorkoutSetLog(1, repsCompleted = 10, weightText = "12 kg", restSeconds = 75),
                                 WorkoutSetLog(2, repsCompleted = 10, weightText = "12 kg", restSeconds = 75),
@@ -300,8 +429,14 @@ class LiftStateCodecTest {
         )
 
         assertEquals("Escribe un nombre para la rutina.", LiftValidators.validateRoutine(valid.copy(name = "")))
-        assertEquals("Elige al menos un día de entrenamiento.", LiftValidators.validateRoutine(valid.copy(trainingDays = emptySet())))
-        assertEquals("Añade al menos un ejercicio principal.", LiftValidators.validateRoutine(valid.copy(exercises = emptyList())))
+        assertEquals(null, LiftValidators.validateRoutine(valid.copy(trainingDays = emptySet())))
+        assertEquals("Añade al menos un ejercicio a la rutina.", LiftValidators.validateRoutine(valid.copy(exercises = emptyList())))
+        assertEquals(
+            null,
+            LiftValidators.validateRoutine(
+                valid.copy(exercises = listOf(RoutineExercise("base_wall_slides", section = RoutineExerciseSection.WARMUP))),
+            ),
+        )
         assertEquals(null, LiftValidators.validateRoutine(valid))
     }
 
@@ -320,7 +455,7 @@ class LiftStateCodecTest {
             id = "timed",
             name = "Plancha",
             registerMethod = "Tiempo",
-            trackingMode = TrackingMode.TIME,
+            trackingMode = TrackingMode.DURATION,
             durationSeconds = 30,
         )
         val routine = SavedRoutine(
